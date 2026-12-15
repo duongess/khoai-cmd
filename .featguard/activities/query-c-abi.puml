@@ -1,0 +1,28 @@
+@startuml
+title Query through the C ABI
+start
+:Create engine with specified or default 420 MiB arena;
+:Load matching model and KVOC vocabulary;
+if (Graph supplied?) then (yes)
+  :Load and validate KGRP graph;
+endif
+:Set system prompt and invalidate old prefix;
+:Validate query, config, and output capacity;
+if (Prefix already evaluated?) then (yes)
+  :Retain only prefix KV entries;
+else (no)
+  :Evaluate system prefix once;
+endif
+:Encode full user query;
+if (Graph loaded?) then (yes)
+  :BM25 rank and traverse directed edges;
+  :Encode and clip context to leave room for user query;
+endif
+:Evaluate prompt tokens;
+repeat
+  :Sample next token and append visible piece;
+repeat while (No EOS, stop ID, token limit, sequence limit, or output limit?) is (yes)
+:Retain evaluated system prefix KV entries;
+:Return NUL-terminated response or error status;
+stop
+@enduml

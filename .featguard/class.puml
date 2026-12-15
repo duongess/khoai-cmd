@@ -1,0 +1,183 @@
+@startuml
+title Khoai LLM architecture
+skinparam packageStyle rectangle
+package "C ABI and CLI" {
+  class khoai_engine {
+    +StaticArena arena
+    +BPETokenizer tokenizer
+    +KhoaiTransformer model
+    +RagRetriever rag
+    +query(config, output)
+  }
+  class khoai_generation_config {
+    +max_tokens
+    +temperature
+    +top_p
+    +repeat_penalty
+    +retrieval limits
+  }
+  class "C ABI functions" as CAbi {
+    +khoai_version(): const char*
+    +khoai_engine_create()
+    +khoai_query()
+  }
+  class khoai_query <<CLI>>
+}
+package "C++ inference core" {
+  class StaticArena {
+    +alloc(count)
+    +mark()
+    +rewind(mark)
+  }
+  class BPETokenizer {
+    +load(path)
+    +encode(text, add_bos)
+    +token_piece(id)
+  }
+  class KhoaiTransformer {
+    +load_weights(path)
+    +forward(token, pos)
+    +reset_kv_cache()
+    +keep_prefix_kv_cache(count)
+  }
+  class RagRetriever {
+    +load_graph(path)
+    +retrieve_context(query, config)
+  }
+  class RetrievalConfig
+  class ModelHeader <<packed 64 bytes>>
+  class BlockQ4_0 <<packed 18 bytes>>
+  class Q4Matrix
+  class LayerWeights
+  class RunState
+  class GraphHeader <<packed 56 bytes>>
+  class GraphNode <<packed 16 bytes>>
+  class GraphEdge <<packed 12 bytes>>
+  class "Q4 kernels" as Q4Kernels {
+    +matmul_q4_0()
+    +dequantize_row_q4_0()
+    +rmsnorm()
+    +softmax()
+  }
+  class "C++ Emend reporter" as CppReporter {
+    +report_error()
+  }
+}
+package "Python training and tools" {
+  class KhoaiConfig {
+    +from_profile()
+    +pack_header()
+  }
+  class KhoaiLM {
+    +forward(idx, targets)
+  }
+  class TransformerBlock
+  class GroupedQueryAttention
+  class SwiGLU
+  class RMSNorm
+  class "Corpus preparation" as Corpus {
+    +build_dataset()
+  }
+  class "Metaspace BPE trainer" as BPETrainer {
+    +train_tokenizer()
+  }
+  class "Vocabulary exporter" as VocabExporter {
+    +export_vocab_to_bin()
+  }
+  class "Training driver" as TrainingDriver {
+    +main()
+  }
+  class "Q4 exporter" as Q4Exporter {
+    +export_to_bin()
+  }
+  class "Graph compiler" as GraphCompiler {
+    +compile_graph()
+    +inspect_graph()
+  }
+  class "Distillation API client" as DistillClient {
+    +chat_json(system_prompt, user_prompt)
+  }
+  class "Graph distiller" as GraphDistiller {
+    +load_seeds(path)
+    +merge_graph(existing, generated)
+  }
+  class "Q&A distiller" as QADistiller {
+    +topics_from(path)
+    +processed_ids(path)
+  }
+  class GraphEditorHandler {
+    +do_GET()
+    +do_POST()
+  }
+  class "Python Emend reporter" as PyReporter {
+    +install_excepthook()
+  }
+}
+package "Template and verification" {
+  class ProjectInitializer {
+    +initialize(name, clean_samples)
+  }
+  class DemoPipeline <<Bash>>
+  class ParityVerifier <<Python>>
+  class CIPipeline <<GitHub Actions>>
+  class PkgConfigMetadata <<khoaillm.pc>>
+  class "C++ integration" as CppIntegration
+  class "ctypes integration" as PythonIntegration
+  class "cgo integration" as GoIntegration
+}
+khoai_query --> khoai_engine
+CAbi --> khoai_engine
+khoai_engine *-- StaticArena
+khoai_engine *-- BPETokenizer
+khoai_engine *-- KhoaiTransformer
+khoai_engine *-- RagRetriever
+khoai_engine --> khoai_generation_config
+khoai_engine ..> CppReporter
+KhoaiTransformer --> ModelHeader
+KhoaiTransformer *-- LayerWeights
+KhoaiTransformer *-- RunState
+KhoaiTransformer --> Q4Kernels
+KhoaiTransformer --> StaticArena
+Q4Matrix --> BlockQ4_0
+LayerWeights --> Q4Matrix
+RagRetriever --> GraphHeader
+RagRetriever --> GraphNode
+RagRetriever --> GraphEdge
+RagRetriever --> RetrievalConfig
+KhoaiConfig --> ModelHeader : exports compatible header
+KhoaiLM *-- TransformerBlock
+KhoaiLM --> KhoaiConfig
+TransformerBlock *-- GroupedQueryAttention
+TransformerBlock *-- SwiGLU
+TransformerBlock *-- RMSNorm
+Corpus --> BPETrainer
+Corpus --> VocabExporter
+Corpus --> KhoaiConfig
+TrainingDriver --> Corpus
+TrainingDriver --> KhoaiLM
+TrainingDriver --> Q4Exporter
+Q4Exporter --> BlockQ4_0 : exports compatible blocks
+GraphDistiller --> DistillClient
+QADistiller --> DistillClient
+GraphDistiller --> GraphCompiler : writes JSON input
+QADistiller --> Corpus : writes SFT JSONL input
+GraphEditorHandler --> GraphCompiler
+GraphCompiler --> GraphHeader : exports compatible graph
+TrainingDriver ..> PyReporter
+GraphEditorHandler ..> PyReporter
+ProjectInitializer --> PkgConfigMetadata : preserves library target
+ProjectInitializer --> CppIntegration : enables app target
+CppIntegration --> CAbi
+PythonIntegration --> CAbi
+GoIntegration --> CAbi
+CppIntegration --> PkgConfigMetadata
+GoIntegration --> PkgConfigMetadata
+DemoPipeline --> TrainingDriver
+DemoPipeline --> GraphCompiler
+DemoPipeline --> khoai_query
+ParityVerifier --> KhoaiConfig
+ParityVerifier --> Q4Exporter
+ParityVerifier --> GraphCompiler
+CIPipeline --> DemoPipeline
+CIPipeline --> ParityVerifier
+@enduml

@@ -1,0 +1,18 @@
+{"system":"Answer briefly.","user":"How do I see changed files?","assistant":"Run git status."}
+{"user":"How do I review a patch?","assistant":"Run git diff."}
+{"user":"How do I list branches?","assistant":"Run git branch."}
+{"user":"How do I inspect one commit?","assistant":"Run git show with its commit ID."}
+{"user":"How do I find a file by name?","assistant":"Use find or rg --files."}
+{"user":"How do I search source text?","assistant":"Run rg with a search pattern."}
+{"user":"How do I build the project?","assistant":"Configure with CMake, then build the build directory."}
+{"user":"How do I run the tests?","assistant":"Run ctest in the build directory."}
+{"user":"How do I inspect a compiled graph?","assistant":"Run graph_tool.py inspect on the KGRP file."}
+{"user":"What does the graph contain?","assistant":"It contains directed nodes and weighted edges."}
+{"system":"Trả lời ngắn gọn.","user":"Xem tệp đã thay đổi thế nào?","assistant":"Chạy git status."}
+{"user":"Xem nội dung thay đổi thế nào?","assistant":"Chạy git diff."}
+{"user":"Liệt kê nhánh Git thế nào?","assistant":"Chạy git branch."}
+{"user":"Tìm chuỗi trong mã nguồn thế nào?","assistant":"Dùng rg với mẫu cần tìm."}
+{"user":"Chạy kiểm thử thế nào?","assistant":"Chạy ctest trong thư mục build."}
+{"context":"The repository has a local graph.","user":"How do I use graph context?","assistant":"Compile the JSON graph and load the KGRP file."}
+{"context":"A model requires its exported vocabulary.","user":"Can I mix vocabularies?","assistant":"No. Use the vocabulary exported with the model."}
+{"context":"Bộ nhớ đệm KV giữ tiền tố hệ thống.","user":"Khi nào đặt lại phiên?","assistant":"Đặt lại khi cần bỏ ngữ cảnh đã lưu."}

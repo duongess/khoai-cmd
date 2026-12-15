@@ -1,0 +1,13 @@
+@startuml
+title Integrate an external application
+start
+:Install versioned khoaillm library, public header, and pkg-config file;
+:Choose C++, Python ctypes, or Go cgo binding;
+:Call khoai_version to inspect ABI version;
+:Create engine and load matching KHOA model and KVOC vocabulary;
+:Load KGRP graph and set system prompt;
+:Submit query through C ABI;
+:Read caller-owned NUL-terminated output;
+:Free engine;
+stop
+@enduml

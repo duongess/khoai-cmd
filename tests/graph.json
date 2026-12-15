@@ -1,0 +1,11 @@
+{
+  "nodes": [
+    {"node_id": "git-status", "node_type": "command", "label": "git status", "content": "Inspect repository changes"},
+    {"node_id": "git-diff", "node_type": "command", "label": "git diff", "content": "Review changes in tracked files"},
+    {"node_id": "docker-ps", "node_type": "command", "label": "docker ps", "content": "List running containers"}
+  ],
+  "edges": [
+    {"from": "git-status", "to": "git-diff", "edge_type": "next_step", "weight": 0.8},
+    {"from": "git-status", "to": "docker-ps", "edge_type": "unrelated", "weight": 0.1}
+  ]
+}

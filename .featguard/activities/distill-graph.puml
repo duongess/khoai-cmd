@@ -1,0 +1,15 @@
+@startuml
+title Distill directed graph from raw seeds
+start
+:Read seed items with stable IDs;
+:Load existing graph and progress; reset progress if graph is absent;
+repeat
+  :Skip a processed seed ID;
+  :Call configured chat completions endpoint;
+  :Validate node fields, directed endpoints, and finite nonnegative weights;
+  :Merge new nodes and edges without overwriting conflicting IDs;
+  :Atomically write data/graph.json and progress state;
+repeat while (More unprocessed seeds?) is (yes)
+:Graph is ready for editing and KGRP compilation;
+stop
+@enduml

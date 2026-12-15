@@ -1,0 +1,73 @@
+@startuml
+left to right direction
+title Khoai LLM use cases
+actor "Application developer" as App
+actor "CLI user" as User
+actor "Model trainer" as Trainer
+actor "Graph author" as Author
+actor "Graph editor user" as Editor
+actor "Repository developer" as Dev
+actor "Downstream app developer" as Downstream
+actor "CI runner" as CI
+actor "Emend ingest service" as Emend
+rectangle "Khoai LLM" {
+  usecase "Build and test native library" as Build
+  usecase "Distill graph from seed items" as DistillGraph
+  usecase "Distill Q&A corpus" as DistillQA
+  usecase "Prepare instruction corpus and vocabulary" as Prepare
+  usecase "Train or resume model" as Train
+  usecase "Export matching Q4_0 model" as Export
+  usecase "Compile and inspect KGRP graph" as Compile
+  usecase "Edit and save graph locally" as Edit
+  usecase "Load model and vocabulary" as Load
+  usecase "Load optional graph" as LoadGraph
+  usecase "Set system prompt and reset session" as Prompt
+  usecase "Query through C ABI" as Query
+  usecase "Run reference query CLI" as CLI
+  usecase "Retrieve graph context" as Retrieve
+  usecase "Report uncaught or boundary errors" as Report
+  usecase "Initialize downstream project" as Initialize
+  usecase "Install versioned C ABI package" as Install
+  usecase "Integrate C++, Python, or Go app" as Integrate
+  usecase "Run sample end-to-end demo" as Demo
+  usecase "Verify binary format parity" as Parity
+  usecase "Run CI verification" as VerifyCI
+}
+Dev --> Build
+Dev --> Prepare
+Trainer --> Prepare
+Trainer --> Train
+Trainer --> Export
+Author --> DistillGraph
+Trainer --> DistillQA
+Author --> Compile
+Editor --> Edit
+App --> Load
+App --> LoadGraph
+App --> Prompt
+App --> Query
+User --> CLI
+CLI ..> Load : <<include>>
+CLI ..> LoadGraph : <<include>>
+CLI ..> Prompt : <<include>>
+CLI ..> Query : <<include>>
+Query ..> Retrieve : <<extend>>
+Train ..> Export : <<include>>
+Edit ..> Compile : <<include>>
+Report --> Emend
+Downstream --> Initialize
+Downstream --> Install
+Downstream --> Integrate
+Dev --> Demo
+Dev --> Parity
+CI --> VerifyCI
+Integrate ..> Install : <<include>>
+Demo ..> Build : <<include>>
+Demo ..> Prepare : <<include>>
+Demo ..> Train : <<include>>
+Demo ..> Compile : <<include>>
+Demo ..> CLI : <<include>>
+VerifyCI ..> Build : <<include>>
+VerifyCI ..> Parity : <<include>>
+VerifyCI ..> Demo : <<include>>
+@enduml

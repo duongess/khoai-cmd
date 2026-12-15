@@ -1,0 +1,19 @@
+[project]
+name = "khoai-llm-trainer"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "duongess",email = "duongcantat@gmail.com"}
+]
+requires-python = "^3.12"
+dependencies = [
+    "torch (>=2.15.0,<3.0.0)",
+    "numpy (>=2.5.5,<3.0.0)",
+    "tokenizers (>=0.23.3,<0.24.0)",
+    "tqdm (>=4.70.1,<5.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "features": {
+    "build-tooling": {
+      "id": "build-tooling",
+      "name": "Build, install, and dependency tooling",
+      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library.",
+      "files": [
+        "CMakeLists.txt",
+        "cmake/khoaillm.pc.in",
+        "trainer/pyproject.toml",
+        "trainer/poetry.lock",
+        ".gitignore",
+        ".vscode/settings.json",
+        "scripts/build_arm64.sh",
+        "scripts/run_sandbox.sh",
+        "scripts/build.sh"
+      ],
+      "dependsOn": [
+        "c-api-engine",
+        "query-cli",
+        "graph-compiler",
+        "training-export"
+      ],
+      "invariants": [
+        "The native project requires C++20 and builds shared library khoaillm plus khoai_query.",
+        "The library keeps its khoaillm target and C ABI, has VERSION 0.1.0 and SOVERSION 0, and installs the shared library, public header, and generated khoaillm.pc.",
+        "AVX2/FMA is enabled on capable x86 builds by default, NEON is used on AArch64, and OpenMP is linked when available.",
+        "C++ Emend reporting is enabled only when requested and libcurl is found.",
+        "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
+        "Sample JSONL and graph assets are not ignored by Git.",
+        "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest."
+      ]
+    },
+    "c-api-engine": {
+      "id": "c-api-engine",
+      "name": "C ABI inference engine",
+      "description": "The public C ABI exposes version 0.1.0 and owns arena, tokenizer, transformer, optional graph retrieval, prompt prefix, and synchronous response generation.",
+      "files": [
+        "include/khoai_llm.h",
+        "api/engine.cpp"
+      ],
+      "dependsOn": [
+        "static-arena",
+        "runtime-tokenizer",
+        "runtime-retrieval",
+        "transformer-runtime",
+        "error-reporting"
+      ],
+      "invariants": [
+        "KHOAI_LLM_VERSION is 0.1.0 and khoai_version returns a library-owned static C string without changing existing ABI signatures or data layouts.",
+        "khoai_engine_create uses a 420 MiB arena when arena_bytes is zero; API operations return 0 on success and -1 on failure, except create returns null on failure.",
+        "A model and vocabulary must have the same vocabulary size; model loading occurs only once per engine.",
+        "Query requires a loaded model and caller-owned nonempty output buffer; output is NUL-terminated and insufficient capacity returns -1.",
+        "Queries are synchronous and one engine instance is used by one thread at a time.",
+        "A new system prompt or reset invalidates cached prefix state; subsequent queries retain only the evaluated system prefix.",
+        "Query context is clipped so prefix, retrieved context, and full user query fit the model sequence capacity; generation stops on EOS, configured stop IDs, token limit, or sequence limit."
+      ]
+    },
+    "ci-verification": {
+      "id": "ci-verification",
+      "name": "CI and binary parity verification",
+      "description": "GitHub Actions builds and tests both Emend configurations, installs Python dependencies, checks exported binary formats and ABI version, and runs the end-to-end demo through Poetry's interpreter.",
+      "files": [
+        ".github/workflows/ci.yml",
+        "scripts/verify_parity.py"
+      ],
+      "dependsOn": [
+        "build-tooling",
+        "graph-tests",
+        "demo-workflow",
+        "sample-assets",
+        "c-api-engine"
+      ],
+      "invariants": [
+        "Push and pull request CI runs on Ubuntu with Python 3.12 and Poetry.",
+        "CI runs CTest for Emend-disabled and Emend-enabled native builds and verifies the enabled build defines KHOAI_HAS_CURL.",
+        "The parity script verifies KHOA header, Q4 block, KVOC vocabulary, KGRP CSR layout, and public C ABI version against exported artifacts.",
+        "CI invokes parity through poetry run and obtains the demo interpreter from sys.executable so a relative Poetry environment path is never treated as repository-relative.",
+        "CI executes the 30-step temporary-workspace demo."
+      ]
+    },
+    "corpus-tokenizer": {
+      "id": "corpus-tokenizer",
+      "name": "Corpus preparation and vocabulary export",
+      "description": "Instruction JSONL preparation trains Metaspace BPE, exports a KVOC vocabulary, and writes pretraining and SFT token arrays.",
+      "files": [
+        "trainer/data/prepare_corpus.py",
+        "trainer/tokenizer/train_bpe.py",
+        "trainer/tokenizer/export_vocab.py",
+        "scripts/prepare_data.sh"
+      ],
+      "dependsOn": [
+        "training-model",
+        "runtime-tokenizer",
+        "error-reporting"
+      ],
+      "invariants": [
+        "Each JSONL record is an object with nonempty string user and assistant fields; system and context are optional strings.",
+        "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response.",
+        "KVOC export writes little-endian magic and count followed by float32 merge score, uint16 UTF-8 byte length, and token bytes in ID order.",
+        "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
+        "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
+        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options."
+      ]
+    },
+    "data-distillation": {
+      "id": "data-distillation",
+      "name": "Graph and Q\u0026A API distillation",
+      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into directed graph JSON and append-only SFT instruction JSONL.",
+      "files": [
+        "trainer/distill/common.py",
+        "trainer/distill/distill_graph.py",
+        "trainer/distill/distill_qa.py",
+        "scripts/distill_graph.sh",
+        "scripts/distill_qa.sh",
+        ".env.example"
+      ],
+      "dependsOn": [
+        "graph-compiler",
+        "corpus-tokenizer"
+      ],
+      "invariants": [
+        "DISTILL_API_URL, DISTILL_API_KEY, and DISTILL_MODEL come from process environment or root .env, with process values taking precedence; distillation uses only Python standard-library HTTP and JSON modules.",
+        "Graph distillation validates nonempty node fields, directed edge endpoints, and finite nonnegative weights; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
+        "Q\u0026A distillation appends records with system, context, user, and assistant strings, requires nonempty user and assistant, and resumes by source ID found in existing JSONL.",
+        "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
+        "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges."
+      ]
+    },
+    "demo-workflow": {
+      "id": "demo-workflow",
+      "name": "End-to-end local demo",
+      "description": "A Bash sanity pipeline builds the library and CLI, prepares sample data, trains a short dev model, exports compatible artifacts, compiles and inspects a graph, and executes a query in a temporary workspace.",
+      "files": [
+        "scripts/demo_end_to_end.sh"
+      ],
+      "dependsOn": [
+        "build-tooling",
+        "sample-assets",
+        "corpus-tokenizer",
+        "training-export",
+        "graph-compiler",
+        "query-cli"
+      ],
+      "invariants": [
+        "The demo runs with set -euo pipefail and keeps generated build, corpus, model, vocabulary, and graph artifacts in a temporary directory.",
+        "The default sanity training uses the dev profile for 30 SFT steps; KHOAI_DEMO_STEPS may override the count.",
+        "The CLI receives matching Q4_0 model.bin and KVOC vocab.bin plus a compiled KGRP graph.kgraph."
+      ]
+    },
+    "error-reporting": {
+      "id": "error-reporting",
+      "name": "Error reporting",
+      "description": "Python exception hooks and the optional C++ Emend reporter submit best-effort error reports when ingest credentials are configured.",
+      "files": [
+        ".env.example",
+        "core/include/emend_reporter.hpp",
+        "core/src/emend_reporter.cpp",
+        "trainer/emend_reporter.py"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "Reporting is disabled unless both EMEND_INGEST_URL and a non-placeholder EMEND_INGEST_KEY are configured; process environment values override .env.",
+        "Python hooks report uncaught main-thread and worker-thread exceptions before normal exception handling continues.",
+        "Reporting failures never replace the original exception or alter the C++ engine result; C++ requests use a five-second timeout.",
+        "Reports include repository-relative source paths where possible."
+      ]
+    },
+    "graph-compiler": {
+      "id": "graph-compiler",
+      "name": "KGRP graph compiler",
+      "description": "The Python graph tool compiles directed JSON nodes and edges into KGRP v1 CSR files and inspects compiled files.",
+      "files": [
+        "trainer/data/graph_editor/graph_tool.py",
+        "scripts/compile_graph.sh"
+      ],
+      "dependsOn": [
+        "runtime-retrieval",
+        "error-reporting"
+      ],
+      "invariants": [
+        "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
+        "Edge weights are finite and nonnegative; edges are directed and sorted by descending weight within each source node.",
+        "The binary format uses a 56-byte little-endian header, 16-byte nodes, 64-bit CSR offsets, 12-byte edges, and a NUL-terminated UTF-8 string table.",
+        "Inspection rejects invalid magic or version, truncated regions, invalid CSR offsets, missing string terminators, and out-of-range edge targets.",
+        "The executable compile_graph.sh stage compiles data/graph.json to data/graph.kgraph by default and inspects the compiled graph."
+      ]
+    },
+    "graph-editor": {
+      "id": "graph-editor",
+      "name": "Local graph editor",
+      "description": "A loopback HTTP editor serves JSON graph data, saves edits, compiles KGRP output, and validates the compiled graph.",
+      "files": [
+        "trainer/data/graph_editor/server.py",
+        "trainer/data/graph_editor/index.html",
+        "scripts/run_graph_editor.sh"
+      ],
+      "dependsOn": [
+        "graph-compiler",
+        "error-reporting"
+      ],
+      "invariants": [
+        "The server binds only to 127.0.0.1:8080 and serves GET / and GET /api/graph plus POST /api/graph.",
+        "POST bodies must be greater than zero and at most 8 MiB, with nodes and edges arrays.",
+        "A successful save writes data/graph.json, compiles data/graph.kgraph, inspects the result, and responds with the graph path."
+      ]
+    },
+    "graph-tests": {
+      "id": "graph-tests",
+      "name": "Native inference and graph tests",
+      "description": "Native tests exercise Q4_0 decoding and multiplication, transformer cache and RoPE path, and directed graph compilation and retrieval.",
+      "files": [
+        "tests/graph.json",
+        "tests/test_graph.cpp",
+        "tests/test_matmul.cpp",
+        "tests/test_rope.cpp"
+      ],
+      "dependsOn": [
+        "runtime-retrieval",
+        "graph-compiler",
+        "build-tooling",
+        "transformer-runtime",
+        "q4-kernels"
+      ],
+      "invariants": [
+        "The sample test graph contains three nodes and two directed edges from git-status.",
+        "The retrieval test requires next_step to reach git-diff, rejects unrelated docker-ps, rejects a high min_score, and rejects traversal when max_hops is zero.",
+        "The Q4 test checks packed low/high nibble decoding and matrix-vector output against known values.",
+        "The transformer test uses a valid KHOA fixture to verify finite deterministic logits, prefix retention, reset, and invalid cache bounds.",
+        "CMake runs graph compilation before both native graph retrieval test entries when Python is available."
+      ]
+    },
+    "project-guidance": {
+      "id": "project-guidance",
+      "name": "Project guidance and binary format documentation",
+      "description": "Repository instructions explain template use, build, inference, graph, training, reporting, and exact on-disk binary layouts.",
+      "files": [
+        "README.md",
+        "LICENSE",
+        "AGENTS.md",
+        "docs/BINARY_FORMAT.md"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "The library contains no application-specific prompts or knowledge; downstream projects provide those concerns.",
+        "The documented CLI requires a matching model and vocabulary, a compiled graph, and a query.",
+        "Binary documentation preserves the numeric KHOA v1, KVOC, and KGRP v1 magic values and their little-endian byte layouts.",
+        "Repository coding sessions inspect context before edits and synchronize feature records and UML before finalize_check.",
+        "The README gives a chronological offline application workflow from initialization through distillation, graph compilation, corpus preparation, training, and C++ inference while preserving C ABI and binary format references.",
+        "AGENTS.md directs agents to current system UML filenames and requires explicit user confirmation before edits that change existing behavior, public contracts, invariants, or Use Case or Activity flows."
+      ]
+    },
+    "project-scaffolding": {
+      "id": "project-scaffolding",
+      "name": "Downstream project scaffolding and integration examples",
+      "description": "A standard-library Python initializer names a cloned project, adds a CMake app target, retains the khoaillm library, optionally removes bundled data, and supplies C++, ctypes, and cgo C ABI examples.",
+      "files": [
+        "scripts/init_project.py",
+        "examples/app_integration/README.md",
+        "examples/app_integration/cpp/main.cpp",
+        "examples/app_integration/python/query.py",
+        "examples/app_integration/go/main.go"
+      ],
+      "dependsOn": [
+        "build-tooling",
+        "c-api-engine",
+        "sample-assets"
+      ],
+      "invariants": [
+        "The initializer accepts --name containing letters, digits, hyphen, or underscore and preserves the existing CMake project version and khoaillm target.",
+        "Repeated initialization replaces the marked app target block instead of duplicating it.",
+        "--clean-samples removes only data/sample from the downstream clone.",
+        "C++, Python ctypes, and Go cgo examples load matching model, vocabulary, and graph artifacts and call the public C ABI."
+      ]
+    },
+    "q4-kernels": {
+      "id": "q4-kernels",
+      "name": "Q4 tensor format and kernels",
+      "description": "Packed Q4_0 tensor definitions and scalar, AVX2/FMA, or AArch64 NEON math kernels implement quantized inference primitives.",
+      "files": [
+        "core/include/tensor.hpp",
+        "core/include/simd_kernels.hpp",
+        "core/src/simd_kernels.cpp"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "ModelHeader is a packed 64-byte KHOA version-1 header and BlockQ4_0 is an 18-byte block of 32 values with a float16 scale.",
+        "Q4_0 stores the even value in the low nibble and odd value in the high nibble, each biased by 8.",
+        "Q4_0 matrix columns must be divisible by 32; matrix-vector kernels write one float result per row.",
+        "The matrix-vector kernel may parallelize rows with at most four OpenMP threads when rows are at least 64."
+      ]
+    },
+    "query-cli": {
+      "id": "query-cli",
+      "name": "Reference query CLI",
+      "description": "The example executable loads model, vocabulary, and graph; sets a prompt, resets the session, runs one query, and reports peak RSS.",
+      "files": [
+        "examples/query.cpp",
+        "scripts/query.sh"
+      ],
+      "dependsOn": [
+        "c-api-engine"
+      ],
+      "invariants": [
+        "The CLI requires MODEL.bin, VOCAB.bin, GRAPH.kgraph, and QUERY arguments; SYSTEM_PROMPT is optional.",
+        "The CLI resets the session before querying and uses a 16384-byte response buffer with fixed generation and retrieval defaults.",
+        "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
+        "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt."
+      ]
+    },
+    "runtime-retrieval": {
+      "id": "runtime-retrieval",
+      "name": "Memory-mapped graph retrieval",
+      "description": "The C++ retriever validates KGRP graphs, indexes labels and content for BM25, and expands directed weighted edges into prompt context.",
+      "files": [
+        "core/include/rag_retriever.hpp",
+        "core/src/rag_retriever.cpp"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "KGRP version 1 uses a packed 56-byte header, 16-byte node records, 64-bit CSR offsets, 12-byte directed edge records, and NUL-terminated strings.",
+        "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
+        "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection.",
+        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types, visiting nodes through a bounded weighted frontier."
+      ]
+    },
+    "runtime-tokenizer": {
+      "id": "runtime-tokenizer",
+      "name": "Runtime BPE tokenizer",
+      "description": "The C++ tokenizer loads exported KVOC vocabularies and encodes or decodes Metaspace BPE tokens.",
+      "files": [
+        "core/include/tokenizer.hpp",
+        "core/src/tokenizer.cpp"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "A vocabulary starts with KVOC magic and a nonzero count no greater than 200000, followed by float32 score, uint16 byte length, and UTF-8 bytes per token.",
+        "The tokenizer preserves known \u003c|...|\u003e control tokens as boundaries and uses token ID 3 for unknown characters.",
+        "Metaspace U+2581 represents spaces; optional BOS is prepended, and EOS and BOS IDs are read from the vocabulary."
+      ]
+    },
+    "sample-assets": {
+      "id": "sample-assets",
+      "name": "Bilingual sample data and graph",
+      "description": "Bundled English and Vietnamese instruction records and a small directed weighted graph support offline-first template demonstrations.",
+      "files": [
+        "data/sample/sample_corpus.jsonl",
+        "data/sample/sample_graph.json"
+      ],
+      "dependsOn": [
+        "corpus-tokenizer",
+        "graph-compiler"
+      ],
+      "invariants": [
+        "The sample corpus contains 18 valid JSONL objects with nonempty string user and assistant fields; optional system and context fields are strings.",
+        "The sample graph contains six unique nonempty nodes and five directed edges with finite nonnegative weights.",
+        "Sample inputs conform to the existing corpus and graph compiler formats."
+      ]
+    },
+    "static-arena": {
+      "id": "static-arena",
+      "name": "Static inference arena",
+      "description": "A fixed-capacity, 64-byte-aligned arena owns model weights, activations, and KV buffers.",
+      "files": [
+        "core/include/arena.hpp",
+        "core/src/arena.cpp"
+      ],
+      "dependsOn": null,
+      "invariants": [
+        "Arena base and each typed allocation are 64-byte aligned; allocation beyond capacity throws.",
+        "The arena is noncopyable, zero-initialized at creation, and rewinds only to a mark no greater than the current offset.",
+        "Inference weights and run-state buffers are allocated from the arena before forward generation."
+      ]
+    },
+    "training-export": {
+      "id": "training-export",
+      "name": "Training and Q4 export",
+      "description": "The trainer selects a profile and device, trains or resumes pretraining/SFT, saves checkpoints, and exports matching Q4_0 model files.",
+      "files": [
+        "trainer/train.py",
+        "trainer/model/quantize_q4.py",
+        "scripts/train.sh"
+      ],
+      "dependsOn": [
+        "training-model",
+        "corpus-tokenizer",
+        "q4-kernels",
+        "error-reporting"
+      ],
+      "invariants": [
+        "Pretraining reads uint16 train.bin; SFT reads uint16 sft_x.bin and int32 sft_y.bin shaped by max_seq_len.",
+        "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
+        "Q4_0 export packs 32 values into an 18-byte block with float16 scale and biased low/high nibbles; tensor element count must be divisible by 32.",
+        "Export writes the 64-byte header, float32 norm vectors, then Q4 matrix families in the exact order the C++ loader reads.",
+        "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, and copies a verified matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin."
+      ]
+    },
+    "training-model": {
+      "id": "training-model",
+      "name": "Training model and profiles",
+      "description": "Python configuration profiles and PyTorch model define the training architecture and binary model header.",
+      "files": [
+        "trainer/config.py",
+        "trainer/model/architecture.py"
+      ],
+      "dependsOn": [
+        "q4-kernels"
+      ],
+      "invariants": [
+        "Profiles are dev, mid, plus, and prod; pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
+        "Token targets use cross-entropy over the configured vocabulary size."
+      ]
+    },
+    "transformer-runtime": {
+      "id": "transformer-runtime",
+      "name": "Transformer inference runtime",
+      "description": "The C++ transformer loads Q4_0 model weights into the arena and performs token-by-token grouped-query attention, RoPE, SwiGLU, and tied output projection.",
+      "files": [
+        "core/include/model.hpp",
+        "core/src/model.cpp"
+      ],
+      "dependsOn": [
+        "static-arena",
+        "q4-kernels"
+      ],
+      "invariants": [
+        "Model loading accepts only KHOA version 1 Q4_0 headers with nonzero valid dimensions, head divisibility, even head dimension, and Q4-compatible matrix dimensions.",
+        "Weight read order is all attention norms, all feed-forward norms, final norm, embeddings, then each matrix family across layers.",
+        "forward requires pos equal to cached_tokens and less than max_seq_len; only evaluated positions are attended to.",
+        "reset_kv_cache invalidates all cached positions; keep_prefix_kv_cache may retain no more than the evaluated token count."
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+@startuml
+title Distill append-only Q&A corpus
+start
+:Read graph nodes or seed topics with stable IDs;
+:Scan existing JSONL for completed source IDs;
+repeat
+  :Skip a completed source ID;
+  :Call configured chat completions endpoint;
+  :Require nonempty user and assistant strings;
+  :Append system, context, user, and assistant JSONL record;
+repeat while (More unprocessed topics?) is (yes)
+:Corpus is ready for tokenizer preparation and SFT;
+stop
+@enduml

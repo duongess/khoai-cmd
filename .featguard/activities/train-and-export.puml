@@ -1,0 +1,30 @@
+@startuml
+title Train and export Q4 model
+start
+:Select profile and CUDA or CPU device;
+if (Input JSONL supplied?) then (yes)
+  :Prepare corpus and matching vocabulary;
+endif
+:Read vocabulary size and construct KhoaiLM;
+if (Resume checkpoint?) then (yes)
+  :Load matching state dictionary;
+endif
+if (Training requested?) then (yes)
+  if (SFT mode?) then (yes)
+    :Load SFT input and masked target arrays;
+    :Cap learning rate at 1e-4;
+  else (no)
+    :Load uint16 pretraining stream;
+  endif
+  repeat
+    :Sample batch and compute causal loss;
+    :Backpropagate, clip gradients, and update weights;
+  repeat while (More steps?) is (yes)
+endif
+:Save PyTorch checkpoint;
+:Copy float weights to CPU;
+:Write 64-byte KHOA header, float norms, and ordered Q4_0 matrices;
+:Stage wrapper verifies Q4_0 model and KVOC counts match;
+:Copy profile model to data/model/model.bin;
+stop
+@enduml

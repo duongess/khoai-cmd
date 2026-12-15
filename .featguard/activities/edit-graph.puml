@@ -1,0 +1,16 @@
+@startuml
+title Edit local graph
+start
+:Start HTTP server on 127.0.0.1:8080;
+:Serve editor and current graph via GET;
+:Receive POST /api/graph;
+if (Body size within 1 to 8 MiB and JSON arrays valid?) then (yes)
+  :Write data/graph.json;
+  :Compile data/graph.kgraph;
+  :Inspect compiled graph;
+  :Return success and graph path;
+else (no)
+  :Return JSON error with HTTP 400;
+endif
+stop
+@enduml

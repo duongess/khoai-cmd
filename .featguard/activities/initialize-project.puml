@@ -1,0 +1,14 @@
+@startuml
+title Initialize downstream project
+start
+:Read --name and optional --clean-samples;
+:Validate project name and integration templates;
+:Replace CMake project name while preserving version;
+:Create or replace marked app executable target;
+:Write integration example instructions;
+if (--clean-samples supplied?) then (yes)
+  :Remove data/sample from cloned project;
+endif
+:Keep khoaillm library target and C ABI unchanged;
+stop
+@enduml

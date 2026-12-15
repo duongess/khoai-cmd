@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {"node_id":"git-status","node_type":"command","label":"git status","content":"Show changed files in the working tree"},
+    {"node_id":"git-diff","node_type":"command","label":"git diff","content":"Review line changes before committing"},
+    {"node_id":"cmake-build","node_type":"command","label":"cmake build","content":"Compile the C++ inference library and CLI"},
+    {"node_id":"ctest","node_type":"command","label":"ctest","content":"Run native tests after building"},
+    {"node_id":"graph-compile","node_type":"command","label":"graph compile","content":"Convert JSON nodes and directed edges to KGRP"},
+    {"node_id":"git-vietnamese","node_type":"guide","label":"thay đổi Git","content":"Dùng git status để xem tệp thay đổi"}
+  ],
+  "edges": [
+    {"from":"git-status","to":"git-diff","edge_type":"next_step","weight":0.9},
+    {"from":"git-diff","to":"ctest","edge_type":"verification","weight":0.3},
+    {"from":"cmake-build","to":"ctest","edge_type":"next_step","weight":1.0},
+    {"from":"graph-compile","to":"ctest","edge_type":"verification","weight":0.4},
+    {"from":"git-vietnamese","to":"git-status","edge_type":"translation","weight":0.8}
+  ]
+}

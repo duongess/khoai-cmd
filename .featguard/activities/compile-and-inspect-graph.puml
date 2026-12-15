@@ -1,0 +1,17 @@
+@startuml
+title Compile and inspect directed graph
+start
+:Run compile_graph.sh with default or supplied paths;
+:Read JSON nodes and edges;
+:Check unique node IDs and nonempty NUL-free strings;
+:Resolve directed endpoints and validate nonnegative finite weights;
+:Sort each adjacency by descending weight;
+:Write KGRP v1 header, nodes, CSR offsets, edges, and string table;
+:Inspect compiled graph;
+if (Header, bounds, strings, CSR, and targets valid?) then (yes)
+  :Return nodes and directed edges;
+else (no)
+  :Raise graph validation error;
+endif
+stop
+@enduml

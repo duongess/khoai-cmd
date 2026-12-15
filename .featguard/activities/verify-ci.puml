@@ -1,0 +1,14 @@
+@startuml
+title Verify template in CI
+start
+:Checkout repository on Ubuntu;
+:Install Python 3.12, Poetry, and libcurl development files;
+:Build with Emend disabled;
+:Run CTest including matrix, transformer, and graph tests;
+:Build with Emend enabled and verify curl compile definition;
+:Run CTest again;
+:Run binary parity check through Poetry;
+:Resolve the absolute Poetry Python executable;
+:Run 30-step end-to-end demo with that executable;
+stop
+@enduml

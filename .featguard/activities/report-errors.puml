@@ -1,0 +1,12 @@
+@startuml
+title Report application errors
+start
+:Catch C ABI boundary error or uncaught Python exception;
+:Read Emend URL and key from environment or .env;
+if (Both credentials configured?) then (yes)
+  :Build error payload with source location and optional environment and release;
+  :POST to Emend with five-second timeout;
+endif
+:Preserve original exception or C ABI result;
+stop
+@enduml

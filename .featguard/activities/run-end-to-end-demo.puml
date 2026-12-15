@@ -1,0 +1,14 @@
+@startuml
+title Run temporary end-to-end sample demo
+start
+:Create temporary workspace and copy Python tooling;
+:Build khoaillm and khoai_query with CMake;
+:Prepare bilingual JSONL corpus and KVOC vocabulary;
+:Train dev SFT model for 30 steps by default;
+:Copy Q4 model.bin and matching vocab.bin;
+:Compile sample JSON graph to graph.kgraph;
+:Inspect compiled KGRP graph;
+:Run khoai_query with generated artifacts;
+:Print query output and remove temporary workspace;
+stop
+@enduml

@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev pkg-config
+          python -m pip install poetry
+          poetry -C trainer config virtualenvs.in-project true --local
+          poetry -C trainer install --no-root
+      - name: Build and test without Emend
+        run: |
+          cmake -S . -B build-no-emend -DCMAKE_BUILD_TYPE=Release -DKHOAI_ENABLE_EMEND=OFF
+          cmake --build build-no-emend -j 2
+          ctest --test-dir build-no-emend --output-on-failure
+      - name: Build and test with Emend
+        run: |
+          cmake -S . -B build-emend -DCMAKE_BUILD_TYPE=Release -DKHOAI_ENABLE_EMEND=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          grep -q KHOAI_HAS_CURL build-emend/compile_commands.json
+          cmake --build build-emend -j 2
+          ctest --test-dir build-emend --output-on-failure
+      - name: Check binary format parity
+        run: |
+          poetry -C trainer run python "$GITHUB_WORKSPACE/scripts/verify_parity.py" \
+            --library "$GITHUB_WORKSPACE/build-emend/libkhoaillm.so"
+      - name: Run end-to-end demo
+        run: |
+          PYTHON_BIN="$(poetry -C trainer run python -c 'import sys; print(sys.executable)')"
+          KHOAI_PYTHON="$PYTHON_BIN" scripts/demo_end_to_end.sh

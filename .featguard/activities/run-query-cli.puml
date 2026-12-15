@@ -1,0 +1,19 @@
+@startuml
+title Run reference query CLI
+start
+:Query wrapper selects local model, vocabulary, and graph paths;
+:Read model, vocabulary, graph, query, and optional system prompt arguments;
+:Create default engine;
+:Load model and matching vocabulary;
+:Load graph and set system prompt;
+:Reset session;
+:Run one query with default generation config;
+if (Query succeeded?) then (yes)
+  :Print response to stdout;
+else (no)
+  :Print failure to stderr;
+endif
+:Print peak RSS to stderr;
+:Free engine and exit;
+stop
+@enduml
