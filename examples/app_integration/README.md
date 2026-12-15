@@ -1,5 +1,7 @@
-# Application integration examples
+# khoai-cmd integration examples
 
-Run `python3 scripts/init_project.py --name your-project` to select an app target and
-update this file. The C++, Python `ctypes`, and Go `cgo` examples call the installed
-`khoai_llm.h` C ABI with a matching model, vocabulary, and graph.
+Each example loads a matching KHOA model and KVOC vocabulary, optionally loads a KGRP graph, then calls the C ABI. Build and install the library first.
+
+- C++: build CMake target `khoai_cmd_app` or link with `pkg-config --cflags --libs khoaillm`.
+- Python: set `KHOAI_LIBRARY` to the installed shared library and run `python query.py MODEL VOCAB GRAPH QUERY`.
+- Go: enable cgo and run `go run main.go MODEL VOCAB GRAPH QUERY` with `PKG_CONFIG_PATH` pointing to `khoaillm.pc`.

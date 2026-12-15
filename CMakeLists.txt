@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(khoai_llm VERSION 0.1.0 LANGUAGES CXX)
+project(khoai_cmd VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -74,3 +74,8 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME test_graph COMMAND test_graph ${CMAKE_CURRENT_BINARY_DIR}/test.kgraph)
     set_tests_properties(test_graph PROPERTIES DEPENDS compile_graph)
 endif()
+
+# BEGIN KHOAI APP TARGET
+add_executable(khoai_cmd_app examples/app_integration/cpp/main.cpp)
+target_link_libraries(khoai_cmd_app PRIVATE khoaillm)
+# END KHOAI APP TARGET
