@@ -10,7 +10,7 @@
       "node_id": "command-git-undo-last-commit",
       "node_type": "command",
       "label": "Lệnh git reset --soft HEAD~1",
-      "content": "Dùng git reset --soft HEAD~1 trong quy trình hoàn tác commit cuối; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đưa commit vừa tạo về vùng staging để sửa lại. Ví dụ: git reset --soft HEAD~1. --soft giữ thay đổi đã stage; HEAD~1 là commit cha."
     },
     {
       "node_id": "workflow-git-amend-message",
@@ -22,7 +22,7 @@
       "node_id": "command-git-amend-message",
       "node_type": "command",
       "label": "Lệnh git commit --amend -m",
-      "content": "Dùng git commit --amend -m trong quy trình sửa thông điệp commit; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đổi thông điệp của commit cục bộ mới nhất. Ví dụ: git commit --amend -m \"Sửa lỗi đăng nhập\". --amend sửa commit cuối; -m đặt thông điệp mới."
     },
     {
       "node_id": "workflow-git-amend-files",
@@ -34,7 +34,7 @@
       "node_id": "command-git-amend-files",
       "node_type": "command",
       "label": "Lệnh git commit --amend --no-edit",
-      "content": "Dùng git commit --amend --no-edit trong quy trình bổ sung tệp vào commit; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Thêm tệp đã stage vào commit cục bộ mới nhất. Ví dụ: git commit --amend --no-edit. --amend tạo lại commit cuối; --no-edit giữ thông điệp cũ."
     },
     {
       "node_id": "workflow-git-soft-reset",
@@ -46,7 +46,7 @@
       "node_id": "command-git-soft-reset",
       "node_type": "command",
       "label": "Lệnh git reset --soft",
-      "content": "Dùng git reset --soft trong quy trình đưa commit về staging; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Lùi đầu nhánh để gộp các commit chưa chia sẻ. Ví dụ: git reset --soft <base-commit>. --soft giữ nguyên index và tệp làm việc; <base-commit> là điểm gộp."
     },
     {
       "node_id": "workflow-git-mixed-reset",
@@ -58,7 +58,7 @@
       "node_id": "command-git-mixed-reset",
       "node_type": "command",
       "label": "Lệnh git reset --mixed HEAD~1",
-      "content": "Dùng git reset --mixed HEAD~1 trong quy trình tách commit gần đây; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tách commit cuối thành các phần để stage lại. Ví dụ: git reset --mixed HEAD~1. --mixed bỏ stage nhưng giữ tệp; HEAD~1 chọn commit cha."
     },
     {
       "node_id": "workflow-git-hard-reset",
@@ -70,7 +70,7 @@
       "node_id": "command-git-hard-reset",
       "node_type": "command",
       "label": "Lệnh git reset --hard",
-      "content": "Dùng git reset --hard trong quy trình xóa thay đổi cục bộ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đưa nhánh thử nghiệm về commit đã chọn sau khi lưu việc cần giữ. Ví dụ: git reset --hard <commit>. --hard xóa thay đổi ở index và tệp làm việc; <commit> là mốc đích."
     },
     {
       "node_id": "workflow-git-revert-shared",
@@ -82,7 +82,7 @@
       "node_id": "command-git-revert-shared",
       "node_type": "command",
       "label": "Lệnh git revert",
-      "content": "Dùng git revert trong quy trình đảo ngược commit đã chia sẻ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo commit đảo ngược một commit đã chia sẻ. Ví dụ: git revert <commit>. <commit> chọn commit cần đảo; lệnh giữ nguyên lịch sử đã push."
     },
     {
       "node_id": "workflow-git-revert-merge",
@@ -94,7 +94,7 @@
       "node_id": "command-git-revert-merge",
       "node_type": "command",
       "label": "Lệnh git revert -m 1",
-      "content": "Dùng git revert -m 1 trong quy trình đảo ngược merge commit; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đảo ngược merge commit theo nhánh chính đã kiểm tra. Ví dụ: git revert -m 1 <merge-commit>. -m 1 chọn cha thứ nhất làm mainline; <merge-commit> là merge cần hủy."
     },
     {
       "node_id": "workflow-git-stash-switch",
@@ -106,13 +106,13 @@
       "node_id": "command-git-stash-switch",
       "node_type": "command",
       "label": "Lệnh git stash push -u",
-      "content": "Dùng git stash push -u trong quy trình cất thay đổi trước khi chuyển nhánh; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Cất cả tệp chưa theo dõi trước khi chuyển nhánh. Ví dụ: git stash push -u -m \"đang sửa lỗi\". -u gồm tệp chưa theo dõi; -m đặt tên stash để dễ tìm."
     },
     {
       "node_id": "error-git-stash-switch",
       "node_type": "error",
       "label": "Không thể chuyển nhánh vì thay đổi cục bộ",
-      "content": "Dấu hiệu cần xử lý: không thể chuyển nhánh vì thay đổi cục bộ. Xem quy trình cất thay đổi trước khi chuyển nhánh."
+      "content": "`Your local changes to the following files would be overwritten by checkout` khi chuyển nhánh; cất thay đổi trước khi switch. Xem quy trình cất thay đổi trước khi chuyển nhánh."
     },
     {
       "node_id": "workflow-git-stash-selective",
@@ -124,7 +124,7 @@
       "node_id": "command-git-stash-selective",
       "node_type": "command",
       "label": "Lệnh git stash push -p",
-      "content": "Dùng git stash push -p trong quy trình cất một phần thay đổi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chỉ cất những hunk đang cản bản sửa gấp. Ví dụ: git stash push -p -m \"việc dở\". -p hỏi từng hunk; -m ghi chú stash."
     },
     {
       "node_id": "workflow-git-stash-recover",
@@ -136,7 +136,7 @@
       "node_id": "command-git-stash-recover",
       "node_type": "command",
       "label": "Lệnh git reflog",
-      "content": "Dùng git reflog trong quy trình khôi phục stash bị mất; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm hash của stash bị xóa để áp dụng lại. Ví dụ: git reflog show --all. show --all liệt kê reflog của mọi ref; dùng hash tìm được với git stash apply."
     },
     {
       "node_id": "workflow-git-cherry-pick-fix",
@@ -148,7 +148,7 @@
       "node_id": "command-git-cherry-pick-fix",
       "node_type": "command",
       "label": "Lệnh git cherry-pick",
-      "content": "Dùng git cherry-pick trong quy trình chuyển hotfix sang nhánh khác; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chuyển commit hotfix sang nhánh phát hành hiện tại. Ví dụ: git cherry-pick <hotfix-commit>. <hotfix-commit> là mã commit cần sao chép; kiểm thử sau khi áp dụng."
     },
     {
       "node_id": "workflow-git-cherry-pick-conflict",
@@ -160,13 +160,13 @@
       "node_id": "command-git-cherry-pick-conflict",
       "node_type": "command",
       "label": "Lệnh git cherry-pick --continue",
-      "content": "Dùng git cherry-pick --continue trong quy trình giải quyết xung đột cherry-pick; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tiếp tục cherry-pick sau khi sửa xung đột và git add. Ví dụ: git cherry-pick --continue. --continue hoàn tất bước đang dừng; dùng --abort nếu cần hủy toàn bộ."
     },
     {
       "node_id": "error-git-cherry-pick-conflict",
       "node_type": "error",
       "label": "Xung đột khi cherry-pick",
-      "content": "Dấu hiệu cần xử lý: xung đột khi cherry-pick. Xem quy trình giải quyết xung đột cherry-pick."
+      "content": "`CONFLICT (content)` và `error: could not apply <commit>` khi cherry-pick dừng. Xem quy trình giải quyết xung đột cherry-pick."
     },
     {
       "node_id": "workflow-git-rebase-interactive-squash",
@@ -178,7 +178,7 @@
       "node_id": "command-git-rebase-interactive-squash",
       "node_type": "command",
       "label": "Lệnh git rebase -i",
-      "content": "Dùng git rebase -i trong quy trình gộp các commit cục bộ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Mở danh sách commit cục bộ để đánh dấu squash hoặc fixup. Ví dụ: git rebase -i <base-branch>. -i mở trình biên tập tương tác; <base-branch> là nhánh gốc."
     },
     {
       "node_id": "workflow-git-rebase-onto",
@@ -190,7 +190,7 @@
       "node_id": "command-git-rebase-onto",
       "node_type": "command",
       "label": "Lệnh git rebase --onto",
-      "content": "Dùng git rebase --onto trong quy trình chuyển nhánh sang base mới; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chuyển các commit của nhánh tính năng sang base mới. Ví dụ: git rebase --onto <new-base> <old-base> <branch>. --onto đặt nền mới; hai đối số còn lại xác định dải commit và nhánh."
     },
     {
       "node_id": "workflow-git-rebase-conflict",
@@ -202,13 +202,13 @@
       "node_id": "command-git-rebase-conflict",
       "node_type": "command",
       "label": "Lệnh git rebase --continue",
-      "content": "Dùng git rebase --continue trong quy trình giải quyết xung đột rebase; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tiếp tục rebase sau khi sửa tệp xung đột và git add. Ví dụ: git rebase --continue. --continue tiếp tục commit đang dừng; --abort trở về trước rebase."
     },
     {
       "node_id": "error-git-rebase-conflict",
       "node_type": "error",
       "label": "Xung đột khi rebase",
-      "content": "Dấu hiệu cần xử lý: xung đột khi rebase. Xem quy trình giải quyết xung đột rebase."
+      "content": "`CONFLICT (content)` và `Could not apply <commit>` trong lúc rebase. Xem quy trình giải quyết xung đột rebase."
     },
     {
       "node_id": "workflow-git-merge-conflict",
@@ -220,13 +220,13 @@
       "node_id": "command-git-merge-conflict",
       "node_type": "command",
       "label": "Lệnh git diff --check",
-      "content": "Dùng git diff --check trong quy trình giải quyết xung đột merge; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Phát hiện khoảng trắng lỗi trước khi hoàn tất merge. Ví dụ: git diff --check. --check báo whitespace và dấu xung đột còn sót; sửa rồi stage và kiểm thử."
     },
     {
       "node_id": "error-git-merge-conflict",
       "node_type": "error",
       "label": "Xung đột khi merge",
-      "content": "Dấu hiệu cần xử lý: xung đột khi merge. Xem quy trình giải quyết xung đột merge."
+      "content": "`Automatic merge failed; fix conflicts and then commit the result` hoặc `CONFLICT (content)`. Xem quy trình giải quyết xung đột merge."
     },
     {
       "node_id": "workflow-git-detached-head",
@@ -238,13 +238,13 @@
       "node_id": "command-git-detached-head",
       "node_type": "command",
       "label": "Lệnh git switch -c",
-      "content": "Dùng git switch -c trong quy trình cứu công việc ở head tách rời; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo nhánh giữ các commit đang nằm trên HEAD tách rời. Ví dụ: git switch -c <rescue-branch>. -c tạo nhánh mới tại HEAD hiện tại; <rescue-branch> là tên cứu hộ."
     },
     {
       "node_id": "error-git-detached-head",
       "node_type": "error",
       "label": "Commit trên HEAD tách rời",
-      "content": "Dấu hiệu cần xử lý: commit trên head tách rời. Xem quy trình cứu công việc ở head tách rời."
+      "content": "`You are in 'detached HEAD' state` sau khi checkout commit và tạo commit mới. Xem quy trình cứu công việc ở head tách rời."
     },
     {
       "node_id": "workflow-git-bisect-regression",
@@ -256,7 +256,7 @@
       "node_id": "command-git-bisect-regression",
       "node_type": "command",
       "label": "Lệnh git bisect",
-      "content": "Dùng git bisect trong quy trình tìm commit gây lỗi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Khoanh vùng commit gây hồi quy bằng cách đánh dấu tốt hoặc lỗi. Ví dụ: git bisect start <bad-commit> <good-commit>. start mở phiên bisect; hai commit là mốc lỗi và mốc tốt đã biết."
     },
     {
       "node_id": "workflow-git-reflog-recovery",
@@ -268,7 +268,7 @@
       "node_id": "command-git-reflog-recovery",
       "node_type": "command",
       "label": "Lệnh git reflog",
-      "content": "Dùng git reflog trong quy trình khôi phục đầu nhánh bị mất; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm đầu nhánh cũ sau reset hoặc xóa nhầm. Ví dụ: git reflog show <branch>. show đọc lịch sử ref; <branch> giới hạn vào nhánh cần cứu."
     },
     {
       "node_id": "workflow-git-clean-preview",
@@ -280,7 +280,7 @@
       "node_id": "command-git-clean-preview",
       "node_type": "command",
       "label": "Lệnh git clean -nd",
-      "content": "Dùng git clean -nd trong quy trình dọn tệp build chưa theo dõi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem trước tệp build chưa theo dõi trước khi xóa. Ví dụ: git clean -nd. -n chỉ xem trước; -d gồm thư mục chưa theo dõi."
     },
     {
       "node_id": "workflow-git-branch-rename",
@@ -292,7 +292,7 @@
       "node_id": "command-git-branch-rename",
       "node_type": "command",
       "label": "Lệnh git branch -m",
-      "content": "Dùng git branch -m trong quy trình đổi tên nhánh đã push; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đổi tên nhánh cục bộ trước khi push tên mới. Ví dụ: git branch -m <old-branch> <new-branch>. -m đổi tên nhánh; cập nhật upstream sau đó."
     },
     {
       "node_id": "workflow-git-delete-merged-branches",
@@ -304,7 +304,7 @@
       "node_id": "command-git-delete-merged-branches",
       "node_type": "command",
       "label": "Lệnh git branch --merged",
-      "content": "Dùng git branch --merged trong quy trình dọn các nhánh đã merge; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Liệt kê nhánh đã merge để chọn nhánh có thể xóa. Ví dụ: git branch --merged <base-branch>. --merged chỉ hiện nhánh đã nhập vào <base-branch>; xóa bằng -d sau khi xác nhận."
     },
     {
       "node_id": "workflow-git-remote-url-fix",
@@ -316,13 +316,13 @@
       "node_id": "command-git-remote-url-fix",
       "node_type": "command",
       "label": "Lệnh git remote set-url",
-      "content": "Dùng git remote set-url trong quy trình sửa địa chỉ remote; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Sửa địa chỉ remote trỏ sai kho mã. Ví dụ: git remote set-url origin <remote>. set-url thay địa chỉ; origin là tên remote cần sửa."
     },
     {
       "node_id": "error-git-remote-url-fix",
       "node_type": "error",
       "label": "Remote Git trỏ sai kho mã",
-      "content": "Dấu hiệu cần xử lý: remote git trỏ sai kho mã. Xem quy trình sửa địa chỉ remote."
+      "content": "`fatal: repository '<remote>' not found` hoặc `Could not read from remote repository` khi fetch sai remote. Xem quy trình sửa địa chỉ remote."
     },
     {
       "node_id": "workflow-git-set-upstream",
@@ -334,13 +334,13 @@
       "node_id": "command-git-set-upstream",
       "node_type": "command",
       "label": "Lệnh git push -u origin",
-      "content": "Dùng git push -u origin trong quy trình sửa lỗi nhánh chưa có upstream; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Push nhánh hiện tại và gắn upstream cho các lần sau. Ví dụ: git push -u origin <branch>. -u lưu upstream; origin là remote đích."
     },
     {
       "node_id": "error-git-set-upstream",
       "node_type": "error",
       "label": "Nhánh Git chưa có upstream",
-      "content": "Dấu hiệu cần xử lý: nhánh git chưa có upstream. Xem quy trình sửa lỗi nhánh chưa có upstream."
+      "content": "`fatal: The current branch <branch> has no upstream branch` khi push. Xem quy trình sửa lỗi nhánh chưa có upstream."
     },
     {
       "node_id": "workflow-git-tag-release",
@@ -352,7 +352,7 @@
       "node_id": "command-git-tag-release",
       "node_type": "command",
       "label": "Lệnh git tag -a",
-      "content": "Dùng git tag -a trong quy trình tạo tag phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo annotated tag cho commit đã kiểm thử. Ví dụ: git tag -a v1.2.0 <commit> -m \"Phát hành 1.2.0\". -a tạo tag có chú thích; -m ghi thông điệp."
     },
     {
       "node_id": "workflow-git-move-tag",
@@ -364,7 +364,7 @@
       "node_id": "command-git-move-tag",
       "node_type": "command",
       "label": "Lệnh git tag -a",
-      "content": "Dùng git tag -a trong quy trình sửa tag đặt sai commit; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo lại tag chưa công bố tại commit đúng. Ví dụ: git tag -f -a v1.2.0 <correct-commit> -m \"Phát hành 1.2.0\". -f thay tag cục bộ; -a giữ dạng annotated tag."
     },
     {
       "node_id": "workflow-git-ignore-tracked-file",
@@ -376,13 +376,13 @@
       "node_id": "command-git-ignore-tracked-file",
       "node_type": "command",
       "label": "Lệnh git rm --cached",
-      "content": "Dùng git rm --cached trong quy trình ngừng theo dõi tệp đã ignore; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Bỏ theo dõi tệp build nhưng giữ bản trên đĩa. Ví dụ: git rm --cached <path>. --cached chỉ xóa khỏi index; quy tắc .gitignore cần có sẵn."
     },
     {
       "node_id": "error-git-ignore-tracked-file",
       "node_type": "error",
       "label": "Tệp đã theo dõi không được ignore",
-      "content": "Dấu hiệu cần xử lý: tệp đã theo dõi không được ignore. Xem quy trình ngừng theo dõi tệp đã ignore."
+      "content": "`git status` vẫn báo `modified: <path>` dù tệp đã có trong .gitignore. Xem quy trình ngừng theo dõi tệp đã ignore."
     },
     {
       "node_id": "workflow-git-ignore-exception",
@@ -394,13 +394,13 @@
       "node_id": "command-git-ignore-exception",
       "node_type": "command",
       "label": "Lệnh git check-ignore -v",
-      "content": "Dùng git check-ignore -v trong quy trình sửa quy tắc ignore quá rộng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm quy tắc đang chặn tệp cần commit. Ví dụ: git check-ignore -v <path>. -v in tệp, dòng và mẫu ignore; sửa quy tắc rồi stage."
     },
     {
       "node_id": "error-git-ignore-exception",
       "node_type": "error",
       "label": "Tệp cần commit bị ignore",
-      "content": "Dấu hiệu cần xử lý: tệp cần commit bị ignore. Xem quy trình sửa quy tắc ignore quá rộng."
+      "content": "`The following paths are ignored by one of your .gitignore files` khi git add. Xem quy trình sửa quy tắc ignore quá rộng."
     },
     {
       "node_id": "workflow-git-pull-diverged",
@@ -412,13 +412,13 @@
       "node_id": "command-git-pull-diverged",
       "node_type": "command",
       "label": "Lệnh git log --left-right",
-      "content": "Dùng git log --left-right trong quy trình xử lý hai nhánh phân kỳ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "So sánh commit chỉ có ở mỗi nhánh trước khi chọn merge hoặc rebase. Ví dụ: git log --left-right --oneline <local>...<upstream>. --left-right đánh dấu phía chứa commit; --oneline rút gọn lịch sử."
     },
     {
       "node_id": "error-git-pull-diverged",
       "node_type": "error",
       "label": "Hai nhánh Git phân kỳ",
-      "content": "Dấu hiệu cần xử lý: hai nhánh git phân kỳ. Xem quy trình xử lý hai nhánh phân kỳ."
+      "content": "`Need to specify how to reconcile divergent branches` hoặc `non-fast-forward` khi pull. Xem quy trình xử lý hai nhánh phân kỳ."
     },
     {
       "node_id": "workflow-docker-disk-prune",
@@ -430,7 +430,7 @@
       "node_id": "command-docker-disk-prune",
       "node_type": "command",
       "label": "Lệnh docker system df",
-      "content": "Dùng docker system df trong quy trình giải phóng dung lượng docker; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đo dung lượng image, container, volume và cache trước khi dọn. Ví dụ: docker system df -v. -v hiện chi tiết từng nhóm; chỉ prune tài nguyên không còn dùng."
     },
     {
       "node_id": "workflow-docker-build-cache",
@@ -442,7 +442,7 @@
       "node_id": "command-docker-build-cache",
       "node_type": "command",
       "label": "Lệnh docker builder prune",
-      "content": "Dùng docker builder prune trong quy trình xóa build cache lỗi thời; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xóa cache build không còn dùng khi lớp cũ gây lỗi hoặc đầy đĩa. Ví dụ: docker builder prune --filter 'until=24h'. --filter giới hạn cache theo tuổi; prune không xóa image đang dùng."
     },
     {
       "node_id": "workflow-docker-follow-logs",
@@ -454,13 +454,13 @@
       "node_id": "command-docker-follow-logs",
       "node_type": "command",
       "label": "Lệnh docker logs --tail",
-      "content": "Dùng docker logs --tail trong quy trình theo dõi log container bị lỗi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Theo dõi log của container vừa thoát để bắt lỗi tái hiện. Ví dụ: docker logs --tail 100 --follow <container>. --tail giới hạn dòng cũ; --follow theo dõi dòng mới."
     },
     {
       "node_id": "error-docker-follow-logs",
       "node_type": "error",
       "label": "Container thoát bất ngờ",
-      "content": "Dấu hiệu cần xử lý: container thoát bất ngờ. Xem quy trình theo dõi log container bị lỗi."
+      "content": "`Exited (1)` trong `docker ps -a` và container thoát ngay sau khi khởi động. Xem quy trình theo dõi log container bị lỗi."
     },
     {
       "node_id": "workflow-docker-exec-shell",
@@ -472,7 +472,7 @@
       "node_id": "command-docker-exec-shell",
       "node_type": "command",
       "label": "Lệnh docker exec -it",
-      "content": "Dùng docker exec -it trong quy trình vào shell của container; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Mở shell trong container đang chạy để kiểm tra tại chỗ. Ví dụ: docker exec -it <container> sh. -i giữ stdin; -t cấp terminal tương tác."
     },
     {
       "node_id": "workflow-docker-copy-out",
@@ -484,7 +484,7 @@
       "node_id": "command-docker-copy-out",
       "node_type": "command",
       "label": "Lệnh docker cp",
-      "content": "Dùng docker cp trong quy trình lấy tệp chẩn đoán từ container; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Sao chép tệp chẩn đoán từ container ra máy chủ. Ví dụ: docker cp <container>:/tmp/report.txt <local-path>. docker cp dùng nguồn dạng container:path; không có cờ, đích là đường dẫn cục bộ."
     },
     {
       "node_id": "workflow-docker-copy-in",
@@ -496,7 +496,7 @@
       "node_id": "command-docker-copy-in",
       "node_type": "command",
       "label": "Lệnh docker cp",
-      "content": "Dùng docker cp trong quy trình đưa dữ liệu thử vào container; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đưa fixture cục bộ vào container để tái hiện lỗi. Ví dụ: docker cp <local-path> <container>:/tmp/fixture.json. docker cp dùng đích dạng container:path; không có cờ, kiểm tra lại bằng docker exec."
     },
     {
       "node_id": "workflow-docker-inspect-ip",
@@ -508,7 +508,7 @@
       "node_id": "command-docker-inspect-ip",
       "node_type": "command",
       "label": "Lệnh docker inspect",
-      "content": "Dùng docker inspect trong quy trình tìm ip và mạng của container; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đọc mạng và IP container để chẩn đoán kết nối. Ví dụ: docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>. --format chỉ in IP từ dữ liệu inspect; kiểm tra tên mạng nếu có nhiều IP."
     },
     {
       "node_id": "workflow-docker-network-attach",
@@ -520,7 +520,7 @@
       "node_id": "command-docker-network-attach",
       "node_type": "command",
       "label": "Lệnh docker network connect",
-      "content": "Dùng docker network connect trong quy trình nối container vào mạng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Nối container chẩn đoán vào mạng của dịch vụ. Ví dụ: docker network connect <network> <container>. connect thêm kết nối mạng; hai đối số là tên mạng và container."
     },
     {
       "node_id": "workflow-docker-volume-inspect",
@@ -532,7 +532,7 @@
       "node_id": "command-docker-volume-inspect",
       "node_type": "command",
       "label": "Lệnh docker volume inspect",
-      "content": "Dùng docker volume inspect trong quy trình tìm dữ liệu trong volume; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác định vị trí volume chứa dữ liệu được giữ lại. Ví dụ: docker volume inspect --format '{{.Mountpoint}}' <volume>. --format chỉ in mount point; <volume> là tên volume cần kiểm tra."
     },
     {
       "node_id": "workflow-docker-port-conflict",
@@ -544,13 +544,13 @@
       "node_id": "command-docker-port-conflict",
       "node_type": "command",
       "label": "Lệnh ss -ltnp",
-      "content": "Dùng ss -ltnp trong quy trình sửa xung đột cổng docker; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm tiến trình đang giữ cổng host mà Docker muốn publish. Ví dụ: ss -ltnp '( sport = :<port> )'. -l chỉ socket lắng nghe; -p hiện tiến trình, -n giữ số cổng."
     },
     {
       "node_id": "error-docker-port-conflict",
       "node_type": "error",
       "label": "Cổng host đã được dùng",
-      "content": "Dấu hiệu cần xử lý: cổng host đã được dùng. Xem quy trình sửa xung đột cổng docker."
+      "content": "`Bind for 0.0.0.0:<port> failed: port is already allocated` hoặc `address already in use`. Xem quy trình sửa xung đột cổng docker."
     },
     {
       "node_id": "workflow-docker-socket-permission",
@@ -562,13 +562,13 @@
       "node_id": "command-docker-socket-permission",
       "node_type": "command",
       "label": "Lệnh docker info",
-      "content": "Dùng docker info trong quy trình sửa quyền truy cập docker socket; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra daemon Docker khi CLI bị từ chối truy cập socket. Ví dụ: docker info --format '{{.ServerVersion}}'. --format rút gọn thông tin daemon; nếu lỗi, kiểm tra quyền socket và phiên đăng nhập."
     },
     {
       "node_id": "error-docker-socket-permission",
       "node_type": "error",
       "label": "Không truy cập được Docker socket",
-      "content": "Dấu hiệu cần xử lý: không truy cập được docker socket. Xem quy trình sửa quyền truy cập docker socket."
+      "content": "`permission denied while trying to connect to the Docker daemon socket`. Xem quy trình sửa quyền truy cập docker socket."
     },
     {
       "node_id": "workflow-docker-bind-permission",
@@ -580,13 +580,13 @@
       "node_id": "command-docker-bind-permission",
       "node_type": "command",
       "label": "Lệnh docker exec id",
-      "content": "Dùng docker exec id trong quy trình sửa quyền thư mục bind mount; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem UID/GID của tiến trình trong container để đối chiếu bind mount. Ví dụ: docker exec <container> id -u. exec chạy lệnh trong container; -u của id chỉ in UID."
     },
     {
       "node_id": "error-docker-bind-permission",
       "node_type": "error",
       "label": "Container không ghi được bind mount",
-      "content": "Dấu hiệu cần xử lý: container không ghi được bind mount. Xem quy trình sửa quyền thư mục bind mount."
+      "content": "`Permission denied` hoặc `EACCES` khi container ghi vào bind mount. Xem quy trình sửa quyền thư mục bind mount."
     },
     {
       "node_id": "workflow-docker-no-cache-rebuild",
@@ -598,7 +598,7 @@
       "node_id": "command-docker-no-cache-rebuild",
       "node_type": "command",
       "label": "Lệnh docker build --no-cache",
-      "content": "Dùng docker build --no-cache trong quy trình build lại không dùng cache; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Build lại image sau khi kiểm tra build context và COPY. Ví dụ: docker build --no-cache -t <image> <context>. --no-cache bỏ lớp cache; -t gắn tên image."
     },
     {
       "node_id": "workflow-docker-multistage-debug",
@@ -610,13 +610,13 @@
       "node_id": "command-docker-multistage-debug",
       "node_type": "command",
       "label": "Lệnh docker build --target",
-      "content": "Dùng docker build --target trong quy trình tìm artifact bị thiếu khi build nhiều stage; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Build riêng stage trung gian để tìm binary bị thiếu. Ví dụ: docker build --target <stage> -t <debug-image> <context>. --target chọn stage; -t đặt tên image để inspect."
     },
     {
       "node_id": "error-docker-multistage-debug",
       "node_type": "error",
       "label": "Image cuối thiếu binary",
-      "content": "Dấu hiệu cần xử lý: image cuối thiếu binary. Xem quy trình tìm artifact bị thiếu khi build nhiều stage."
+      "content": "`COPY --from=<stage> ...: no such file or directory` khi stage cuối thiếu binary. Xem quy trình tìm artifact bị thiếu khi build nhiều stage."
     },
     {
       "node_id": "workflow-docker-healthcheck-fail",
@@ -628,13 +628,13 @@
       "node_id": "command-docker-healthcheck-fail",
       "node_type": "command",
       "label": "Lệnh docker inspect",
-      "content": "Dùng docker inspect trong quy trình tìm nguyên nhân container unhealthy; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đọc kết quả healthcheck của container unhealthy. Ví dụ: docker inspect --format '{{json .State.Health}}' <container>. --format chỉ xuất trạng thái health; lệnh thử healthcheck cần chạy trong container."
     },
     {
       "node_id": "error-docker-healthcheck-fail",
       "node_type": "error",
       "label": "Container ở trạng thái unhealthy",
-      "content": "Dấu hiệu cần xử lý: container ở trạng thái unhealthy. Xem quy trình tìm nguyên nhân container unhealthy."
+      "content": "`unhealthy` trong `docker ps` hoặc `Health.Status: unhealthy` trong inspect. Xem quy trình tìm nguyên nhân container unhealthy."
     },
     {
       "node_id": "workflow-docker-oom-killed",
@@ -646,13 +646,13 @@
       "node_id": "command-docker-oom-killed",
       "node_type": "command",
       "label": "Lệnh docker inspect",
-      "content": "Dùng docker inspect trong quy trình tìm lỗi container hết ram; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác nhận container bị OOM và xem giới hạn RAM. Ví dụ: docker inspect --format '{{.State.OOMKilled}} {{.HostConfig.Memory}}' <container>. --format chọn cờ OOMKilled và giới hạn bộ nhớ; 0 nghĩa là không đặt giới hạn Docker."
     },
     {
       "node_id": "error-docker-oom-killed",
       "node_type": "error",
       "label": "Container thoát với mã 137",
-      "content": "Dấu hiệu cần xử lý: container thoát với mã 137. Xem quy trình tìm lỗi container hết ram."
+      "content": "`OOMKilled: true` hoặc `exit code 137` sau khi container bị kill. Xem quy trình tìm lỗi container hết ram."
     },
     {
       "node_id": "workflow-docker-compose-up",
@@ -664,7 +664,7 @@
       "node_id": "command-docker-compose-up",
       "node_type": "command",
       "label": "Lệnh docker compose up -d --build",
-      "content": "Dùng docker compose up -d --build trong quy trình khởi động các dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Build và chạy stack Compose ở nền rồi kiểm tra trạng thái. Ví dụ: docker compose up -d --build. -d chạy nền; --build tạo lại image trước khi chạy."
     },
     {
       "node_id": "workflow-docker-compose-down",
@@ -676,7 +676,7 @@
       "node_id": "command-docker-compose-down",
       "node_type": "command",
       "label": "Lệnh docker compose down",
-      "content": "Dùng docker compose down trong quy trình dừng các dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Dừng stack Compose mà giữ nguyên volume dữ liệu. Ví dụ: docker compose down --remove-orphans. --remove-orphans dọn container không còn khai báo; không dùng -v nếu cần giữ dữ liệu."
     },
     {
       "node_id": "workflow-docker-compose-restart",
@@ -688,7 +688,7 @@
       "node_id": "command-docker-compose-restart",
       "node_type": "command",
       "label": "Lệnh docker compose restart",
-      "content": "Dùng docker compose restart trong quy trình khởi động lại một dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Khởi động lại đúng dịch vụ sau khi đổi cấu hình lúc chạy. Ví dụ: docker compose restart <service>. restart nhận tên dịch vụ; không tạo lại container hay áp dụng thay đổi cấu hình tạo container."
     },
     {
       "node_id": "workflow-docker-compose-logs",
@@ -700,7 +700,7 @@
       "node_id": "command-docker-compose-logs",
       "node_type": "command",
       "label": "Lệnh docker compose logs --tail --follow",
-      "content": "Dùng docker compose logs --tail --follow trong quy trình theo dõi log nhiều dịch vụ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Theo dõi log của ứng dụng và cơ sở dữ liệu cùng lúc. Ví dụ: docker compose logs --tail 100 --follow <app> <db>. --tail giới hạn dòng cũ; --follow in log mới liên tục."
     },
     {
       "node_id": "workflow-docker-compose-recreate",
@@ -712,7 +712,7 @@
       "node_id": "command-docker-compose-recreate",
       "node_type": "command",
       "label": "Lệnh docker compose up -d --force-recreate",
-      "content": "Dùng docker compose up -d --force-recreate trong quy trình áp dụng thay đổi cấu hình compose; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo lại container để áp dụng biến môi trường hoặc mount mới. Ví dụ: docker compose up -d --force-recreate <service>. -d chạy nền; --force-recreate thay container dù image không đổi."
     },
     {
       "node_id": "workflow-docker-compose-profile",
@@ -724,7 +724,7 @@
       "node_id": "command-docker-compose-profile",
       "node_type": "command",
       "label": "Lệnh docker compose config --profiles",
-      "content": "Dùng docker compose config --profiles trong quy trình bật profile compose tùy chọn; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem các profile khả dụng trước khi bật worker tùy chọn. Ví dụ: docker compose config --profiles. --profiles liệt kê profile; khi chạy dùng docker compose --profile <profile> up -d."
     },
     {
       "node_id": "workflow-docker-compose-env",
@@ -736,13 +736,13 @@
       "node_id": "command-docker-compose-env",
       "node_type": "command",
       "label": "Lệnh docker compose config",
-      "content": "Dùng docker compose config trong quy trình tìm biến môi trường compose sai; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem cấu hình Compose đã nội suy để tìm giá trị biến sai. Ví dụ: docker compose config --no-interpolate. --no-interpolate giữ biến gốc để đối chiếu; chạy config không cờ để xem giá trị đã nội suy."
     },
     {
       "node_id": "error-docker-compose-env",
       "node_type": "error",
       "label": "Container nhận sai biến môi trường",
-      "content": "Dấu hiệu cần xử lý: container nhận sai biến môi trường. Xem quy trình tìm biến môi trường compose sai."
+      "content": "`docker compose config` hiện biến sai hoặc log ghi `missing environment variable`. Xem quy trình tìm biến môi trường compose sai."
     },
     {
       "node_id": "workflow-docker-container-dns",
@@ -754,13 +754,13 @@
       "node_id": "command-docker-container-dns",
       "node_type": "command",
       "label": "Lệnh docker network inspect",
-      "content": "Dùng docker network inspect trong quy trình tìm lỗi dns trong container; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra container gọi và dịch vụ có cùng mạng Docker. Ví dụ: docker network inspect <network>. inspect liệt kê container và alias trong mạng; <network> là mạng Compose cần kiểm tra."
     },
     {
       "node_id": "error-docker-container-dns",
       "node_type": "error",
       "label": "Không phân giải được tên dịch vụ",
-      "content": "Dấu hiệu cần xử lý: không phân giải được tên dịch vụ. Xem quy trình tìm lỗi dns trong container."
+      "content": "`getaddrinfo ENOTFOUND <service>` hoặc `Name or service not known` trong container. Xem quy trình tìm lỗi dns trong container."
     },
     {
       "node_id": "workflow-docker-image-pull",
@@ -772,13 +772,13 @@
       "node_id": "command-docker-image-pull",
       "node_type": "command",
       "label": "Lệnh docker pull",
-      "content": "Dùng docker pull trong quy trình sửa lỗi tải image; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Thử tải đúng image và tag sau khi kiểm tra registry. Ví dụ: docker pull <registry>/<image>:<tag>. pull lấy image từ registry; phần sau dấu hai chấm là tag cần xác nhận."
     },
     {
       "node_id": "error-docker-image-pull",
       "node_type": "error",
       "label": "Không tải được Docker image",
-      "content": "Dấu hiệu cần xử lý: không tải được docker image. Xem quy trình sửa lỗi tải image."
+      "content": "`manifest unknown`, `pull access denied` hoặc `unauthorized` khi tải image. Xem quy trình sửa lỗi tải image."
     },
     {
       "node_id": "workflow-file-find-name",
@@ -790,7 +790,7 @@
       "node_id": "command-file-find-name",
       "node_type": "command",
       "label": "Lệnh rg --files",
-      "content": "Dùng rg --files trong quy trình tìm tệp thất lạc theo tên; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Liệt kê tệp trong cây dự án để tìm tên bị đặt sai chỗ. Ví dụ: rg --files <root> -g '*<name>*'. --files chỉ in đường dẫn; -g lọc theo mẫu tên."
     },
     {
       "node_id": "workflow-file-find-large",
@@ -802,7 +802,7 @@
       "node_id": "command-file-find-large",
       "node_type": "command",
       "label": "Lệnh find -size",
-      "content": "Dùng find -size trong quy trình tìm tệp lớn chiếm dung lượng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm tệp lớn trong workspace đang đầy đĩa. Ví dụ: find <root> -type f -size +1G. -type f chỉ tệp thường; -size +1G lọc tệp lớn hơn 1 GiB."
     },
     {
       "node_id": "workflow-file-find-recent",
@@ -814,7 +814,7 @@
       "node_id": "command-file-find-recent",
       "node_type": "command",
       "label": "Lệnh find -mtime",
-      "content": "Dùng find -mtime trong quy trình tìm tệp vừa thay đổi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm tệp vừa thay đổi sau một lần build bất ngờ. Ví dụ: find <root> -type f -mmin -30. -type f bỏ thư mục; -mmin -30 chọn tệp sửa trong 30 phút."
     },
     {
       "node_id": "workflow-file-rg-errors",
@@ -826,7 +826,7 @@
       "node_id": "command-file-rg-errors",
       "node_type": "command",
       "label": "Lệnh rg -n",
-      "content": "Dùng rg -n trong quy trình tìm lỗi trong nhiều log; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm mã lỗi trong nhiều log và hiện số dòng. Ví dụ: rg -n -C 2 'EADDRINUSE' <log-dir>. -n hiện dòng; -C 2 thêm hai dòng ngữ cảnh mỗi phía."
     },
     {
       "node_id": "workflow-file-grep-pipeline",
@@ -838,7 +838,7 @@
       "node_id": "command-file-grep-pipeline",
       "node_type": "command",
       "label": "Lệnh awk",
-      "content": "Dùng awk trong quy trình lọc đầu ra lệnh; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đếm request lỗi theo mã trạng thái trong log đã tách cột. Ví dụ: awk '$9 >= 500 {count[$9]++} END {for (code in count) print code, count[code]}' <access-log>. $9 là cột trạng thái trong log mẫu; không dùng cờ, xác nhận bố cục cột trước."
     },
     {
       "node_id": "workflow-file-sed-replace",
@@ -850,7 +850,7 @@
       "node_id": "command-file-sed-replace",
       "node_type": "command",
       "label": "Lệnh sed",
-      "content": "Dùng sed trong quy trình thay chuỗi cấu hình an toàn; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Thay chuỗi cấu hình trên bản sao lưu rồi so sánh diff. Ví dụ: sed -i.bak 's/<old>/<new>/g' <config-file>. -i.bak giữ bản sao .bak; g thay mọi lần xuất hiện trên mỗi dòng."
     },
     {
       "node_id": "workflow-file-awk-summary",
@@ -862,7 +862,7 @@
       "node_id": "command-file-awk-summary",
       "node_type": "command",
       "label": "Lệnh awk",
-      "content": "Dùng awk trong quy trình tổng hợp log theo cột; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đếm request theo endpoint để tìm đường dẫn bận nhất. Ví dụ: awk '{count[$7]++} END {for (path in count) print count[path], path}' <access-log>. $7 là cột đường dẫn trong log mẫu; không dùng cờ, xác nhận cột trước."
     },
     {
       "node_id": "workflow-archive-tar-create",
@@ -874,7 +874,7 @@
       "node_id": "command-archive-tar-create",
       "node_type": "command",
       "label": "Lệnh tar -czf",
-      "content": "Dùng tar -czf trong quy trình nén dự án thành tarball; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đóng gói dự án, bỏ qua cache và thư mục build. Ví dụ: tar -czf <archive.tar.gz> --exclude=build --exclude=.cache <project-dir>. -c tạo archive, -z nén gzip; --exclude bỏ tệp không cần."
     },
     {
       "node_id": "workflow-archive-tar-extract",
@@ -886,7 +886,7 @@
       "node_id": "command-archive-tar-extract",
       "node_type": "command",
       "label": "Lệnh tar -tf",
-      "content": "Dùng tar -tf trong quy trình kiểm tra và giải nén tarball; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Liệt kê đường dẫn trong tarball trước khi giải nén. Ví dụ: tar -tf <archive.tar.gz>. -t liệt kê nội dung; -f chọn tệp archive, sau đó mới dùng -x để giải nén."
     },
     {
       "node_id": "workflow-archive-zip-create",
@@ -898,7 +898,7 @@
       "node_id": "command-archive-zip-create",
       "node_type": "command",
       "label": "Lệnh zip",
-      "content": "Dùng zip trong quy trình nén artifact phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đóng gói binary và tài liệu phát hành đã kiểm tra. Ví dụ: zip -r <release.zip> <release-dir>. -r gồm thư mục con; tệp ZIP đích đứng trước thư mục nguồn."
     },
     {
       "node_id": "workflow-archive-unzip-overwrite",
@@ -910,7 +910,7 @@
       "node_id": "command-archive-unzip-overwrite",
       "node_type": "command",
       "label": "Lệnh unzip -l",
-      "content": "Dùng unzip -l trong quy trình xử lý tệp trùng khi giải nén; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra tệp trùng tên trước khi chọn cách giải nén. Ví dụ: unzip -l <release.zip>. -l liệt kê đường dẫn trong archive; tránh -o nếu chưa xác nhận ghi đè."
     },
     {
       "node_id": "workflow-permission-chmod-script",
@@ -922,13 +922,13 @@
       "node_id": "command-permission-chmod-script",
       "node_type": "command",
       "label": "Lệnh chmod +x",
-      "content": "Dùng chmod +x trong quy trình sửa quyền chạy script; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Bật quyền thực thi cho đúng script báo permission denied. Ví dụ: chmod +x <script.sh>. +x thêm quyền chạy; xem shebang và quyền hiện tại trước khi sửa."
     },
     {
       "node_id": "error-permission-chmod-script",
       "node_type": "error",
       "label": "Script báo permission denied",
-      "content": "Dấu hiệu cần xử lý: script báo permission denied. Xem quy trình sửa quyền chạy script."
+      "content": "`bash: ./<script>: Permission denied` hoặc `permission denied` khi chạy script. Xem quy trình sửa quyền chạy script."
     },
     {
       "node_id": "workflow-permission-chown-cache",
@@ -940,7 +940,7 @@
       "node_id": "command-permission-chown-cache",
       "node_type": "command",
       "label": "Lệnh chown",
-      "content": "Dùng chown trong quy trình sửa cache thuộc sở hữu root; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Trả quyền sở hữu cache do lần build bằng sudo để lại. Ví dụ: chown -R <user>:<group> <cache-dir>. -R áp dụng trong thư mục con; giới hạn đúng cache bị ảnh hưởng."
     },
     {
       "node_id": "workflow-permission-umask",
@@ -952,7 +952,7 @@
       "node_id": "command-permission-umask",
       "node_type": "command",
       "label": "Lệnh umask",
-      "content": "Dùng umask trong quy trình sửa quyền mặc định của tệp; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Giới hạn quyền mặc định của tệp mới trong phiên chạy. Ví dụ: umask 027. 027 bỏ quyền ghi của nhóm và mọi quyền của người khác; chỉ tác động tệp tạo sau đó."
     },
     {
       "node_id": "workflow-permission-acl",
@@ -964,13 +964,13 @@
       "node_id": "command-permission-acl",
       "node_type": "command",
       "label": "Lệnh getfacl",
-      "content": "Dùng getfacl trong quy trình tìm lỗi quyền acl; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem ACL khi chmod đúng mà vẫn không truy cập được. Ví dụ: getfacl <path>. Không dùng cờ; xem user, group và mask của đường dẫn bị lỗi."
     },
     {
       "node_id": "error-permission-acl",
       "node_type": "error",
       "label": "Quyền truy cập vẫn lỗi dù đã chmod",
-      "content": "Dấu hiệu cần xử lý: quyền truy cập vẫn lỗi dù đã chmod. Xem quy trình tìm lỗi quyền acl."
+      "content": "`Permission denied` dù `ls -l` cho thấy mode đúng; ACL hoặc thư mục cha có thể chặn. Xem quy trình tìm lỗi quyền acl."
     },
     {
       "node_id": "workflow-symlink-broken",
@@ -982,13 +982,13 @@
       "node_id": "command-symlink-broken",
       "node_type": "command",
       "label": "Lệnh readlink",
-      "content": "Dùng readlink trong quy trình sửa liên kết mềm bị hỏng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác định đích hiện tại của liên kết mềm bị hỏng. Ví dụ: readlink <symlink>. Không dùng cờ; đích tương đối được tính từ thư mục chứa liên kết."
     },
     {
       "node_id": "error-symlink-broken",
       "node_type": "error",
       "label": "Liên kết mềm bị hỏng",
-      "content": "Dấu hiệu cần xử lý: liên kết mềm bị hỏng. Xem quy trình sửa liên kết mềm bị hỏng."
+      "content": "`No such file or directory` khi mở symlink dù `ls -l` vẫn hiện liên kết. Xem quy trình sửa liên kết mềm bị hỏng."
     },
     {
       "node_id": "workflow-symlink-release",
@@ -1000,7 +1000,7 @@
       "node_id": "command-symlink-release",
       "node_type": "command",
       "label": "Lệnh ln -s",
-      "content": "Dùng ln -s trong quy trình chuyển liên kết bản phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo liên kết tạm đến bản phát hành đã kiểm tra trước khi đổi tên. Ví dụ: ln -s <release-dir> <current.tmp>. -s tạo liên kết mềm; đổi tên liên kết tạm vào vị trí chính sau đó."
     },
     {
       "node_id": "workflow-disk-df-du",
@@ -1012,7 +1012,7 @@
       "node_id": "command-disk-df-du",
       "node_type": "command",
       "label": "Lệnh df -h",
-      "content": "Dùng df -h trong quy trình giải thích dung lượng đĩa lệch; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem dung lượng filesystem khi df và du không khớp. Ví dụ: df -h <mount-point>. -h đổi số byte sang đơn vị dễ đọc; đối chiếu đúng mount point với du."
     },
     {
       "node_id": "workflow-disk-inodes",
@@ -1024,13 +1024,13 @@
       "node_id": "command-disk-inodes",
       "node_type": "command",
       "label": "Lệnh df -i",
-      "content": "Dùng df -i trong quy trình tìm lỗi hết inode; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra inode khi còn byte trống nhưng không tạo được tệp. Ví dụ: df -i <mount-point>. -i hiện số inode thay vì byte; tìm thư mục có nhiều tệp nhỏ nếu đã đầy."
     },
     {
       "node_id": "error-disk-inodes",
       "node_type": "error",
       "label": "Hết inode dù còn dung lượng",
-      "content": "Dấu hiệu cần xử lý: hết inode dù còn dung lượng. Xem quy trình tìm lỗi hết inode."
+      "content": "`No space left on device` hoặc `ENOSPC` dù `df -h` còn byte trống. Xem quy trình tìm lỗi hết inode."
     },
     {
       "node_id": "workflow-mount-filesystem",
@@ -1042,7 +1042,7 @@
       "node_id": "command-mount-filesystem",
       "node_type": "command",
       "label": "Lệnh findmnt",
-      "content": "Dùng findmnt trong quy trình gắn hệ thống tệp dữ liệu; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác nhận thiết bị đã gắn đúng mount point sau khi mount. Ví dụ: findmnt <mount-point>. Không dùng cờ; đối chiếu SOURCE và TARGET trước khi dùng dữ liệu."
     },
     {
       "node_id": "workflow-unmount-busy",
@@ -1054,13 +1054,13 @@
       "node_id": "command-unmount-busy",
       "node_type": "command",
       "label": "Lệnh lsof",
-      "content": "Dùng lsof trong quy trình xử lý umount đang bận; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm tiến trình còn mở tệp trên mount point đang bận. Ví dụ: lsof +D <mount-point>. +D quét tệp mở dưới thư mục; dừng tiến trình an toàn rồi thử umount lại."
     },
     {
       "node_id": "error-unmount-busy",
       "node_type": "error",
       "label": "umount báo busy",
-      "content": "Dấu hiệu cần xử lý: umount báo busy. Xem quy trình xử lý umount đang bận."
+      "content": "`umount: <mount-point>: target is busy` khi còn tiến trình dùng mount. Xem quy trình xử lý umount đang bận."
     },
     {
       "node_id": "workflow-rsync-deploy",
@@ -1072,7 +1072,7 @@
       "node_id": "command-rsync-deploy",
       "node_type": "command",
       "label": "Lệnh rsync --dry-run",
-      "content": "Dùng rsync --dry-run trong quy trình đồng bộ cây dự án; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem trước tệp sẽ đồng bộ trước khi chạy rsync thật. Ví dụ: rsync -a --dry-run <src>/ <dest>/. -a giữ thuộc tính và đi đệ quy; --dry-run chỉ mô phỏng."
     },
     {
       "node_id": "workflow-rsync-delete-preview",
@@ -1084,7 +1084,7 @@
       "node_id": "command-rsync-delete-preview",
       "node_type": "command",
       "label": "Lệnh rsync -a --delete --dry-run",
-      "content": "Dùng rsync -a --delete --dry-run trong quy trình đồng bộ và xóa tệp dư; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem trước tệp ở đích sẽ bị xóa khi đồng bộ dạng mirror. Ví dụ: rsync -a --delete --dry-run <src>/ <dest>/. --delete xóa tệp dư ở đích; --dry-run chỉ liệt kê tác động."
     },
     {
       "node_id": "workflow-scp-copy",
@@ -1096,7 +1096,7 @@
       "node_id": "command-scp-copy",
       "node_type": "command",
       "label": "Lệnh scp",
-      "content": "Dùng scp trong quy trình chuyển artifact qua ssh; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Gửi artifact qua SSH đến máy đã xác nhận. Ví dụ: scp <artifact> <user>@<host>:<remote-path>. Không dùng cờ; kiểm tra checksum ở nguồn và đích sau khi chép."
     },
     {
       "node_id": "workflow-file-encoding-line-endings",
@@ -1108,13 +1108,13 @@
       "node_id": "command-file-encoding-line-endings",
       "node_type": "command",
       "label": "Lệnh file",
-      "content": "Dùng file trong quy trình sửa script dùng xuống dòng crlf; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác định script có dòng CRLF gây bad interpreter. Ví dụ: file <script.sh>. Không dùng cờ; xem thông báo CRLF rồi đổi xuống dòng và kiểm tra cú pháp."
     },
     {
       "node_id": "error-file-encoding-line-endings",
       "node_type": "error",
       "label": "Shell báo bad interpreter do CRLF",
-      "content": "Dấu hiệu cần xử lý: shell báo bad interpreter do crlf. Xem quy trình sửa script dùng xuống dòng crlf."
+      "content": "`bad interpreter: /bin/bash^M: no such file or directory` do CRLF. Xem quy trình sửa script dùng xuống dòng crlf."
     },
     {
       "node_id": "workflow-proc-kill-stuck",
@@ -1126,7 +1126,7 @@
       "node_id": "command-proc-kill-stuck",
       "node_type": "command",
       "label": "Lệnh kill -TERM",
-      "content": "Dùng kill -TERM trong quy trình dừng tiến trình bị treo; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Gửi tín hiệu dừng mềm đến worker treo. Ví dụ: kill -TERM <pid>. -TERM cho tiến trình cơ hội dọn dẹp; chỉ dùng -KILL nếu không thoát."
     },
     {
       "node_id": "workflow-proc-port-in-use",
@@ -1138,13 +1138,13 @@
       "node_id": "command-proc-port-in-use",
       "node_type": "command",
       "label": "Lệnh ss -ltnp",
-      "content": "Dùng ss -ltnp trong quy trình tìm tiến trình chiếm cổng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tìm PID đang lắng nghe cổng gây EADDRINUSE. Ví dụ: ss -ltnp '( sport = :<port> )'. -l lọc socket lắng nghe; -p hiện PID, -n giữ số cổng."
     },
     {
       "node_id": "error-proc-port-in-use",
       "node_type": "error",
       "label": "Server báo EADDRINUSE",
-      "content": "Dấu hiệu cần xử lý: server báo eaddrinuse. Xem quy trình tìm tiến trình chiếm cổng."
+      "content": "`EADDRINUSE` hoặc `listen tcp :<port>: bind: address already in use`. Xem quy trình tìm tiến trình chiếm cổng."
     },
     {
       "node_id": "workflow-proc-high-cpu",
@@ -1156,7 +1156,7 @@
       "node_id": "command-proc-high-cpu",
       "node_type": "command",
       "label": "Lệnh top",
-      "content": "Dùng top trong quy trình tìm tiến trình ăn cpu; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác định tiến trình hoặc thread đang chiếm CPU. Ví dụ: top -H -p <pid>. -H hiện từng thread; -p giới hạn vào PID đang điều tra."
     },
     {
       "node_id": "workflow-proc-memory-pressure",
@@ -1168,7 +1168,7 @@
       "node_id": "command-proc-memory-pressure",
       "node_type": "command",
       "label": "Lệnh free -h",
-      "content": "Dùng free -h trong quy trình tìm áp lực ram; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem RAM và swap khi job bị kill. Ví dụ: free -h. -h hiện đơn vị dễ đọc; so sánh available với swap đang dùng."
     },
     {
       "node_id": "workflow-proc-io-bottleneck",
@@ -1180,7 +1180,7 @@
       "node_id": "command-proc-io-bottleneck",
       "node_type": "command",
       "label": "Lệnh iostat",
-      "content": "Dùng iostat trong quy trình tìm nghẽn io đĩa; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Đo tải đĩa khi lệnh chậm dù CPU rảnh. Ví dụ: iostat -xz 1 3. -x hiện chỉ số mở rộng; -z bỏ thiết bị không hoạt động."
     },
     {
       "node_id": "workflow-service-failed",
@@ -1192,13 +1192,13 @@
       "node_id": "command-service-failed",
       "node_type": "command",
       "label": "Lệnh systemctl status",
-      "content": "Dùng systemctl status trong quy trình tìm lỗi dịch vụ systemd; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem trạng thái unit systemd không khởi động. Ví dụ: systemctl status <service>. Không dùng cờ; đọc mã thoát và log gần nhất rồi xem journalctl -u."
     },
     {
       "node_id": "error-service-failed",
       "node_type": "error",
       "label": "Dịch vụ systemd không khởi động",
-      "content": "Dấu hiệu cần xử lý: dịch vụ systemd không khởi động. Xem quy trình tìm lỗi dịch vụ systemd."
+      "content": "`Failed to start <service>` hoặc `Active: failed (Result: exit-code)` trong systemctl. Xem quy trình tìm lỗi dịch vụ systemd."
     },
     {
       "node_id": "workflow-service-reload",
@@ -1210,7 +1210,7 @@
       "node_id": "command-service-reload",
       "node_type": "command",
       "label": "Lệnh systemctl daemon-reload",
-      "content": "Dùng systemctl daemon-reload trong quy trình áp dụng unit systemd mới; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Nạp lại định nghĩa unit sau khi sửa unit file. Ví dụ: systemctl daemon-reload. Không dùng cờ; sau đó restart đúng dịch vụ để áp dụng cấu hình."
     },
     {
       "node_id": "workflow-service-boot",
@@ -1222,7 +1222,7 @@
       "node_id": "command-service-boot",
       "node_type": "command",
       "label": "Lệnh systemctl is-enabled",
-      "content": "Dùng systemctl is-enabled trong quy trình bật dịch vụ khi khởi động; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra unit có bật khởi động cùng hệ thống hay chưa. Ví dụ: systemctl is-enabled <service>. Không dùng cờ; nếu disabled, xác nhận dependency rồi enable."
     },
     {
       "node_id": "workflow-journal-time-window",
@@ -1234,7 +1234,7 @@
       "node_id": "command-journal-time-window",
       "node_type": "command",
       "label": "Lệnh journalctl --since",
-      "content": "Dùng journalctl --since trong quy trình tìm log theo thời gian; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Lọc journal trong khoảng xảy ra sự cố. Ví dụ: journalctl -u <service> --since '2026-12-18 09:00' --until '2026-12-18 09:30'. -u lọc unit; --since và --until giới hạn thời gian."
     },
     {
       "node_id": "workflow-network-listeners",
@@ -1246,7 +1246,7 @@
       "node_id": "command-network-listeners",
       "node_type": "command",
       "label": "Lệnh ss -ltnup",
-      "content": "Dùng ss -ltnup trong quy trình kiểm tra cổng đang lắng nghe; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Liệt kê cổng lắng nghe và tiến trình để kiểm tra địa chỉ bind. Ví dụ: ss -ltnup. -l chỉ cổng lắng nghe; -p hiện tiến trình, -n giữ địa chỉ số."
     },
     {
       "node_id": "workflow-network-route",
@@ -1258,7 +1258,7 @@
       "node_id": "command-network-route",
       "node_type": "command",
       "label": "Lệnh ip route",
-      "content": "Dùng ip route trong quy trình tìm lỗi thiếu đường mạng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem tuyến đường khi máy không tới được subnet đích. Ví dụ: ip route get <remote-ip>. get cho biết tuyến và interface sẽ dùng; không có cờ khác."
     },
     {
       "node_id": "workflow-network-dns",
@@ -1270,13 +1270,13 @@
       "node_id": "command-network-dns",
       "node_type": "command",
       "label": "Lệnh dig",
-      "content": "Dùng dig trong quy trình tìm lỗi phân giải dns; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Hỏi DNS để phân biệt lỗi tên với lỗi kết nối IP. Ví dụ: dig <hostname> A +short. A hỏi địa chỉ IPv4; +short chỉ in câu trả lời gọn."
     },
     {
       "node_id": "error-network-dns",
       "node_type": "error",
       "label": "Tên miền lỗi nhưng IP hoạt động",
-      "content": "Dấu hiệu cần xử lý: tên miền lỗi nhưng ip hoạt động. Xem quy trình tìm lỗi phân giải dns."
+      "content": "`Could not resolve host` hoặc `Temporary failure in name resolution` dù truy cập IP được. Xem quy trình tìm lỗi phân giải dns."
     },
     {
       "node_id": "workflow-network-http",
@@ -1288,7 +1288,7 @@
       "node_id": "command-network-http",
       "node_type": "command",
       "label": "Lệnh curl -v",
-      "content": "Dùng curl -v trong quy trình tìm lỗi endpoint http; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem request, redirect và bắt tay TLS của endpoint lỗi. Ví dụ: curl -v -I <endpoint>. -v hiện trao đổi chi tiết; -I chỉ lấy HTTP headers."
     },
     {
       "node_id": "workflow-network-ping",
@@ -1300,7 +1300,7 @@
       "node_id": "command-network-ping",
       "node_type": "command",
       "label": "Lệnh ping",
-      "content": "Dùng ping trong quy trình kiểm tra đường kết nối; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra đường đến gateway hoặc máy đích trước khi thử cổng. Ví dụ: ping -c 4 <host>. -c 4 giới hạn bốn gói; ICMP lỗi không tự chứng minh dịch vụ lỗi."
     },
     {
       "node_id": "workflow-network-tls",
@@ -1312,13 +1312,13 @@
       "node_id": "command-network-tls",
       "node_type": "command",
       "label": "Lệnh openssl s_client",
-      "content": "Dùng openssl s_client trong quy trình tìm lỗi chứng chỉ tls; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem chuỗi chứng chỉ của host bị curl từ chối. Ví dụ: openssl s_client -connect <host>:443 -servername <host>. -connect chọn cổng TLS; -servername gửi SNI để lấy đúng chứng chỉ."
     },
     {
       "node_id": "error-network-tls",
       "node_type": "error",
       "label": "curl từ chối chứng chỉ TLS",
-      "content": "Dấu hiệu cần xử lý: curl từ chối chứng chỉ tls. Xem quy trình tìm lỗi chứng chỉ tls."
+      "content": "`curl: (60) SSL certificate problem` hoặc `certificate verify failed`. Xem quy trình tìm lỗi chứng chỉ tls."
     },
     {
       "node_id": "workflow-ssh-key-permission",
@@ -1330,13 +1330,13 @@
       "node_id": "command-ssh-key-permission",
       "node_type": "command",
       "label": "Lệnh chmod 600",
-      "content": "Dùng chmod 600 trong quy trình sửa quyền khóa ssh; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Thu hẹp quyền private key bị SSH từ chối. Ví dụ: chmod 600 <private-key>. 600 chỉ cho chủ sở hữu đọc và ghi; kiểm tra thêm quyền thư mục chứa khóa."
     },
     {
       "node_id": "error-ssh-key-permission",
       "node_type": "error",
       "label": "SSH từ chối khóa có quyền quá rộng",
-      "content": "Dấu hiệu cần xử lý: ssh từ chối khóa có quyền quá rộng. Xem quy trình sửa quyền khóa ssh."
+      "content": "`WARNING: UNPROTECTED PRIVATE KEY FILE!` hoặc `Permissions 0644 for '<key>' are too open`. Xem quy trình sửa quyền khóa ssh."
     },
     {
       "node_id": "workflow-ssh-agent",
@@ -1348,13 +1348,13 @@
       "node_id": "command-ssh-agent",
       "node_type": "command",
       "label": "Lệnh ssh-add -l",
-      "content": "Dùng ssh-add -l trong quy trình nạp khóa ssh cho git; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra agent đang nạp khóa nào trước khi Git fetch. Ví dụ: ssh-add -l. -l liệt kê fingerprint khóa đã nạp; nếu trống, nạp đúng khóa bằng ssh-add."
     },
     {
       "node_id": "error-ssh-agent",
       "node_type": "error",
       "label": "Git qua SSH báo permission denied",
-      "content": "Dấu hiệu cần xử lý: git qua ssh báo permission denied. Xem quy trình nạp khóa ssh cho git."
+      "content": "`Permission denied (publickey)` hoặc `The agent has no identities` khi Git qua SSH. Xem quy trình nạp khóa ssh cho git."
     },
     {
       "node_id": "workflow-ssh-config-alias",
@@ -1366,7 +1366,7 @@
       "node_id": "command-ssh-config-alias",
       "node_type": "command",
       "label": "Lệnh ssh -G",
-      "content": "Dùng ssh -G trong quy trình dùng bí danh host ssh; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra cấu hình Host alias đã được SSH giải quyết đúng. Ví dụ: ssh -G <alias>. -G in cấu hình sau khi áp dụng Host; xem HostName, User và IdentityFile."
     },
     {
       "node_id": "workflow-ssh-tunnel-db",
@@ -1378,7 +1378,7 @@
       "node_id": "command-ssh-tunnel-db",
       "node_type": "command",
       "label": "Lệnh ssh -L",
-      "content": "Dùng ssh -L trong quy trình tạo đường hầm tới cơ sở dữ liệu; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chuyển tiếp cổng database qua bastion vào máy cục bộ. Ví dụ: ssh -N -L <local-port>:<db-host>:<db-port> <bastion>. -L tạo cổng chuyển tiếp; -N không chạy lệnh từ xa."
     },
     {
       "node_id": "workflow-ssh-host-key",
@@ -1390,13 +1390,13 @@
       "node_id": "command-ssh-host-key",
       "node_type": "command",
       "label": "Lệnh ssh-keygen -R",
-      "content": "Dùng ssh-keygen -R trong quy trình xử lý khóa host ssh đổi; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xóa khóa host cũ sau khi xác minh fingerprint mới qua kênh tin cậy. Ví dụ: ssh-keygen -R <host>. -R xóa mục của host khỏi known_hosts; xác minh trước để tránh giả mạo."
     },
     {
       "node_id": "error-ssh-host-key",
       "node_type": "error",
       "label": "SSH cảnh báo host key thay đổi",
-      "content": "Dấu hiệu cần xử lý: ssh cảnh báo host key thay đổi. Xem quy trình xử lý khóa host ssh đổi."
+      "content": "`WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!` khi host key khác lần trước. Xem quy trình xử lý khóa host ssh đổi."
     },
     {
       "node_id": "workflow-cron-not-running",
@@ -1408,13 +1408,13 @@
       "node_id": "command-cron-not-running",
       "node_type": "command",
       "label": "Lệnh crontab -l",
-      "content": "Dùng crontab -l trong quy trình tìm lỗi cron không chạy; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem lịch cron của đúng người dùng khi job bị bỏ lỡ. Ví dụ: crontab -l. -l liệt kê lịch của user hiện tại; kiểm tra PATH và đường dẫn tuyệt đối."
     },
     {
       "node_id": "error-cron-not-running",
       "node_type": "error",
       "label": "Cron job không chạy đúng lịch",
-      "content": "Dấu hiệu cần xử lý: cron job không chạy đúng lịch. Xem quy trình tìm lỗi cron không chạy."
+      "content": "Không có log chạy đúng lịch; `crontab -l` có job nhưng lệnh báo `command not found`. Xem quy trình tìm lỗi cron không chạy."
     },
     {
       "node_id": "workflow-cron-overlap",
@@ -1426,7 +1426,7 @@
       "node_id": "command-cron-overlap",
       "node_type": "command",
       "label": "Lệnh flock",
-      "content": "Dùng flock trong quy trình ngăn cron chạy chồng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chỉ cho một lượt cron job giữ khóa trong cùng thời điểm. Ví dụ: flock -n <lock-file> <job-command>. -n thoát ngay nếu khóa đang bận; <lock-file> là khóa dùng chung."
     },
     {
       "node_id": "workflow-ufw-open-port",
@@ -1438,7 +1438,7 @@
       "node_id": "command-ufw-open-port",
       "node_type": "command",
       "label": "Lệnh ufw status",
-      "content": "Dùng ufw status trong quy trình mở cổng cần thiết trên ufw; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xem luật tường lửa trước khi mở cổng dịch vụ. Ví dụ: ufw status numbered. numbered hiện số thứ tự luật; đối chiếu cổng với ss rồi mở đúng nguồn."
     },
     {
       "node_id": "workflow-ufw-ssh-lockout",
@@ -1450,7 +1450,7 @@
       "node_id": "command-ufw-ssh-lockout",
       "node_type": "command",
       "label": "Lệnh ufw allow",
-      "content": "Dùng ufw allow trong quy trình sửa luật ssh an toàn; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Cho phép SSH từ nguồn tin cậy trước khi bật ufw từ xa. Ví dụ: ufw allow from <trusted-ip> to any port <ssh-port> proto tcp. from giới hạn nguồn; proto tcp chỉ mở giao thức SSH cần dùng."
     },
     {
       "node_id": "workflow-env-path-debug",
@@ -1462,7 +1462,7 @@
       "node_id": "command-env-path-debug",
       "node_type": "command",
       "label": "Lệnh command -v",
-      "content": "Dùng command -v trong quy trình tìm lỗi lệnh không có trong path; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xác định executable trong môi trường hiện tại để so với service. Ví dụ: command -v <executable>. -v in đường dẫn lệnh được tìm trong PATH; không có cờ khác."
     },
     {
       "node_id": "workflow-python-venv-create",
@@ -1474,7 +1474,7 @@
       "node_id": "command-python-venv-create",
       "node_type": "command",
       "label": "Lệnh python3 -m venv",
-      "content": "Dùng python3 -m venv trong quy trình tạo môi trường python riêng; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo môi trường riêng để tránh xung đột Python hệ thống. Ví dụ: python3 -m venv <venv-dir>. -m chạy mô-đun venv; <venv-dir> là thư mục mới."
     },
     {
       "node_id": "workflow-python-venv-broken",
@@ -1486,13 +1486,13 @@
       "node_id": "command-python-venv-broken",
       "node_type": "command",
       "label": "Lệnh python3 -m venv",
-      "content": "Dùng python3 -m venv trong quy trình sửa venv bị hỏng sau khi di chuyển; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo lại venv sau khi shebang vẫn trỏ đường dẫn cũ. Ví dụ: python3 -m venv <new-venv-dir>. -m chạy mô-đun venv; cài lại dependency đã khóa trong thư mục mới."
     },
     {
       "node_id": "error-python-venv-broken",
       "node_type": "error",
       "label": "venv trỏ đến đường dẫn cũ",
-      "content": "Dấu hiệu cần xử lý: venv trỏ đến đường dẫn cũ. Xem quy trình sửa venv bị hỏng sau khi di chuyển."
+      "content": "`bad interpreter: <old-venv>/bin/python: no such file or directory` sau khi chuyển thư mục. Xem quy trình sửa venv bị hỏng sau khi di chuyển."
     },
     {
       "node_id": "workflow-python-pip-conflict",
@@ -1504,13 +1504,13 @@
       "node_id": "command-python-pip-conflict",
       "node_type": "command",
       "label": "Lệnh pip check",
-      "content": "Dùng pip check trong quy trình sửa xung đột gói pip; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra package đã cài có dependency không tương thích. Ví dụ: python3 -m pip check. -m dùng pip của đúng Python; check liệt kê xung đột cần giải trong venv."
     },
     {
       "node_id": "error-python-pip-conflict",
       "node_type": "error",
       "label": "pip báo phiên bản không tương thích",
-      "content": "Dấu hiệu cần xử lý: pip báo phiên bản không tương thích. Xem quy trình sửa xung đột gói pip."
+      "content": "`ERROR: pip's dependency resolver does not currently take into account all the packages that are installed` hoặc `pip check` báo `has requirement`. Xem quy trình sửa xung đột gói pip."
     },
     {
       "node_id": "workflow-python-poetry-lock",
@@ -1522,13 +1522,13 @@
       "node_id": "command-python-poetry-lock",
       "node_type": "command",
       "label": "Lệnh poetry lock",
-      "content": "Dùng poetry lock trong quy trình cập nhật poetry lock; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tạo lại lockfile sau khi dependency khai báo thay đổi. Ví dụ: poetry lock. Không dùng cờ; xem diff của lockfile rồi chạy poetry check."
     },
     {
       "node_id": "error-python-poetry-lock",
       "node_type": "error",
       "label": "Poetry báo lock lỗi thời",
-      "content": "Dấu hiệu cần xử lý: poetry báo lock lỗi thời. Xem quy trình cập nhật poetry lock."
+      "content": "`pyproject.toml changed significantly since poetry.lock was last generated` khi poetry install. Xem quy trình cập nhật poetry lock."
     },
     {
       "node_id": "workflow-python-pip-build",
@@ -1540,13 +1540,13 @@
       "node_id": "command-python-pip-build",
       "node_type": "command",
       "label": "Lệnh pip install",
-      "content": "Dùng pip install trong quy trình tìm lỗi build wheel; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Thử build package trong venv sau khi cài compiler và headers. Ví dụ: python3 -m pip install --no-binary :all: <package>. -m chọn pip của venv; --no-binary buộc build từ nguồn để hiện lỗi."
     },
     {
       "node_id": "error-python-pip-build",
       "node_type": "error",
       "label": "pip không build được wheel",
-      "content": "Dấu hiệu cần xử lý: pip không build được wheel. Xem quy trình tìm lỗi build wheel."
+      "content": "`Failed building wheel for <package>` hoặc `error: command 'gcc' failed`. Xem quy trình tìm lỗi build wheel."
     },
     {
       "node_id": "workflow-node-npm-ci",
@@ -1558,7 +1558,7 @@
       "node_id": "command-node-npm-ci",
       "node_type": "command",
       "label": "Lệnh npm ci",
-      "content": "Dùng npm ci trong quy trình khôi phục cài đặt npm; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Cài lại đúng phiên bản từ package-lock.json. Ví dụ: npm ci. Không dùng cờ; ci xóa node_modules cũ và không sửa lockfile."
     },
     {
       "node_id": "workflow-node-pnpm-lock",
@@ -1570,13 +1570,13 @@
       "node_id": "command-node-pnpm-lock",
       "node_type": "command",
       "label": "Lệnh pnpm install --frozen-lockfile",
-      "content": "Dùng pnpm install --frozen-lockfile trong quy trình sửa pnpm lock lệch; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tái hiện lỗi khi package.json lệch lockfile. Ví dụ: pnpm install --frozen-lockfile. --frozen-lockfile từ chối cập nhật lockfile; sửa lock có chủ đích rồi thử lại."
     },
     {
       "node_id": "error-node-pnpm-lock",
       "node_type": "error",
       "label": "pnpm báo lockfile không khớp",
-      "content": "Dấu hiệu cần xử lý: pnpm báo lockfile không khớp. Xem quy trình sửa pnpm lock lệch."
+      "content": "`ERR_PNPM_OUTDATED_LOCKFILE` hoặc `frozen-lockfile` khi package.json lệch lock. Xem quy trình sửa pnpm lock lệch."
     },
     {
       "node_id": "workflow-node-script-missing",
@@ -1588,13 +1588,13 @@
       "node_id": "command-node-script-missing",
       "node_type": "command",
       "label": "Lệnh npm run",
-      "content": "Dùng npm run trong quy trình tìm script npm bị thiếu; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Liệt kê script có sẵn trong đúng package hoặc workspace. Ví dụ: npm run. Không dùng cờ; npm run không có tên script sẽ liệt kê script có thể chạy."
     },
     {
       "node_id": "error-node-script-missing",
       "node_type": "error",
       "label": "npm run báo thiếu script",
-      "content": "Dấu hiệu cần xử lý: npm run báo thiếu script. Xem quy trình tìm script npm bị thiếu."
+      "content": "`npm error Missing script: \"<script>\"` khi chạy npm run. Xem quy trình tìm script npm bị thiếu."
     },
     {
       "node_id": "workflow-node-version",
@@ -1606,13 +1606,13 @@
       "node_id": "command-node-version",
       "node_type": "command",
       "label": "Lệnh node --version",
-      "content": "Dùng node --version trong quy trình sửa phiên bản node không khớp; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra runtime Node khi package báo unsupported engine. Ví dụ: node --version. --version in phiên bản đang dùng; so với trường engines của package."
     },
     {
       "node_id": "error-node-version",
       "node_type": "error",
       "label": "Node báo unsupported engine",
-      "content": "Dấu hiệu cần xử lý: node báo unsupported engine. Xem quy trình sửa phiên bản node không khớp."
+      "content": "`EBADENGINE` hoặc `Unsupported engine` khi phiên bản Node không khớp. Xem quy trình sửa phiên bản node không khớp."
     },
     {
       "node_id": "workflow-rust-cargo-check",
@@ -1624,7 +1624,7 @@
       "node_id": "command-rust-cargo-check",
       "node_type": "command",
       "label": "Lệnh cargo check",
-      "content": "Dùng cargo check trong quy trình tìm lỗi biên dịch rust; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Kiểm tra nhanh lỗi kiểu và borrow trước khi chạy test. Ví dụ: cargo check --workspace. --workspace kiểm tra mọi package trong workspace; không tạo binary chạy."
     },
     {
       "node_id": "workflow-rust-cargo-clippy",
@@ -1636,13 +1636,13 @@
       "node_id": "command-rust-cargo-clippy",
       "node_type": "command",
       "label": "Lệnh cargo clippy",
-      "content": "Dùng cargo clippy trong quy trình sửa cảnh báo clippy; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Tái hiện lint bị CI từ chối trên toàn workspace. Ví dụ: cargo clippy --workspace --all-targets. --workspace gồm mọi package; --all-targets gồm test và ví dụ."
     },
     {
       "node_id": "error-rust-cargo-clippy",
       "node_type": "error",
       "label": "CI từ chối cảnh báo Clippy",
-      "content": "Dấu hiệu cần xử lý: ci từ chối cảnh báo clippy. Xem quy trình sửa cảnh báo clippy."
+      "content": "`error: ...` và `-D warnings` trong cargo clippy hoặc CI. Xem quy trình sửa cảnh báo clippy."
     },
     {
       "node_id": "workflow-rust-cargo-clean",
@@ -1654,7 +1654,7 @@
       "node_id": "command-rust-cargo-clean",
       "node_type": "command",
       "label": "Lệnh cargo clean",
-      "content": "Dùng cargo clean trong quy trình xóa artifact cargo cũ; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Xóa artifact cũ khi target đầy hoặc build cho kết quả lạ. Ví dụ: cargo clean -p <package>. -p chỉ dọn package đã chọn; bỏ -p để dọn toàn bộ target."
     },
     {
       "node_id": "workflow-cpp-cmake-configs",
@@ -1666,7 +1666,7 @@
       "node_id": "command-cpp-cmake-configs",
       "node_type": "command",
       "label": "Lệnh cmake -DCMAKE_BUILD_TYPE=Debug",
-      "content": "Dùng cmake -DCMAKE_BUILD_TYPE=Debug trong quy trình so sánh cmake debug và release; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Cấu hình thư mục Debug riêng để so với Release. Ví dụ: cmake -S <source-dir> -B <debug-build> -DCMAKE_BUILD_TYPE=Debug. -S chọn mã nguồn; -B chọn thư mục build; -D đặt chế độ Debug."
     },
     {
       "node_id": "workflow-cpp-ctest-failure",
@@ -1678,13 +1678,13 @@
       "node_id": "command-cpp-ctest-failure",
       "node_type": "command",
       "label": "Lệnh ctest --output-on-failure",
-      "content": "Dùng ctest --output-on-failure trong quy trình tìm lỗi ctest; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Chạy lại test lỗi và hiện đầu ra chi tiết. Ví dụ: ctest --test-dir <build-dir> --output-on-failure. --test-dir chọn đúng build; --output-on-failure hiện log test thất bại."
     },
     {
       "node_id": "error-cpp-ctest-failure",
       "node_type": "error",
       "label": "CTest thất bại trong CI",
-      "content": "Dấu hiệu cần xử lý: ctest thất bại trong ci. Xem quy trình tìm lỗi ctest."
+      "content": "`The following tests FAILED` hoặc `Errors while running CTest` trong thư mục build. Xem quy trình tìm lỗi ctest."
     },
     {
       "node_id": "workflow-quick-environment-check",
@@ -1696,7 +1696,7 @@
       "node_id": "command-quick-environment-check",
       "node_type": "command",
       "label": "Lệnh uname -a",
-      "content": "Dùng uname -a trong quy trình kiểm tra công cụ trước khi build; kiểm tra điều kiện nêu ở bước xử lý."
+      "content": "Ghi nhận kernel và kiến trúc trước khi chẩn đoán toolchain. Ví dụ: uname -a. -a in toàn bộ thông tin hệ thống; kiểm tra thêm PATH và phiên bản công cụ."
     }
   ],
   "edges": [

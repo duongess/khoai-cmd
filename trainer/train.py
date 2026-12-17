@@ -32,7 +32,7 @@ def get_batch_sft(x_data: np.ndarray, y_data: np.ndarray, batch_size: int, devic
 
 def main():
     parser = argparse.ArgumentParser(description="KhoaiLM Trainer & Exporter")
-    parser.add_argument("--profile", type=str, default=None, choices=["dev", "mid", "plus", "prod"])
+    parser.add_argument("--profile", type=str, default=None, choices=["dev", "mid", "plus", "prod", "cmd"])
     parser.add_argument("--mode", type=str, default="pretrain", choices=["pretrain", "sft"])
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--lr", type=float, default=3e-4)

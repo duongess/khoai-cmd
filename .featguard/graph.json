@@ -119,7 +119,9 @@
       "invariants": [
         "Every raw seed has one workflow node and one command node; node IDs are unique lowercase hyphenated ASCII.",
         "Node types are error, workflow, or command, and edge types are fixes_error, next_step, alternative, or requires.",
-        "All node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, and error codes; no URLs or icons appear.",
+        "All node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, placeholders, and error snippets; no URLs or icons appear.",
+        "Each command node describes its role in its workflow, gives one concrete CLI example, and explains relevant flags or operands.",
+        "Each error node includes terminal symptoms or keywords and points to its fix workflow.",
         "Every directed edge references existing nodes and has a finite nonnegative weight.",
         "The JSON graph compiles to data/graph.kgraph with scripts/compile_graph.sh."
       ]

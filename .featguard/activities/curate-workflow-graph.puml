@@ -4,8 +4,8 @@ start
 :Read all 120 raw seeds and the graph JSON schema;
 repeat
   :Select the next batch of about 30 seeds;
-  :Add Vietnamese workflow and command nodes;
-  :Add supported error and cross-workflow edges;
+  :Add Vietnamese workflows and commands with syntax and flag guidance;
+  :Add error symptoms and supported cross-workflow edges;
   :Merge the batch into data/graph.json;
   :Check unique IDs and resolved edge endpoints;
 repeat while (More seeds remain?) is (yes)
