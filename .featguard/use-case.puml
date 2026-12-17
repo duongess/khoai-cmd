@@ -16,6 +16,7 @@ rectangle "Khoai LLM" {
   usecase "Curate workflow graph offline" as CurateGraph
   usecase "Distill Q&A corpus" as DistillQA
   usecase "Curate SFT corpus offline" as CurateSFT
+  usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Prepare instruction corpus and vocabulary" as Prepare
   usecase "Train or resume model" as Train
   usecase "Export matching Q4_0 model" as Export
@@ -44,6 +45,7 @@ Author --> DistillGraph
 Author --> CurateGraph
 Trainer --> DistillQA
 Trainer --> CurateSFT
+Trainer --> EdgeSFT
 Author --> Compile
 Editor --> Edit
 App --> Load
@@ -58,6 +60,7 @@ CLI ..> Query : <<include>>
 Query ..> Retrieve : <<extend>>
 Train ..> Export : <<include>>
 Edit ..> Compile : <<include>>
+CurateSFT ..> EdgeSFT : <<include>>
 CurateGraph ..> Compile : <<include>>
 Report --> Emend
 Downstream --> Initialize

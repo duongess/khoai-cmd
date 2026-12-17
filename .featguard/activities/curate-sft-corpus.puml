@@ -1,14 +1,16 @@
 @startuml
 title Curate graph-grounded SFT corpus offline
 start
-:Read regenerated workflow graph and SFT record schema;
-:Select workflow, error, and command nodes;
+:Read 230 raw seeds, curated graph, and loader record schema;
+:Append Batch 1 command and workflow examples for files, Git, containers, and databases;
+:Append Batch 2 examples for programming and runtime tools;
+:Append Batch 3 examples for network, system, hardware, packages, and self commands;
+:Append Batch 4 CWD, vague-choice, scaffold, unknown-tool, and casual-chat examples;
+:Select graph edges and three to five candidate node IDs;
 repeat
-  :Build graph-grounded and CLI help examples;
-  :Mix accented and unaccented Vietnamese questions;
-  :Append a batch of 50 JSONL records;
-repeat while (Fewer than 500 records?) is (yes)
-:Validate exact system, context, user, and assistant keys;
-:Check graph coverage, example mix, and dev token lengths;
+  :Add Phase 2 positive JSON edge decision or negative none decision;
+repeat while (Fewer than 100 Phase 2 records?) is (yes)
+:Validate 980 JSONL records, exact keys, command tags, candidate links, and line counts;
+:Check graph node coverage, language mix, and 2048-token budget;
 stop
 @enduml
