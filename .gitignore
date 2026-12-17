@@ -68,6 +68,7 @@ Testing/
 .cache/
 
 data/*
+!data/graph.json
 
 !data/config/
 !data/sample/

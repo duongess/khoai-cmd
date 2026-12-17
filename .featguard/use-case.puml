@@ -13,6 +13,7 @@ actor "Emend ingest service" as Emend
 rectangle "Khoai LLM" {
   usecase "Build and test native library" as Build
   usecase "Distill graph from seed items" as DistillGraph
+  usecase "Curate workflow graph offline" as CurateGraph
   usecase "Distill Q&A corpus" as DistillQA
   usecase "Prepare instruction corpus and vocabulary" as Prepare
   usecase "Train or resume model" as Train
@@ -39,6 +40,7 @@ Trainer --> Prepare
 Trainer --> Train
 Trainer --> Export
 Author --> DistillGraph
+Author --> CurateGraph
 Trainer --> DistillQA
 Author --> Compile
 Editor --> Edit
@@ -54,6 +56,7 @@ CLI ..> Query : <<include>>
 Query ..> Retrieve : <<extend>>
 Train ..> Export : <<include>>
 Edit ..> Compile : <<include>>
+CurateGraph ..> Compile : <<include>>
 Report --> Emend
 Downstream --> Initialize
 Downstream --> Install

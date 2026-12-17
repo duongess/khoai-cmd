@@ -1,0 +1,2838 @@
+{
+  "nodes": [
+    {
+      "node_id": "workflow-git-undo-last-commit",
+      "node_type": "workflow",
+      "label": "Hoàn tác commit cuối",
+      "content": "Lỡ commit quá sớm thì xem git log và git status, rồi dùng git reset --soft HEAD~1 để giữ thay đổi trong vùng staging trước khi commit lại."
+    },
+    {
+      "node_id": "command-git-undo-last-commit",
+      "node_type": "command",
+      "label": "Lệnh git reset --soft HEAD~1",
+      "content": "Dùng git reset --soft HEAD~1 trong quy trình hoàn tác commit cuối; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-amend-message",
+      "node_type": "workflow",
+      "label": "Sửa thông điệp commit",
+      "content": "Nếu thông điệp của commit mới nhất bị sai, kiểm tra commit chưa được chia sẻ bằng git log rồi chạy git commit --amend -m với nội dung đúng."
+    },
+    {
+      "node_id": "command-git-amend-message",
+      "node_type": "command",
+      "label": "Lệnh git commit --amend -m",
+      "content": "Dùng git commit --amend -m trong quy trình sửa thông điệp commit; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-amend-files",
+      "node_type": "workflow",
+      "label": "Bổ sung tệp vào commit",
+      "content": "Nếu quên thêm tệp vào commit cục bộ mới nhất, xem git status, dùng git add cho đúng tệp rồi chạy git commit --amend --no-edit."
+    },
+    {
+      "node_id": "command-git-amend-files",
+      "node_type": "command",
+      "label": "Lệnh git commit --amend --no-edit",
+      "content": "Dùng git commit --amend --no-edit trong quy trình bổ sung tệp vào commit; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-soft-reset",
+      "node_type": "workflow",
+      "label": "Đưa commit về staging",
+      "content": "Khi cần gộp lại các commit chưa chia sẻ, xem git log rồi dùng git reset --soft tới commit cha trước khi commit lại."
+    },
+    {
+      "node_id": "command-git-soft-reset",
+      "node_type": "command",
+      "label": "Lệnh git reset --soft",
+      "content": "Dùng git reset --soft trong quy trình đưa commit về staging; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-mixed-reset",
+      "node_type": "workflow",
+      "label": "Tách commit gần đây",
+      "content": "Khi cần chia một commit cục bộ thành nhiều phần, dùng git reset --mixed HEAD~1, xem git diff rồi chọn từng hunk bằng git add -p."
+    },
+    {
+      "node_id": "command-git-mixed-reset",
+      "node_type": "command",
+      "label": "Lệnh git reset --mixed HEAD~1",
+      "content": "Dùng git reset --mixed HEAD~1 trong quy trình tách commit gần đây; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-hard-reset",
+      "node_type": "workflow",
+      "label": "Xóa thay đổi cục bộ",
+      "content": "Khi muốn đưa nhánh thử nghiệm về một commit xác định, lưu công việc cần giữ, kiểm tra git status và git log rồi chạy git reset --hard."
+    },
+    {
+      "node_id": "command-git-hard-reset",
+      "node_type": "command",
+      "label": "Lệnh git reset --hard",
+      "content": "Dùng git reset --hard trong quy trình xóa thay đổi cục bộ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-revert-shared",
+      "node_type": "workflow",
+      "label": "Đảo ngược commit đã chia sẻ",
+      "content": "Nếu cần hủy commit đã push, xem git show, chạy git revert, giải quyết xung đột nếu có rồi push commit đảo ngược."
+    },
+    {
+      "node_id": "command-git-revert-shared",
+      "node_type": "command",
+      "label": "Lệnh git revert",
+      "content": "Dùng git revert trong quy trình đảo ngược commit đã chia sẻ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-revert-merge",
+      "node_type": "workflow",
+      "label": "Đảo ngược merge commit",
+      "content": "Khi cần hủy tính năng đã merge, xem các commit cha bằng git show, chọn nhánh chính rồi chạy git revert -m 1 và kiểm thử."
+    },
+    {
+      "node_id": "command-git-revert-merge",
+      "node_type": "command",
+      "label": "Lệnh git revert -m 1",
+      "content": "Dùng git revert -m 1 trong quy trình đảo ngược merge commit; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-stash-switch",
+      "node_type": "workflow",
+      "label": "Cất thay đổi trước khi chuyển nhánh",
+      "content": "Nếu không thể chuyển nhánh vì có chỉnh sửa cục bộ, xem git status, chạy git stash push -u, chuyển nhánh rồi khôi phục bằng git stash pop."
+    },
+    {
+      "node_id": "command-git-stash-switch",
+      "node_type": "command",
+      "label": "Lệnh git stash push -u",
+      "content": "Dùng git stash push -u trong quy trình cất thay đổi trước khi chuyển nhánh; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-stash-switch",
+      "node_type": "error",
+      "label": "Không thể chuyển nhánh vì thay đổi cục bộ",
+      "content": "Dấu hiệu cần xử lý: không thể chuyển nhánh vì thay đổi cục bộ. Xem quy trình cất thay đổi trước khi chuyển nhánh."
+    },
+    {
+      "node_id": "workflow-git-stash-selective",
+      "node_type": "workflow",
+      "label": "Cất một phần thay đổi",
+      "content": "Để xử lý lỗi gấp mà giữ các chỉnh sửa khác, dùng git stash push -p, kiểm tra git diff, commit bản sửa rồi áp dụng lại stash."
+    },
+    {
+      "node_id": "command-git-stash-selective",
+      "node_type": "command",
+      "label": "Lệnh git stash push -p",
+      "content": "Dùng git stash push -p trong quy trình cất một phần thay đổi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-stash-recover",
+      "node_type": "workflow",
+      "label": "Khôi phục stash bị mất",
+      "content": "Nếu lỡ xóa stash, tìm commit của nó qua git reflog và git fsck rồi dùng git stash apply với mã hash tìm được."
+    },
+    {
+      "node_id": "command-git-stash-recover",
+      "node_type": "command",
+      "label": "Lệnh git reflog",
+      "content": "Dùng git reflog trong quy trình khôi phục stash bị mất; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-cherry-pick-fix",
+      "node_type": "workflow",
+      "label": "Chuyển hotfix sang nhánh khác",
+      "content": "Để đưa một bản sửa sang nhánh phát hành, xem git show, chuyển nhánh, chạy git cherry-pick, xử lý xung đột rồi kiểm thử."
+    },
+    {
+      "node_id": "command-git-cherry-pick-fix",
+      "node_type": "command",
+      "label": "Lệnh git cherry-pick",
+      "content": "Dùng git cherry-pick trong quy trình chuyển hotfix sang nhánh khác; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-cherry-pick-conflict",
+      "node_type": "workflow",
+      "label": "Giải quyết xung đột cherry-pick",
+      "content": "Khi cherry-pick dừng vì xung đột, xem git status và các tệp liên quan, sửa rồi git add trước khi chạy git cherry-pick --continue hoặc --abort."
+    },
+    {
+      "node_id": "command-git-cherry-pick-conflict",
+      "node_type": "command",
+      "label": "Lệnh git cherry-pick --continue",
+      "content": "Dùng git cherry-pick --continue trong quy trình giải quyết xung đột cherry-pick; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-cherry-pick-conflict",
+      "node_type": "error",
+      "label": "Xung đột khi cherry-pick",
+      "content": "Dấu hiệu cần xử lý: xung đột khi cherry-pick. Xem quy trình giải quyết xung đột cherry-pick."
+    },
+    {
+      "node_id": "workflow-git-rebase-interactive-squash",
+      "node_type": "workflow",
+      "label": "Gộp các commit cục bộ",
+      "content": "Trước khi chia sẻ nhánh nhiều commit vụn, chạy git rebase -i trên nhánh gốc, đánh dấu squash hoặc fixup, xem diff rồi kiểm thử."
+    },
+    {
+      "node_id": "command-git-rebase-interactive-squash",
+      "node_type": "command",
+      "label": "Lệnh git rebase -i",
+      "content": "Dùng git rebase -i trong quy trình gộp các commit cục bộ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-rebase-onto",
+      "node_type": "workflow",
+      "label": "Chuyển nhánh sang base mới",
+      "content": "Khi nhánh đích tiến lên, chạy git fetch, xác định điểm tách nhánh, dùng git rebase --onto với base mới rồi kiểm tra phạm vi commit."
+    },
+    {
+      "node_id": "command-git-rebase-onto",
+      "node_type": "command",
+      "label": "Lệnh git rebase --onto",
+      "content": "Dùng git rebase --onto trong quy trình chuyển nhánh sang base mới; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-rebase-conflict",
+      "node_type": "workflow",
+      "label": "Giải quyết xung đột rebase",
+      "content": "Nếu rebase tạm dừng, xem git status và dấu xung đột, sửa tệp, git add rồi chạy git rebase --continue hoặc --abort."
+    },
+    {
+      "node_id": "command-git-rebase-conflict",
+      "node_type": "command",
+      "label": "Lệnh git rebase --continue",
+      "content": "Dùng git rebase --continue trong quy trình giải quyết xung đột rebase; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-rebase-conflict",
+      "node_type": "error",
+      "label": "Xung đột khi rebase",
+      "content": "Dấu hiệu cần xử lý: xung đột khi rebase. Xem quy trình giải quyết xung đột rebase."
+    },
+    {
+      "node_id": "workflow-git-merge-conflict",
+      "node_type": "workflow",
+      "label": "Giải quyết xung đột merge",
+      "content": "Sau khi git merge báo xung đột, xem git status và git diff --check, sửa kết quả mong muốn, stage tệp, kiểm thử rồi commit."
+    },
+    {
+      "node_id": "command-git-merge-conflict",
+      "node_type": "command",
+      "label": "Lệnh git diff --check",
+      "content": "Dùng git diff --check trong quy trình giải quyết xung đột merge; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-merge-conflict",
+      "node_type": "error",
+      "label": "Xung đột khi merge",
+      "content": "Dấu hiệu cần xử lý: xung đột khi merge. Xem quy trình giải quyết xung đột merge."
+    },
+    {
+      "node_id": "workflow-git-detached-head",
+      "node_type": "workflow",
+      "label": "Cứu công việc ở HEAD tách rời",
+      "content": "Nếu đã commit khi HEAD tách rời, xem git log, tạo nhánh tại commit đó bằng git switch -c rồi merge hoặc cherry-pick vào nhánh cần dùng."
+    },
+    {
+      "node_id": "command-git-detached-head",
+      "node_type": "command",
+      "label": "Lệnh git switch -c",
+      "content": "Dùng git switch -c trong quy trình cứu công việc ở head tách rời; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-detached-head",
+      "node_type": "error",
+      "label": "Commit trên HEAD tách rời",
+      "content": "Dấu hiệu cần xử lý: commit trên head tách rời. Xem quy trình cứu công việc ở head tách rời."
+    },
+    {
+      "node_id": "workflow-git-bisect-regression",
+      "node_type": "workflow",
+      "label": "Tìm commit gây lỗi",
+      "content": "Với lỗi có thể tái hiện, xác định revision tốt và lỗi, chạy git bisect, đánh dấu mỗi lần thử rồi reset và xem commit gây lỗi."
+    },
+    {
+      "node_id": "command-git-bisect-regression",
+      "node_type": "command",
+      "label": "Lệnh git bisect",
+      "content": "Dùng git bisect trong quy trình tìm commit gây lỗi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-reflog-recovery",
+      "node_type": "workflow",
+      "label": "Khôi phục đầu nhánh bị mất",
+      "content": "Sau khi reset nhầm hoặc xóa nhánh, tìm commit cũ bằng git reflog, tạo nhánh cứu hộ tại hash đó rồi so sánh trước khi khôi phục."
+    },
+    {
+      "node_id": "command-git-reflog-recovery",
+      "node_type": "command",
+      "label": "Lệnh git reflog",
+      "content": "Dùng git reflog trong quy trình khôi phục đầu nhánh bị mất; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-clean-preview",
+      "node_type": "workflow",
+      "label": "Dọn tệp build chưa theo dõi",
+      "content": "Khi build tạo tệp chưa theo dõi, xem trước bằng git clean -nd, kiểm tra tệp bị ignore bằng git clean -ndX rồi chỉ xóa đúng nhóm cần dọn."
+    },
+    {
+      "node_id": "command-git-clean-preview",
+      "node_type": "command",
+      "label": "Lệnh git clean -nd",
+      "content": "Dùng git clean -nd trong quy trình dọn tệp build chưa theo dõi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-branch-rename",
+      "node_type": "workflow",
+      "label": "Đổi tên nhánh đã push",
+      "content": "Để đổi tên nhánh đã công bố, chạy git branch -m, push nhánh mới kèm upstream, cập nhật tham chiếu rồi xóa nhánh remote cũ."
+    },
+    {
+      "node_id": "command-git-branch-rename",
+      "node_type": "command",
+      "label": "Lệnh git branch -m",
+      "content": "Dùng git branch -m trong quy trình đổi tên nhánh đã push; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-delete-merged-branches",
+      "node_type": "workflow",
+      "label": "Dọn các nhánh đã merge",
+      "content": "Sau phát hành, fetch và prune remote, liệt kê nhánh đã merge bằng git branch --merged rồi xóa các nhánh đã xác nhận bằng git branch -d."
+    },
+    {
+      "node_id": "command-git-delete-merged-branches",
+      "node_type": "command",
+      "label": "Lệnh git branch --merged",
+      "content": "Dùng git branch --merged trong quy trình dọn các nhánh đã merge; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-remote-url-fix",
+      "node_type": "workflow",
+      "label": "Sửa địa chỉ remote",
+      "content": "Nếu fetch trỏ sai kho mã, xem git remote -v, sửa bằng git remote set-url rồi kiểm tra với git ls-remote."
+    },
+    {
+      "node_id": "command-git-remote-url-fix",
+      "node_type": "command",
+      "label": "Lệnh git remote set-url",
+      "content": "Dùng git remote set-url trong quy trình sửa địa chỉ remote; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-remote-url-fix",
+      "node_type": "error",
+      "label": "Remote Git trỏ sai kho mã",
+      "content": "Dấu hiệu cần xử lý: remote git trỏ sai kho mã. Xem quy trình sửa địa chỉ remote."
+    },
+    {
+      "node_id": "workflow-git-set-upstream",
+      "node_type": "workflow",
+      "label": "Sửa lỗi nhánh chưa có upstream",
+      "content": "Nếu git push báo chưa có upstream, xem git branch -vv và git remote -v rồi chạy git push -u origin với tên nhánh hiện tại."
+    },
+    {
+      "node_id": "command-git-set-upstream",
+      "node_type": "command",
+      "label": "Lệnh git push -u origin",
+      "content": "Dùng git push -u origin trong quy trình sửa lỗi nhánh chưa có upstream; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-set-upstream",
+      "node_type": "error",
+      "label": "Nhánh Git chưa có upstream",
+      "content": "Dấu hiệu cần xử lý: nhánh git chưa có upstream. Xem quy trình sửa lỗi nhánh chưa có upstream."
+    },
+    {
+      "node_id": "workflow-git-tag-release",
+      "node_type": "workflow",
+      "label": "Tạo tag phát hành",
+      "content": "Trước khi phát hành, xác nhận commit và kiểm thử, tạo annotated tag bằng git tag -a, xem git show rồi push riêng tag đó."
+    },
+    {
+      "node_id": "command-git-tag-release",
+      "node_type": "command",
+      "label": "Lệnh git tag -a",
+      "content": "Dùng git tag -a trong quy trình tạo tag phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-move-tag",
+      "node_type": "workflow",
+      "label": "Sửa tag đặt sai commit",
+      "content": "Nếu tag chưa công bố trỏ sai commit, xem git show, tạo lại tag tại commit đúng rồi kiểm tra người dùng liên quan trước khi push."
+    },
+    {
+      "node_id": "command-git-move-tag",
+      "node_type": "command",
+      "label": "Lệnh git tag -a",
+      "content": "Dùng git tag -a trong quy trình sửa tag đặt sai commit; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-git-ignore-tracked-file",
+      "node_type": "workflow",
+      "label": "Ngừng theo dõi tệp đã ignore",
+      "content": "Nếu .gitignore không tác dụng với tệp build đã được theo dõi, thêm quy tắc ignore, chạy git rm --cached rồi xem git status."
+    },
+    {
+      "node_id": "command-git-ignore-tracked-file",
+      "node_type": "command",
+      "label": "Lệnh git rm --cached",
+      "content": "Dùng git rm --cached trong quy trình ngừng theo dõi tệp đã ignore; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-ignore-tracked-file",
+      "node_type": "error",
+      "label": "Tệp đã theo dõi không được ignore",
+      "content": "Dấu hiệu cần xử lý: tệp đã theo dõi không được ignore. Xem quy trình ngừng theo dõi tệp đã ignore."
+    },
+    {
+      "node_id": "workflow-git-ignore-exception",
+      "node_type": "workflow",
+      "label": "Sửa quy tắc ignore quá rộng",
+      "content": "Nếu tệp cần commit bị ignore, dùng git check-ignore -v để tìm quy tắc, thu hẹp mẫu hoặc thêm ngoại lệ rồi stage tệp."
+    },
+    {
+      "node_id": "command-git-ignore-exception",
+      "node_type": "command",
+      "label": "Lệnh git check-ignore -v",
+      "content": "Dùng git check-ignore -v trong quy trình sửa quy tắc ignore quá rộng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-ignore-exception",
+      "node_type": "error",
+      "label": "Tệp cần commit bị ignore",
+      "content": "Dấu hiệu cần xử lý: tệp cần commit bị ignore. Xem quy trình sửa quy tắc ignore quá rộng."
+    },
+    {
+      "node_id": "workflow-git-pull-diverged",
+      "node_type": "workflow",
+      "label": "Xử lý hai nhánh phân kỳ",
+      "content": "Nếu git pull báo lịch sử phân kỳ, fetch, so sánh bằng git log --left-right, chọn merge hoặc rebase theo quy định nhánh rồi kiểm thử."
+    },
+    {
+      "node_id": "command-git-pull-diverged",
+      "node_type": "command",
+      "label": "Lệnh git log --left-right",
+      "content": "Dùng git log --left-right trong quy trình xử lý hai nhánh phân kỳ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-git-pull-diverged",
+      "node_type": "error",
+      "label": "Hai nhánh Git phân kỳ",
+      "content": "Dấu hiệu cần xử lý: hai nhánh git phân kỳ. Xem quy trình xử lý hai nhánh phân kỳ."
+    },
+    {
+      "node_id": "workflow-docker-disk-prune",
+      "node_type": "workflow",
+      "label": "Giải phóng dung lượng Docker",
+      "content": "Khi Docker làm đầy ổ đĩa, xem docker system df và tài nguyên đang dùng rồi prune có chọn lọc image, container, network và build cache không dùng."
+    },
+    {
+      "node_id": "command-docker-disk-prune",
+      "node_type": "command",
+      "label": "Lệnh docker system df",
+      "content": "Dùng docker system df trong quy trình giải phóng dung lượng docker; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-build-cache",
+      "node_type": "workflow",
+      "label": "Xóa build cache lỗi thời",
+      "content": "Nếu build dùng lớp cache sai hoặc chiếm nhiều dung lượng, xem docker builder du, prune cache không dùng rồi build lại image liên quan."
+    },
+    {
+      "node_id": "command-docker-build-cache",
+      "node_type": "command",
+      "label": "Lệnh docker builder prune",
+      "content": "Dùng docker builder prune trong quy trình xóa build cache lỗi thời; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-follow-logs",
+      "node_type": "workflow",
+      "label": "Theo dõi log container bị lỗi",
+      "content": "Khi dịch vụ thoát bất ngờ, xem docker ps -a và docker logs --tail kèm thời gian rồi theo dõi log lúc tái hiện lỗi."
+    },
+    {
+      "node_id": "command-docker-follow-logs",
+      "node_type": "command",
+      "label": "Lệnh docker logs --tail",
+      "content": "Dùng docker logs --tail trong quy trình theo dõi log container bị lỗi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-follow-logs",
+      "node_type": "error",
+      "label": "Container thoát bất ngờ",
+      "content": "Dấu hiệu cần xử lý: container thoát bất ngờ. Xem quy trình theo dõi log container bị lỗi."
+    },
+    {
+      "node_id": "workflow-docker-exec-shell",
+      "node_type": "workflow",
+      "label": "Vào shell của container",
+      "content": "Để chẩn đoán dịch vụ đang chạy, tìm container bằng docker ps, vào bằng docker exec -it với sh hoặc bash rồi xem tệp và biến môi trường."
+    },
+    {
+      "node_id": "command-docker-exec-shell",
+      "node_type": "command",
+      "label": "Lệnh docker exec -it",
+      "content": "Dùng docker exec -it trong quy trình vào shell của container; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-copy-out",
+      "node_type": "workflow",
+      "label": "Lấy tệp chẩn đoán từ container",
+      "content": "Nếu artifact chỉ có trong container, tìm đường dẫn bằng docker exec, sao chép ra bằng docker cp rồi kiểm tra bản cục bộ."
+    },
+    {
+      "node_id": "command-docker-copy-out",
+      "node_type": "command",
+      "label": "Lệnh docker cp",
+      "content": "Dùng docker cp trong quy trình lấy tệp chẩn đoán từ container; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-copy-in",
+      "node_type": "workflow",
+      "label": "Đưa dữ liệu thử vào container",
+      "content": "Để tái hiện lỗi trong container, dùng docker cp đưa tệp thử vào, xác nhận bằng docker exec rồi chạy tiến trình liên quan."
+    },
+    {
+      "node_id": "command-docker-copy-in",
+      "node_type": "command",
+      "label": "Lệnh docker cp",
+      "content": "Dùng docker cp trong quy trình đưa dữ liệu thử vào container; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-inspect-ip",
+      "node_type": "workflow",
+      "label": "Tìm IP và mạng của container",
+      "content": "Khi các container không kết nối được, xem docker network ls và docker inspect để biết mạng và IP rồi thử phân giải tên từ container bên cạnh."
+    },
+    {
+      "node_id": "command-docker-inspect-ip",
+      "node_type": "command",
+      "label": "Lệnh docker inspect",
+      "content": "Dùng docker inspect trong quy trình tìm ip và mạng của container; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-network-attach",
+      "node_type": "workflow",
+      "label": "Nối container vào mạng",
+      "content": "Nếu container chẩn đoán không truy cập được dịch vụ, xem mạng của cả hai, chạy docker network connect rồi thử kết nối lại."
+    },
+    {
+      "node_id": "command-docker-network-attach",
+      "node_type": "command",
+      "label": "Lệnh docker network connect",
+      "content": "Dùng docker network connect trong quy trình nối container vào mạng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-volume-inspect",
+      "node_type": "workflow",
+      "label": "Tìm dữ liệu trong volume",
+      "content": "Khi dữ liệu có vẻ mất sau khi tạo lại container, xem docker volume ls và docker volume inspect, kiểm tra mount qua docker inspect rồi xác nhận nội dung."
+    },
+    {
+      "node_id": "command-docker-volume-inspect",
+      "node_type": "command",
+      "label": "Lệnh docker volume inspect",
+      "content": "Dùng docker volume inspect trong quy trình tìm dữ liệu trong volume; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-port-conflict",
+      "node_type": "workflow",
+      "label": "Sửa xung đột cổng Docker",
+      "content": "Nếu khởi động báo cổng host đã được dùng, tìm tiến trình bằng docker ps và ss rồi dừng dịch vụ cũ hoặc đổi ánh xạ cổng."
+    },
+    {
+      "node_id": "command-docker-port-conflict",
+      "node_type": "command",
+      "label": "Lệnh ss -ltnp",
+      "content": "Dùng ss -ltnp trong quy trình sửa xung đột cổng docker; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-port-conflict",
+      "node_type": "error",
+      "label": "Cổng host đã được dùng",
+      "content": "Dấu hiệu cần xử lý: cổng host đã được dùng. Xem quy trình sửa xung đột cổng docker."
+    },
+    {
+      "node_id": "workflow-docker-socket-permission",
+      "node_type": "workflow",
+      "label": "Sửa quyền truy cập Docker socket",
+      "content": "Nếu Docker CLI không truy cập được socket, xem docker info và quyền socket, thêm người dùng vào nhóm được phép rồi mở phiên mới."
+    },
+    {
+      "node_id": "command-docker-socket-permission",
+      "node_type": "command",
+      "label": "Lệnh docker info",
+      "content": "Dùng docker info trong quy trình sửa quyền truy cập docker socket; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-socket-permission",
+      "node_type": "error",
+      "label": "Không truy cập được Docker socket",
+      "content": "Dấu hiệu cần xử lý: không truy cập được docker socket. Xem quy trình sửa quyền truy cập docker socket."
+    },
+    {
+      "node_id": "workflow-docker-bind-permission",
+      "node_type": "workflow",
+      "label": "Sửa quyền thư mục bind mount",
+      "content": "Nếu container không ghi được vào bind mount, xem chủ sở hữu trên host và UID qua docker exec id rồi chỉnh quyền cho khớp."
+    },
+    {
+      "node_id": "command-docker-bind-permission",
+      "node_type": "command",
+      "label": "Lệnh docker exec id",
+      "content": "Dùng docker exec id trong quy trình sửa quyền thư mục bind mount; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-bind-permission",
+      "node_type": "error",
+      "label": "Container không ghi được bind mount",
+      "content": "Dấu hiệu cần xử lý: container không ghi được bind mount. Xem quy trình sửa quyền thư mục bind mount."
+    },
+    {
+      "node_id": "workflow-docker-no-cache-rebuild",
+      "node_type": "workflow",
+      "label": "Build lại không dùng cache",
+      "content": "Nếu image thiếu thay đổi mới, kiểm tra build context và các bước COPY trong Dockerfile, chạy docker build --no-cache rồi tạo lại container."
+    },
+    {
+      "node_id": "command-docker-no-cache-rebuild",
+      "node_type": "command",
+      "label": "Lệnh docker build --no-cache",
+      "content": "Dùng docker build --no-cache trong quy trình build lại không dùng cache; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-multistage-debug",
+      "node_type": "workflow",
+      "label": "Tìm artifact bị thiếu khi build nhiều stage",
+      "content": "Nếu image cuối thiếu binary, build stage trung gian bằng docker build --target, xem tệp của stage đó rồi sửa đường dẫn COPY --from."
+    },
+    {
+      "node_id": "command-docker-multistage-debug",
+      "node_type": "command",
+      "label": "Lệnh docker build --target",
+      "content": "Dùng docker build --target trong quy trình tìm artifact bị thiếu khi build nhiều stage; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-multistage-debug",
+      "node_type": "error",
+      "label": "Image cuối thiếu binary",
+      "content": "Dấu hiệu cần xử lý: image cuối thiếu binary. Xem quy trình tìm artifact bị thiếu khi build nhiều stage."
+    },
+    {
+      "node_id": "workflow-docker-healthcheck-fail",
+      "node_type": "workflow",
+      "label": "Tìm nguyên nhân container unhealthy",
+      "content": "Nếu container luôn unhealthy, xem kết quả health trong docker inspect và docker logs, chạy thử health command bên trong rồi sửa endpoint hoặc thời điểm khởi động."
+    },
+    {
+      "node_id": "command-docker-healthcheck-fail",
+      "node_type": "command",
+      "label": "Lệnh docker inspect",
+      "content": "Dùng docker inspect trong quy trình tìm nguyên nhân container unhealthy; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-healthcheck-fail",
+      "node_type": "error",
+      "label": "Container ở trạng thái unhealthy",
+      "content": "Dấu hiệu cần xử lý: container ở trạng thái unhealthy. Xem quy trình tìm nguyên nhân container unhealthy."
+    },
+    {
+      "node_id": "workflow-docker-oom-killed",
+      "node_type": "workflow",
+      "label": "Tìm lỗi container hết RAM",
+      "content": "Nếu container thoát với mã 137, xem trạng thái và giới hạn RAM bằng docker inspect, so sánh RAM host rồi điều chỉnh workload hoặc giới hạn."
+    },
+    {
+      "node_id": "command-docker-oom-killed",
+      "node_type": "command",
+      "label": "Lệnh docker inspect",
+      "content": "Dùng docker inspect trong quy trình tìm lỗi container hết ram; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-oom-killed",
+      "node_type": "error",
+      "label": "Container thoát với mã 137",
+      "content": "Dấu hiệu cần xử lý: container thoát với mã 137. Xem quy trình tìm lỗi container hết ram."
+    },
+    {
+      "node_id": "workflow-docker-compose-up",
+      "node_type": "workflow",
+      "label": "Khởi động các dịch vụ Compose",
+      "content": "Để chạy môi trường nhiều dịch vụ, kiểm tra docker compose config, chạy docker compose up -d --build rồi xem docker compose ps và logs."
+    },
+    {
+      "node_id": "command-docker-compose-up",
+      "node_type": "command",
+      "label": "Lệnh docker compose up -d --build",
+      "content": "Dùng docker compose up -d --build trong quy trình khởi động các dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-down",
+      "node_type": "workflow",
+      "label": "Dừng các dịch vụ Compose",
+      "content": "Khi cần đặt lại stack, xem docker compose ps và volumes, chạy docker compose down rồi chỉ xóa volume nếu dữ liệu có thể bỏ."
+    },
+    {
+      "node_id": "command-docker-compose-down",
+      "node_type": "command",
+      "label": "Lệnh docker compose down",
+      "content": "Dùng docker compose down trong quy trình dừng các dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-restart",
+      "node_type": "workflow",
+      "label": "Khởi động lại một dịch vụ Compose",
+      "content": "Sau khi đổi cấu hình lúc chạy, xem docker compose ps, restart dịch vụ cần thiết rồi kiểm tra trạng thái qua docker compose logs."
+    },
+    {
+      "node_id": "command-docker-compose-restart",
+      "node_type": "command",
+      "label": "Lệnh docker compose restart",
+      "content": "Dùng docker compose restart trong quy trình khởi động lại một dịch vụ compose; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-logs",
+      "node_type": "workflow",
+      "label": "Theo dõi log nhiều dịch vụ",
+      "content": "Nếu ứng dụng không nối được cơ sở dữ liệu, theo dõi docker compose logs --tail --follow cho cả hai, so sánh thời gian khởi động và health."
+    },
+    {
+      "node_id": "command-docker-compose-logs",
+      "node_type": "command",
+      "label": "Lệnh docker compose logs --tail --follow",
+      "content": "Dùng docker compose logs --tail --follow trong quy trình theo dõi log nhiều dịch vụ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-recreate",
+      "node_type": "workflow",
+      "label": "Áp dụng thay đổi cấu hình Compose",
+      "content": "Nếu biến môi trường hoặc mount mới không có tác dụng, xem docker compose config, chạy docker compose up -d --force-recreate rồi kiểm tra docker inspect."
+    },
+    {
+      "node_id": "command-docker-compose-recreate",
+      "node_type": "command",
+      "label": "Lệnh docker compose up -d --force-recreate",
+      "content": "Dùng docker compose up -d --force-recreate trong quy trình áp dụng thay đổi cấu hình compose; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-profile",
+      "node_type": "workflow",
+      "label": "Bật profile Compose tùy chọn",
+      "content": "Nếu worker tùy chọn không xuất hiện, xem docker compose config --profiles, chạy docker compose --profile phù hợp rồi kiểm tra docker compose ps."
+    },
+    {
+      "node_id": "command-docker-compose-profile",
+      "node_type": "command",
+      "label": "Lệnh docker compose config --profiles",
+      "content": "Dùng docker compose config --profiles trong quy trình bật profile compose tùy chọn; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-docker-compose-env",
+      "node_type": "workflow",
+      "label": "Tìm biến môi trường Compose sai",
+      "content": "Nếu container nhận giá trị sai, xem docker compose config và .env, tạo lại dịch vụ rồi xác nhận bằng docker compose exec env."
+    },
+    {
+      "node_id": "command-docker-compose-env",
+      "node_type": "command",
+      "label": "Lệnh docker compose config",
+      "content": "Dùng docker compose config trong quy trình tìm biến môi trường compose sai; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-compose-env",
+      "node_type": "error",
+      "label": "Container nhận sai biến môi trường",
+      "content": "Dấu hiệu cần xử lý: container nhận sai biến môi trường. Xem quy trình tìm biến môi trường compose sai."
+    },
+    {
+      "node_id": "workflow-docker-container-dns",
+      "node_type": "workflow",
+      "label": "Tìm lỗi DNS trong container",
+      "content": "Nếu tên dịch vụ không phân giải được, kiểm tra mạng và alias của Compose, thử phân giải từ container gọi rồi tạo lại container nối sai mạng."
+    },
+    {
+      "node_id": "command-docker-container-dns",
+      "node_type": "command",
+      "label": "Lệnh docker network inspect",
+      "content": "Dùng docker network inspect trong quy trình tìm lỗi dns trong container; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-container-dns",
+      "node_type": "error",
+      "label": "Không phân giải được tên dịch vụ",
+      "content": "Dấu hiệu cần xử lý: không phân giải được tên dịch vụ. Xem quy trình tìm lỗi dns trong container."
+    },
+    {
+      "node_id": "workflow-docker-image-pull",
+      "node_type": "workflow",
+      "label": "Sửa lỗi tải image",
+      "content": "Khi tải image thất bại, xem lỗi registry và trạng thái docker login, xác nhận tag, đăng nhập nếu cần rồi thử docker pull."
+    },
+    {
+      "node_id": "command-docker-image-pull",
+      "node_type": "command",
+      "label": "Lệnh docker pull",
+      "content": "Dùng docker pull trong quy trình sửa lỗi tải image; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-docker-image-pull",
+      "node_type": "error",
+      "label": "Không tải được Docker image",
+      "content": "Dấu hiệu cần xử lý: không tải được docker image. Xem quy trình sửa lỗi tải image."
+    },
+    {
+      "node_id": "workflow-file-find-name",
+      "node_type": "workflow",
+      "label": "Tìm tệp thất lạc theo tên",
+      "content": "Khi không thấy tệp được tạo, dùng find -name hoặc rg --files trong thư mục phù hợp rồi kiểm tra kết quả và quyền truy cập."
+    },
+    {
+      "node_id": "command-file-find-name",
+      "node_type": "command",
+      "label": "Lệnh rg --files",
+      "content": "Dùng rg --files trong quy trình tìm tệp thất lạc theo tên; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-find-large",
+      "node_type": "workflow",
+      "label": "Tìm tệp lớn chiếm dung lượng",
+      "content": "Nếu workspace đầy ổ đĩa, so sánh df -h với du -sh, dùng find -size tìm tệp lớn rồi xem xét trước khi xóa."
+    },
+    {
+      "node_id": "command-file-find-large",
+      "node_type": "command",
+      "label": "Lệnh find -size",
+      "content": "Dùng find -size trong quy trình tìm tệp lớn chiếm dung lượng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-find-recent",
+      "node_type": "workflow",
+      "label": "Tìm tệp vừa thay đổi",
+      "content": "Sau khi build thay đổi bất ngờ, dùng find -mtime hoặc -mmin, sắp xếp theo thời gian rồi kiểm tra diff hoặc log."
+    },
+    {
+      "node_id": "command-file-find-recent",
+      "node_type": "command",
+      "label": "Lệnh find -mtime",
+      "content": "Dùng find -mtime trong quy trình tìm tệp vừa thay đổi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-rg-errors",
+      "node_type": "workflow",
+      "label": "Tìm lỗi trong nhiều log",
+      "content": "Khi một lỗi xuất hiện trong nhiều log, dùng rg -n với mẫu và glob cụ thể rồi xem dòng lân cận bằng rg -C."
+    },
+    {
+      "node_id": "command-file-rg-errors",
+      "node_type": "command",
+      "label": "Lệnh rg -n",
+      "content": "Dùng rg -n trong quy trình tìm lỗi trong nhiều log; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-grep-pipeline",
+      "node_type": "workflow",
+      "label": "Lọc đầu ra lệnh",
+      "content": "Để lọc request lỗi trong log, dùng grep tìm mã trạng thái rồi dùng awk lấy cột cần thiết và đếm số lần."
+    },
+    {
+      "node_id": "command-file-grep-pipeline",
+      "node_type": "command",
+      "label": "Lệnh awk",
+      "content": "Dùng awk trong quy trình lọc đầu ra lệnh; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-sed-replace",
+      "node_type": "workflow",
+      "label": "Thay chuỗi cấu hình an toàn",
+      "content": "Khi cần đổi nhiều chỗ trong cấu hình, xem trước bằng rg, dùng sed trên bản sao lưu rồi so sánh bằng diff."
+    },
+    {
+      "node_id": "command-file-sed-replace",
+      "node_type": "command",
+      "label": "Lệnh sed",
+      "content": "Dùng sed trong quy trình thay chuỗi cấu hình an toàn; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-awk-summary",
+      "node_type": "workflow",
+      "label": "Tổng hợp log theo cột",
+      "content": "Để tìm endpoint bận nhất, xem cấu trúc cột, dùng awk cộng theo endpoint rồi sắp xếp số lượt giảm dần."
+    },
+    {
+      "node_id": "command-file-awk-summary",
+      "node_type": "command",
+      "label": "Lệnh awk",
+      "content": "Dùng awk trong quy trình tổng hợp log theo cột; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-archive-tar-create",
+      "node_type": "workflow",
+      "label": "Nén dự án thành tarball",
+      "content": "Để bàn giao mã nguồn, xem cây thư mục, tạo tar.gz loại trừ cache và đầu ra build rồi liệt kê bằng tar -tzf."
+    },
+    {
+      "node_id": "command-archive-tar-create",
+      "node_type": "command",
+      "label": "Lệnh tar -czf",
+      "content": "Dùng tar -czf trong quy trình nén dự án thành tarball; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-archive-tar-extract",
+      "node_type": "workflow",
+      "label": "Kiểm tra và giải nén tarball",
+      "content": "Trước khi giải nén, dùng tar -tf xem đường dẫn, xác nhận thư mục đích rồi chạy tar -xf và kiểm tra kết quả."
+    },
+    {
+      "node_id": "command-archive-tar-extract",
+      "node_type": "command",
+      "label": "Lệnh tar -tf",
+      "content": "Dùng tar -tf trong quy trình kiểm tra và giải nén tarball; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-archive-zip-create",
+      "node_type": "workflow",
+      "label": "Nén artifact phát hành",
+      "content": "Để đóng gói bản phát hành, gom binary và tài liệu đã kiểm tra, tạo zip rồi dùng unzip -l hoặc unzip -t xác nhận nội dung."
+    },
+    {
+      "node_id": "command-archive-zip-create",
+      "node_type": "command",
+      "label": "Lệnh zip",
+      "content": "Dùng zip trong quy trình nén artifact phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-archive-unzip-overwrite",
+      "node_type": "workflow",
+      "label": "Xử lý tệp trùng khi giải nén",
+      "content": "Nếu giải nén sẽ ghi đè tệp, xem unzip -l và thư mục đích, chọn thư mục mới hoặc chế độ ghi đè rõ ràng rồi kiểm tra checksum."
+    },
+    {
+      "node_id": "command-archive-unzip-overwrite",
+      "node_type": "command",
+      "label": "Lệnh unzip -l",
+      "content": "Dùng unzip -l trong quy trình xử lý tệp trùng khi giải nén; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-permission-chmod-script",
+      "node_type": "workflow",
+      "label": "Sửa quyền chạy script",
+      "content": "Nếu script báo permission denied, xem ls -l và shebang, chạy chmod +x cho đúng tệp rồi thử lại."
+    },
+    {
+      "node_id": "command-permission-chmod-script",
+      "node_type": "command",
+      "label": "Lệnh chmod +x",
+      "content": "Dùng chmod +x trong quy trình sửa quyền chạy script; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-permission-chmod-script",
+      "node_type": "error",
+      "label": "Script báo permission denied",
+      "content": "Dấu hiệu cần xử lý: script báo permission denied. Xem quy trình sửa quyền chạy script."
+    },
+    {
+      "node_id": "workflow-permission-chown-cache",
+      "node_type": "workflow",
+      "label": "Sửa cache thuộc sở hữu root",
+      "content": "Nếu build bằng sudo để lại cache không ghi được, xem chủ sở hữu bằng ls -l, chown đúng thư mục bị ảnh hưởng rồi chạy lại bằng người dùng thường."
+    },
+    {
+      "node_id": "command-permission-chown-cache",
+      "node_type": "command",
+      "label": "Lệnh chown",
+      "content": "Dùng chown trong quy trình sửa cache thuộc sở hữu root; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-permission-umask",
+      "node_type": "workflow",
+      "label": "Sửa quyền mặc định của tệp",
+      "content": "Nếu tệp mới tạo có quyền quá rộng, xem umask và mode tạo tệp, đặt umask phù hợp trong môi trường chạy rồi tạo lại."
+    },
+    {
+      "node_id": "command-permission-umask",
+      "node_type": "command",
+      "label": "Lệnh umask",
+      "content": "Dùng umask trong quy trình sửa quyền mặc định của tệp; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-permission-acl",
+      "node_type": "workflow",
+      "label": "Tìm lỗi quyền ACL",
+      "content": "Nếu chmod có vẻ đúng mà vẫn không truy cập được, xem thư mục cha bằng namei -l và ACL bằng getfacl rồi sửa quyền cụ thể."
+    },
+    {
+      "node_id": "command-permission-acl",
+      "node_type": "command",
+      "label": "Lệnh getfacl",
+      "content": "Dùng getfacl trong quy trình tìm lỗi quyền acl; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-permission-acl",
+      "node_type": "error",
+      "label": "Quyền truy cập vẫn lỗi dù đã chmod",
+      "content": "Dấu hiệu cần xử lý: quyền truy cập vẫn lỗi dù đã chmod. Xem quy trình tìm lỗi quyền acl."
+    },
+    {
+      "node_id": "workflow-symlink-broken",
+      "node_type": "workflow",
+      "label": "Sửa liên kết mềm bị hỏng",
+      "content": "Khi công cụ không mở được đường dẫn liên kết, xem ls -l và readlink, kiểm tra đích rồi tạo lại bằng ln -s."
+    },
+    {
+      "node_id": "command-symlink-broken",
+      "node_type": "command",
+      "label": "Lệnh readlink",
+      "content": "Dùng readlink trong quy trình sửa liên kết mềm bị hỏng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-symlink-broken",
+      "node_type": "error",
+      "label": "Liên kết mềm bị hỏng",
+      "content": "Dấu hiệu cần xử lý: liên kết mềm bị hỏng. Xem quy trình sửa liên kết mềm bị hỏng."
+    },
+    {
+      "node_id": "workflow-symlink-release",
+      "node_type": "workflow",
+      "label": "Chuyển liên kết bản phát hành",
+      "content": "Để chuyển phiên bản triển khai, tạo và kiểm tra thư mục mới, cập nhật symlink tạm rồi đổi tên vào vị trí chính một cách nguyên tử."
+    },
+    {
+      "node_id": "command-symlink-release",
+      "node_type": "command",
+      "label": "Lệnh ln -s",
+      "content": "Dùng ln -s trong quy trình chuyển liên kết bản phát hành; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-disk-df-du",
+      "node_type": "workflow",
+      "label": "Giải thích dung lượng đĩa lệch",
+      "content": "Nếu df báo đầy mà du không thấy đủ dung lượng, so sánh mount point, tìm tệp đã xóa còn mở bằng lsof +L1 rồi xử lý tiến trình giữ tệp."
+    },
+    {
+      "node_id": "command-disk-df-du",
+      "node_type": "command",
+      "label": "Lệnh df -h",
+      "content": "Dùng df -h trong quy trình giải thích dung lượng đĩa lệch; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-disk-inodes",
+      "node_type": "workflow",
+      "label": "Tìm lỗi hết inode",
+      "content": "Nếu không ghi được dù còn byte trống, kiểm tra df -i, dùng find tìm thư mục có nhiều tệp nhỏ rồi dọn tệp có thể bỏ."
+    },
+    {
+      "node_id": "command-disk-inodes",
+      "node_type": "command",
+      "label": "Lệnh df -i",
+      "content": "Dùng df -i trong quy trình tìm lỗi hết inode; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-disk-inodes",
+      "node_type": "error",
+      "label": "Hết inode dù còn dung lượng",
+      "content": "Dấu hiệu cần xử lý: hết inode dù còn dung lượng. Xem quy trình tìm lỗi hết inode."
+    },
+    {
+      "node_id": "workflow-mount-filesystem",
+      "node_type": "workflow",
+      "label": "Gắn hệ thống tệp dữ liệu",
+      "content": "Khi volume không khả dụng, xem lsblk và blkid, tạo mount point, mount đúng thiết bị rồi xác nhận bằng findmnt."
+    },
+    {
+      "node_id": "command-mount-filesystem",
+      "node_type": "command",
+      "label": "Lệnh findmnt",
+      "content": "Dùng findmnt trong quy trình gắn hệ thống tệp dữ liệu; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-unmount-busy",
+      "node_type": "workflow",
+      "label": "Xử lý umount đang bận",
+      "content": "Nếu umount báo busy, dùng findmnt và lsof hoặc fuser tìm tiến trình đang dùng, dừng chúng an toàn rồi thử lại."
+    },
+    {
+      "node_id": "command-unmount-busy",
+      "node_type": "command",
+      "label": "Lệnh lsof",
+      "content": "Dùng lsof trong quy trình xử lý umount đang bận; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-unmount-busy",
+      "node_type": "error",
+      "label": "umount báo busy",
+      "content": "Dấu hiệu cần xử lý: umount báo busy. Xem quy trình xử lý umount đang bận."
+    },
+    {
+      "node_id": "workflow-rsync-deploy",
+      "node_type": "workflow",
+      "label": "Đồng bộ cây dự án",
+      "content": "Để chuyển tệp tăng dần, xem trước bằng rsync --dry-run với các mục loại trừ, chạy rsync -a rồi kiểm tra khác biệt."
+    },
+    {
+      "node_id": "command-rsync-deploy",
+      "node_type": "command",
+      "label": "Lệnh rsync --dry-run",
+      "content": "Dùng rsync --dry-run trong quy trình đồng bộ cây dự án; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-rsync-delete-preview",
+      "node_type": "workflow",
+      "label": "Đồng bộ và xóa tệp dư",
+      "content": "Khi bản sao cần xóa tệp cũ, kiểm tra hai thư mục, xem trước bằng rsync -a --delete --dry-run rồi mới chạy thật."
+    },
+    {
+      "node_id": "command-rsync-delete-preview",
+      "node_type": "command",
+      "label": "Lệnh rsync -a --delete --dry-run",
+      "content": "Dùng rsync -a --delete --dry-run trong quy trình đồng bộ và xóa tệp dư; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-scp-copy",
+      "node_type": "workflow",
+      "label": "Chuyển artifact qua SSH",
+      "content": "Để gửi artifact sang máy khác, xác nhận đích SSH, sao chép bằng scp rồi so sánh checksum ở hai bên."
+    },
+    {
+      "node_id": "command-scp-copy",
+      "node_type": "command",
+      "label": "Lệnh scp",
+      "content": "Dùng scp trong quy trình chuyển artifact qua ssh; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-file-encoding-line-endings",
+      "node_type": "workflow",
+      "label": "Sửa script dùng xuống dòng CRLF",
+      "content": "Nếu shell báo bad interpreter do ký tự carriage return, kiểm tra bằng file hoặc sed, đổi kiểu xuống dòng rồi chạy lại kiểm tra cú pháp."
+    },
+    {
+      "node_id": "command-file-encoding-line-endings",
+      "node_type": "command",
+      "label": "Lệnh file",
+      "content": "Dùng file trong quy trình sửa script dùng xuống dòng crlf; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-file-encoding-line-endings",
+      "node_type": "error",
+      "label": "Shell báo bad interpreter do CRLF",
+      "content": "Dấu hiệu cần xử lý: shell báo bad interpreter do crlf. Xem quy trình sửa script dùng xuống dòng crlf."
+    },
+    {
+      "node_id": "workflow-proc-kill-stuck",
+      "node_type": "workflow",
+      "label": "Dừng tiến trình bị treo",
+      "content": "Khi worker treo, tìm PID và câu lệnh bằng ps hoặc pgrep, gửi kill TERM, theo dõi rồi chỉ dùng kill KILL nếu cần."
+    },
+    {
+      "node_id": "command-proc-kill-stuck",
+      "node_type": "command",
+      "label": "Lệnh kill -TERM",
+      "content": "Dùng kill -TERM trong quy trình dừng tiến trình bị treo; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-proc-port-in-use",
+      "node_type": "workflow",
+      "label": "Tìm tiến trình chiếm cổng",
+      "content": "Nếu server báo EADDRINUSE, dùng ss -ltnp hoặc lsof -i tìm tiến trình chiếm cổng, dừng tiến trình cũ hoặc chọn cổng khác rồi thử lại."
+    },
+    {
+      "node_id": "command-proc-port-in-use",
+      "node_type": "command",
+      "label": "Lệnh ss -ltnp",
+      "content": "Dùng ss -ltnp trong quy trình tìm tiến trình chiếm cổng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-proc-port-in-use",
+      "node_type": "error",
+      "label": "Server báo EADDRINUSE",
+      "content": "Dấu hiệu cần xử lý: server báo eaddrinuse. Xem quy trình tìm tiến trình chiếm cổng."
+    },
+    {
+      "node_id": "workflow-proc-high-cpu",
+      "node_type": "workflow",
+      "label": "Tìm tiến trình ăn CPU",
+      "content": "Khi máy chậm, dùng top hoặc htop tìm tiến trình, xem các thread bằng ps rồi đối chiếu với log dịch vụ."
+    },
+    {
+      "node_id": "command-proc-high-cpu",
+      "node_type": "command",
+      "label": "Lệnh top",
+      "content": "Dùng top trong quy trình tìm tiến trình ăn cpu; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-proc-memory-pressure",
+      "node_type": "workflow",
+      "label": "Tìm áp lực RAM",
+      "content": "Nếu job bị kill hoặc máy swap nhiều, so sánh free -h và top, xem RSS bằng ps rồi điều chỉnh workload hoặc giới hạn."
+    },
+    {
+      "node_id": "command-proc-memory-pressure",
+      "node_type": "command",
+      "label": "Lệnh free -h",
+      "content": "Dùng free -h trong quy trình tìm áp lực ram; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-proc-io-bottleneck",
+      "node_type": "workflow",
+      "label": "Tìm nghẽn IO đĩa",
+      "content": "Khi lệnh chậm dù CPU rảnh, xem iostat và IO tiến trình bằng pidstat hoặc iotop rồi đối chiếu với log."
+    },
+    {
+      "node_id": "command-proc-io-bottleneck",
+      "node_type": "command",
+      "label": "Lệnh iostat",
+      "content": "Dùng iostat trong quy trình tìm nghẽn io đĩa; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-service-failed",
+      "node_type": "workflow",
+      "label": "Tìm lỗi dịch vụ systemd",
+      "content": "Nếu dịch vụ không khởi động, xem systemctl status và journalctl -u, kiểm tra unit bằng systemctl cat, sửa nguyên nhân rồi restart."
+    },
+    {
+      "node_id": "command-service-failed",
+      "node_type": "command",
+      "label": "Lệnh systemctl status",
+      "content": "Dùng systemctl status trong quy trình tìm lỗi dịch vụ systemd; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-service-failed",
+      "node_type": "error",
+      "label": "Dịch vụ systemd không khởi động",
+      "content": "Dấu hiệu cần xử lý: dịch vụ systemd không khởi động. Xem quy trình tìm lỗi dịch vụ systemd."
+    },
+    {
+      "node_id": "workflow-service-reload",
+      "node_type": "workflow",
+      "label": "Áp dụng unit systemd mới",
+      "content": "Sau khi sửa unit file, chạy systemctl daemon-reload, restart dịch vụ rồi xem trạng thái và journal mới nhất."
+    },
+    {
+      "node_id": "command-service-reload",
+      "node_type": "command",
+      "label": "Lệnh systemctl daemon-reload",
+      "content": "Dùng systemctl daemon-reload trong quy trình áp dụng unit systemd mới; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-service-boot",
+      "node_type": "workflow",
+      "label": "Bật dịch vụ khi khởi động",
+      "content": "Nếu dịch vụ chạy thủ công nhưng không chạy sau reboot, xem systemctl is-enabled và dependency, bật dịch vụ rồi kiểm tra startup."
+    },
+    {
+      "node_id": "command-service-boot",
+      "node_type": "command",
+      "label": "Lệnh systemctl is-enabled",
+      "content": "Dùng systemctl is-enabled trong quy trình bật dịch vụ khi khởi động; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-journal-time-window",
+      "node_type": "workflow",
+      "label": "Tìm log theo thời gian",
+      "content": "Trong một khoảng sự cố, lọc journalctl --since và --until cho unit liên quan, xem log hệ thống kề bên rồi lưu bằng chứng cần thiết."
+    },
+    {
+      "node_id": "command-journal-time-window",
+      "node_type": "command",
+      "label": "Lệnh journalctl --since",
+      "content": "Dùng journalctl --since trong quy trình tìm log theo thời gian; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-network-listeners",
+      "node_type": "workflow",
+      "label": "Kiểm tra cổng đang lắng nghe",
+      "content": "Khi endpoint không truy cập được, xem ss -ltnup và tiến trình sở hữu, đối chiếu địa chỉ bind với cấu hình rồi thử curl cục bộ."
+    },
+    {
+      "node_id": "command-network-listeners",
+      "node_type": "command",
+      "label": "Lệnh ss -ltnup",
+      "content": "Dùng ss -ltnup trong quy trình kiểm tra cổng đang lắng nghe; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-network-route",
+      "node_type": "workflow",
+      "label": "Tìm lỗi thiếu đường mạng",
+      "content": "Nếu máy không tới được một subnet, xem ip addr và ip route, ping gateway rồi sửa cấu hình interface hoặc route."
+    },
+    {
+      "node_id": "command-network-route",
+      "node_type": "command",
+      "label": "Lệnh ip route",
+      "content": "Dùng ip route trong quy trình tìm lỗi thiếu đường mạng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-network-dns",
+      "node_type": "workflow",
+      "label": "Tìm lỗi phân giải DNS",
+      "content": "Nếu tên miền lỗi nhưng IP hoạt động, so sánh kết quả dig với resolver hiện tại, thử resolver khác rồi sửa cấu hình DNS."
+    },
+    {
+      "node_id": "command-network-dns",
+      "node_type": "command",
+      "label": "Lệnh dig",
+      "content": "Dùng dig trong quy trình tìm lỗi phân giải dns; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-network-dns",
+      "node_type": "error",
+      "label": "Tên miền lỗi nhưng IP hoạt động",
+      "content": "Dấu hiệu cần xử lý: tên miền lỗi nhưng ip hoạt động. Xem quy trình tìm lỗi phân giải dns."
+    },
+    {
+      "node_id": "workflow-network-http",
+      "node_type": "workflow",
+      "label": "Tìm lỗi endpoint HTTP",
+      "content": "Nếu API trả mã bất thường, chạy curl -v hoặc curl -I, xem redirect và TLS rồi so sánh log server cùng thời điểm."
+    },
+    {
+      "node_id": "command-network-http",
+      "node_type": "command",
+      "label": "Lệnh curl -v",
+      "content": "Dùng curl -v trong quy trình tìm lỗi endpoint http; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-network-ping",
+      "node_type": "workflow",
+      "label": "Kiểm tra đường kết nối",
+      "content": "Khi không tới được máy từ xa, ping gateway và máy đích, xem ip route rồi thử cổng dịch vụ để phân biệt lỗi mạng và ứng dụng."
+    },
+    {
+      "node_id": "command-network-ping",
+      "node_type": "command",
+      "label": "Lệnh ping",
+      "content": "Dùng ping trong quy trình kiểm tra đường kết nối; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-network-tls",
+      "node_type": "workflow",
+      "label": "Tìm lỗi chứng chỉ TLS",
+      "content": "Nếu curl từ chối chứng chỉ, xem curl -v và thời hạn bằng openssl s_client rồi sửa certificate chain hoặc hostname."
+    },
+    {
+      "node_id": "command-network-tls",
+      "node_type": "command",
+      "label": "Lệnh openssl s_client",
+      "content": "Dùng openssl s_client trong quy trình tìm lỗi chứng chỉ tls; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-network-tls",
+      "node_type": "error",
+      "label": "curl từ chối chứng chỉ TLS",
+      "content": "Dấu hiệu cần xử lý: curl từ chối chứng chỉ tls. Xem quy trình tìm lỗi chứng chỉ tls."
+    },
+    {
+      "node_id": "workflow-ssh-key-permission",
+      "node_type": "workflow",
+      "label": "Sửa quyền khóa SSH",
+      "content": "Nếu SSH từ chối private key vì quyền quá rộng, xem ls -l, chmod 600 cho khóa và chmod 700 cho thư mục rồi thử ssh -v."
+    },
+    {
+      "node_id": "command-ssh-key-permission",
+      "node_type": "command",
+      "label": "Lệnh chmod 600",
+      "content": "Dùng chmod 600 trong quy trình sửa quyền khóa ssh; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-ssh-key-permission",
+      "node_type": "error",
+      "label": "SSH từ chối khóa có quyền quá rộng",
+      "content": "Dấu hiệu cần xử lý: ssh từ chối khóa có quyền quá rộng. Xem quy trình sửa quyền khóa ssh."
+    },
+    {
+      "node_id": "workflow-ssh-agent",
+      "node_type": "workflow",
+      "label": "Nạp khóa SSH cho Git",
+      "content": "Nếu Git qua SSH báo permission denied, thử ssh -T và ssh-add -l, nạp đúng khóa vào ssh-agent rồi fetch lại."
+    },
+    {
+      "node_id": "command-ssh-agent",
+      "node_type": "command",
+      "label": "Lệnh ssh-add -l",
+      "content": "Dùng ssh-add -l trong quy trình nạp khóa ssh cho git; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-ssh-agent",
+      "node_type": "error",
+      "label": "Git qua SSH báo permission denied",
+      "content": "Dấu hiệu cần xử lý: git qua ssh báo permission denied. Xem quy trình nạp khóa ssh cho git."
+    },
+    {
+      "node_id": "workflow-ssh-config-alias",
+      "node_type": "workflow",
+      "label": "Dùng bí danh host SSH",
+      "content": "Để truy cập máy từ xa thuận tiện, khai báo Host, HostName, User và IdentityFile trong SSH config, kiểm tra bằng ssh -G rồi kết nối."
+    },
+    {
+      "node_id": "command-ssh-config-alias",
+      "node_type": "command",
+      "label": "Lệnh ssh -G",
+      "content": "Dùng ssh -G trong quy trình dùng bí danh host ssh; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-ssh-tunnel-db",
+      "node_type": "workflow",
+      "label": "Tạo đường hầm tới cơ sở dữ liệu",
+      "content": "Nếu database chỉ truy cập qua bastion, kiểm tra SSH, mở cổng chuyển tiếp bằng ssh -L rồi thử cổng local với database client."
+    },
+    {
+      "node_id": "command-ssh-tunnel-db",
+      "node_type": "command",
+      "label": "Lệnh ssh -L",
+      "content": "Dùng ssh -L trong quy trình tạo đường hầm tới cơ sở dữ liệu; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-ssh-host-key",
+      "node_type": "workflow",
+      "label": "Xử lý khóa host SSH đổi",
+      "content": "Nếu SSH cảnh báo host key thay đổi, xác nhận fingerprint qua kênh tin cậy, xóa mục known_hosts cũ rồi kết nối lại."
+    },
+    {
+      "node_id": "command-ssh-host-key",
+      "node_type": "command",
+      "label": "Lệnh ssh-keygen -R",
+      "content": "Dùng ssh-keygen -R trong quy trình xử lý khóa host ssh đổi; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-ssh-host-key",
+      "node_type": "error",
+      "label": "SSH cảnh báo host key thay đổi",
+      "content": "Dấu hiệu cần xử lý: ssh cảnh báo host key thay đổi. Xem quy trình xử lý khóa host ssh đổi."
+    },
+    {
+      "node_id": "workflow-cron-not-running",
+      "node_type": "workflow",
+      "label": "Tìm lỗi cron không chạy",
+      "content": "Nếu job hẹn giờ không chạy, xem crontab -l và log cron, kiểm tra đường dẫn tuyệt đối và biến môi trường rồi chạy thử bằng đúng user."
+    },
+    {
+      "node_id": "command-cron-not-running",
+      "node_type": "command",
+      "label": "Lệnh crontab -l",
+      "content": "Dùng crontab -l trong quy trình tìm lỗi cron không chạy; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-cron-not-running",
+      "node_type": "error",
+      "label": "Cron job không chạy đúng lịch",
+      "content": "Dấu hiệu cần xử lý: cron job không chạy đúng lịch. Xem quy trình tìm lỗi cron không chạy."
+    },
+    {
+      "node_id": "workflow-cron-overlap",
+      "node_type": "workflow",
+      "label": "Ngăn cron chạy chồng",
+      "content": "Nếu một job chạy lâu bị khởi động hai lần, xem lịch và tiến trình, bọc lệnh bằng flock rồi xác nhận lượt chạy sau trong log."
+    },
+    {
+      "node_id": "command-cron-overlap",
+      "node_type": "command",
+      "label": "Lệnh flock",
+      "content": "Dùng flock trong quy trình ngăn cron chạy chồng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-ufw-open-port",
+      "node_type": "workflow",
+      "label": "Mở cổng cần thiết trên ufw",
+      "content": "Nếu dịch vụ lắng nghe cục bộ mà máy khác không truy cập được, xem ss và ufw status, mở đúng cổng và nguồn rồi thử từ xa."
+    },
+    {
+      "node_id": "command-ufw-open-port",
+      "node_type": "command",
+      "label": "Lệnh ufw status",
+      "content": "Dùng ufw status trong quy trình mở cổng cần thiết trên ufw; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-ufw-ssh-lockout",
+      "node_type": "workflow",
+      "label": "Sửa luật SSH an toàn",
+      "content": "Trước khi bật ufw từ xa, xác định cổng SSH, cho phép cổng và nguồn đó, bật ufw rồi kiểm tra bằng một phiên SSH thứ hai."
+    },
+    {
+      "node_id": "command-ufw-ssh-lockout",
+      "node_type": "command",
+      "label": "Lệnh ufw allow",
+      "content": "Dùng ufw allow trong quy trình sửa luật ssh an toàn; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-env-path-debug",
+      "node_type": "workflow",
+      "label": "Tìm lỗi lệnh không có trong PATH",
+      "content": "Nếu lệnh chạy ở terminal nhưng lỗi trong service, so sánh command -v và PATH ở hai môi trường rồi cấu hình đường dẫn tuyệt đối."
+    },
+    {
+      "node_id": "command-env-path-debug",
+      "node_type": "command",
+      "label": "Lệnh command -v",
+      "content": "Dùng command -v trong quy trình tìm lỗi lệnh không có trong path; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-python-venv-create",
+      "node_type": "workflow",
+      "label": "Tạo môi trường Python riêng",
+      "content": "Khi package xung đột với Python hệ thống, tạo venv bằng python3 -m venv, kích hoạt, cài requirements rồi xác nhận đường dẫn python và pip."
+    },
+    {
+      "node_id": "command-python-venv-create",
+      "node_type": "command",
+      "label": "Lệnh python3 -m venv",
+      "content": "Dùng python3 -m venv trong quy trình tạo môi trường python riêng; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-python-venv-broken",
+      "node_type": "workflow",
+      "label": "Sửa venv bị hỏng sau khi di chuyển",
+      "content": "Nếu script trong venv trỏ đến đường dẫn cũ, xem shebang, tạo lại venv, cài dependency đã khóa rồi kiểm tra lại."
+    },
+    {
+      "node_id": "command-python-venv-broken",
+      "node_type": "command",
+      "label": "Lệnh python3 -m venv",
+      "content": "Dùng python3 -m venv trong quy trình sửa venv bị hỏng sau khi di chuyển; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-python-venv-broken",
+      "node_type": "error",
+      "label": "venv trỏ đến đường dẫn cũ",
+      "content": "Dấu hiệu cần xử lý: venv trỏ đến đường dẫn cũ. Xem quy trình sửa venv bị hỏng sau khi di chuyển."
+    },
+    {
+      "node_id": "workflow-python-pip-conflict",
+      "node_type": "workflow",
+      "label": "Sửa xung đột gói pip",
+      "content": "Khi pip báo các phiên bản không tương thích, xem pip check và pip list, đối chiếu constraint, dựng lại venv với bản phù hợp rồi kiểm thử."
+    },
+    {
+      "node_id": "command-python-pip-conflict",
+      "node_type": "command",
+      "label": "Lệnh pip check",
+      "content": "Dùng pip check trong quy trình sửa xung đột gói pip; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-python-pip-conflict",
+      "node_type": "error",
+      "label": "pip báo phiên bản không tương thích",
+      "content": "Dấu hiệu cần xử lý: pip báo phiên bản không tương thích. Xem quy trình sửa xung đột gói pip."
+    },
+    {
+      "node_id": "workflow-python-poetry-lock",
+      "node_type": "workflow",
+      "label": "Cập nhật Poetry lock",
+      "content": "Nếu Poetry install báo lock lỗi thời, xem thay đổi dependency, chạy poetry lock, cài lại rồi kiểm tra bằng poetry check."
+    },
+    {
+      "node_id": "command-python-poetry-lock",
+      "node_type": "command",
+      "label": "Lệnh poetry lock",
+      "content": "Dùng poetry lock trong quy trình cập nhật poetry lock; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-python-poetry-lock",
+      "node_type": "error",
+      "label": "Poetry báo lock lỗi thời",
+      "content": "Dấu hiệu cần xử lý: poetry báo lock lỗi thời. Xem quy trình cập nhật poetry lock."
+    },
+    {
+      "node_id": "workflow-python-pip-build",
+      "node_type": "workflow",
+      "label": "Tìm lỗi build wheel",
+      "content": "Khi pip không build được native extension, xem lỗi compiler và Python headers, cài dependency build rồi thử lại trong venv sạch."
+    },
+    {
+      "node_id": "command-python-pip-build",
+      "node_type": "command",
+      "label": "Lệnh pip install",
+      "content": "Dùng pip install trong quy trình tìm lỗi build wheel; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-python-pip-build",
+      "node_type": "error",
+      "label": "pip không build được wheel",
+      "content": "Dấu hiệu cần xử lý: pip không build được wheel. Xem quy trình tìm lỗi build wheel."
+    },
+    {
+      "node_id": "workflow-node-npm-ci",
+      "node_type": "workflow",
+      "label": "Khôi phục cài đặt npm",
+      "content": "Nếu node_modules lệch lockfile, kiểm tra phiên bản Node và package-lock.json, chạy npm ci rồi thực hiện các bước kiểm tra dự án."
+    },
+    {
+      "node_id": "command-node-npm-ci",
+      "node_type": "command",
+      "label": "Lệnh npm ci",
+      "content": "Dùng npm ci trong quy trình khôi phục cài đặt npm; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-node-pnpm-lock",
+      "node_type": "workflow",
+      "label": "Sửa pnpm lock lệch",
+      "content": "Khi pnpm install --frozen-lockfile thất bại, xem thay đổi package.json và phiên bản pnpm, cập nhật lockfile có chủ đích rồi thử lại."
+    },
+    {
+      "node_id": "command-node-pnpm-lock",
+      "node_type": "command",
+      "label": "Lệnh pnpm install --frozen-lockfile",
+      "content": "Dùng pnpm install --frozen-lockfile trong quy trình sửa pnpm lock lệch; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-node-pnpm-lock",
+      "node_type": "error",
+      "label": "pnpm báo lockfile không khớp",
+      "content": "Dấu hiệu cần xử lý: pnpm báo lockfile không khớp. Xem quy trình sửa pnpm lock lệch."
+    },
+    {
+      "node_id": "workflow-node-script-missing",
+      "node_type": "workflow",
+      "label": "Tìm script npm bị thiếu",
+      "content": "Nếu npm run báo thiếu script, xem scripts trong package.json và workspace hiện tại, chạy đúng package script rồi sửa lệnh CI."
+    },
+    {
+      "node_id": "command-node-script-missing",
+      "node_type": "command",
+      "label": "Lệnh npm run",
+      "content": "Dùng npm run trong quy trình tìm script npm bị thiếu; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-node-script-missing",
+      "node_type": "error",
+      "label": "npm run báo thiếu script",
+      "content": "Dấu hiệu cần xử lý: npm run báo thiếu script. Xem quy trình tìm script npm bị thiếu."
+    },
+    {
+      "node_id": "workflow-node-version",
+      "node_type": "workflow",
+      "label": "Sửa phiên bản Node không khớp",
+      "content": "Khi cài đặt báo unsupported engine, xem package engines và node --version, chuyển sang runtime phù hợp, cài lại rồi kiểm thử."
+    },
+    {
+      "node_id": "command-node-version",
+      "node_type": "command",
+      "label": "Lệnh node --version",
+      "content": "Dùng node --version trong quy trình sửa phiên bản node không khớp; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-node-version",
+      "node_type": "error",
+      "label": "Node báo unsupported engine",
+      "content": "Dấu hiệu cần xử lý: node báo unsupported engine. Xem quy trình sửa phiên bản node không khớp."
+    },
+    {
+      "node_id": "workflow-rust-cargo-check",
+      "node_type": "workflow",
+      "label": "Tìm lỗi biên dịch Rust",
+      "content": "Sau khi sửa mã Rust, chạy cargo check để xem lỗi nhanh, sửa kiểu hoặc borrow rồi chạy cargo test."
+    },
+    {
+      "node_id": "command-rust-cargo-check",
+      "node_type": "command",
+      "label": "Lệnh cargo check",
+      "content": "Dùng cargo check trong quy trình tìm lỗi biên dịch rust; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-rust-cargo-clippy",
+      "node_type": "workflow",
+      "label": "Sửa cảnh báo Clippy",
+      "content": "Nếu CI từ chối lint, chạy cargo clippy với các flag của dự án, sửa đoạn mã bị báo rồi kiểm thử lại."
+    },
+    {
+      "node_id": "command-rust-cargo-clippy",
+      "node_type": "command",
+      "label": "Lệnh cargo clippy",
+      "content": "Dùng cargo clippy trong quy trình sửa cảnh báo clippy; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-rust-cargo-clippy",
+      "node_type": "error",
+      "label": "CI từ chối cảnh báo Clippy",
+      "content": "Dấu hiệu cần xử lý: ci từ chối cảnh báo clippy. Xem quy trình sửa cảnh báo clippy."
+    },
+    {
+      "node_id": "workflow-rust-cargo-clean",
+      "node_type": "workflow",
+      "label": "Xóa artifact Cargo cũ",
+      "content": "Nếu build cho kết quả lạ hoặc ổ đĩa đầy, xem dung lượng target, chạy cargo clean rồi build và kiểm thử lại."
+    },
+    {
+      "node_id": "command-rust-cargo-clean",
+      "node_type": "command",
+      "label": "Lệnh cargo clean",
+      "content": "Dùng cargo clean trong quy trình xóa artifact cargo cũ; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-cpp-cmake-configs",
+      "node_type": "workflow",
+      "label": "So sánh CMake Debug và Release",
+      "content": "Nếu lỗi C++ chỉ xuất hiện ở Release, cấu hình hai thư mục build CMake riêng cho Debug và Release, build cả hai rồi so sánh test."
+    },
+    {
+      "node_id": "command-cpp-cmake-configs",
+      "node_type": "command",
+      "label": "Lệnh cmake -DCMAKE_BUILD_TYPE=Debug",
+      "content": "Dùng cmake -DCMAKE_BUILD_TYPE=Debug trong quy trình so sánh cmake debug và release; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "workflow-cpp-ctest-failure",
+      "node_type": "workflow",
+      "label": "Tìm lỗi CTest",
+      "content": "Nếu CTest lỗi trong CI, chạy lại ctest --output-on-failure ở đúng thư mục build, kiểm tra binary lỗi rồi build lại target liên quan."
+    },
+    {
+      "node_id": "command-cpp-ctest-failure",
+      "node_type": "command",
+      "label": "Lệnh ctest --output-on-failure",
+      "content": "Dùng ctest --output-on-failure trong quy trình tìm lỗi ctest; kiểm tra điều kiện nêu ở bước xử lý."
+    },
+    {
+      "node_id": "error-cpp-ctest-failure",
+      "node_type": "error",
+      "label": "CTest thất bại trong CI",
+      "content": "Dấu hiệu cần xử lý: ctest thất bại trong ci. Xem quy trình tìm lỗi ctest."
+    },
+    {
+      "node_id": "workflow-quick-environment-check",
+      "node_type": "workflow",
+      "label": "Kiểm tra công cụ trước khi build",
+      "content": "Nếu setup lỗi trên máy mới, ghi nhận pwd, uname và phiên bản compiler, Python, Node, CMake, kiểm tra PATH và ổ đĩa rồi thử lại."
+    },
+    {
+      "node_id": "command-quick-environment-check",
+      "node_type": "command",
+      "label": "Lệnh uname -a",
+      "content": "Dùng uname -a trong quy trình kiểm tra công cụ trước khi build; kiểm tra điều kiện nêu ở bước xử lý."
+    }
+  ],
+  "edges": [
+    {
+      "from": "workflow-git-undo-last-commit",
+      "to": "command-git-undo-last-commit",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-amend-message",
+      "to": "command-git-amend-message",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-amend-files",
+      "to": "command-git-amend-files",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-soft-reset",
+      "to": "command-git-soft-reset",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-mixed-reset",
+      "to": "command-git-mixed-reset",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-hard-reset",
+      "to": "command-git-hard-reset",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-revert-shared",
+      "to": "command-git-revert-shared",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-revert-merge",
+      "to": "command-git-revert-merge",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-stash-switch",
+      "to": "command-git-stash-switch",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-stash-switch",
+      "to": "workflow-git-stash-switch",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-stash-selective",
+      "to": "command-git-stash-selective",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-stash-recover",
+      "to": "command-git-stash-recover",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-cherry-pick-fix",
+      "to": "command-git-cherry-pick-fix",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-cherry-pick-conflict",
+      "to": "command-git-cherry-pick-conflict",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-cherry-pick-conflict",
+      "to": "workflow-git-cherry-pick-conflict",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-rebase-interactive-squash",
+      "to": "command-git-rebase-interactive-squash",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-rebase-onto",
+      "to": "command-git-rebase-onto",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-rebase-conflict",
+      "to": "command-git-rebase-conflict",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-rebase-conflict",
+      "to": "workflow-git-rebase-conflict",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-merge-conflict",
+      "to": "command-git-merge-conflict",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-merge-conflict",
+      "to": "workflow-git-merge-conflict",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-detached-head",
+      "to": "command-git-detached-head",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-detached-head",
+      "to": "workflow-git-detached-head",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-bisect-regression",
+      "to": "command-git-bisect-regression",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-reflog-recovery",
+      "to": "command-git-reflog-recovery",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-clean-preview",
+      "to": "command-git-clean-preview",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-branch-rename",
+      "to": "command-git-branch-rename",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-delete-merged-branches",
+      "to": "command-git-delete-merged-branches",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-remote-url-fix",
+      "to": "command-git-remote-url-fix",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-remote-url-fix",
+      "to": "workflow-git-remote-url-fix",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-set-upstream",
+      "to": "command-git-set-upstream",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-set-upstream",
+      "to": "workflow-git-set-upstream",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-tag-release",
+      "to": "command-git-tag-release",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-move-tag",
+      "to": "command-git-move-tag",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-ignore-tracked-file",
+      "to": "command-git-ignore-tracked-file",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-ignore-tracked-file",
+      "to": "workflow-git-ignore-tracked-file",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-ignore-exception",
+      "to": "command-git-ignore-exception",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-ignore-exception",
+      "to": "workflow-git-ignore-exception",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-pull-diverged",
+      "to": "command-git-pull-diverged",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-git-pull-diverged",
+      "to": "workflow-git-pull-diverged",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-git-undo-last-commit",
+      "to": "workflow-git-revert-shared",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-soft-reset",
+      "to": "workflow-git-mixed-reset",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-mixed-reset",
+      "to": "workflow-git-hard-reset",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-cherry-pick-fix",
+      "to": "workflow-git-cherry-pick-conflict",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-rebase-interactive-squash",
+      "to": "workflow-git-rebase-conflict",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-rebase-onto",
+      "to": "workflow-git-rebase-conflict",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-git-revert-merge",
+      "to": "workflow-git-revert-shared",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-disk-prune",
+      "to": "command-docker-disk-prune",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-build-cache",
+      "to": "command-docker-build-cache",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-follow-logs",
+      "to": "command-docker-follow-logs",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-follow-logs",
+      "to": "workflow-docker-follow-logs",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-exec-shell",
+      "to": "command-docker-exec-shell",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-copy-out",
+      "to": "command-docker-copy-out",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-copy-in",
+      "to": "command-docker-copy-in",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-inspect-ip",
+      "to": "command-docker-inspect-ip",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-network-attach",
+      "to": "command-docker-network-attach",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-volume-inspect",
+      "to": "command-docker-volume-inspect",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-port-conflict",
+      "to": "command-docker-port-conflict",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-port-conflict",
+      "to": "workflow-docker-port-conflict",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-socket-permission",
+      "to": "command-docker-socket-permission",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-socket-permission",
+      "to": "workflow-docker-socket-permission",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-bind-permission",
+      "to": "command-docker-bind-permission",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-bind-permission",
+      "to": "workflow-docker-bind-permission",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-no-cache-rebuild",
+      "to": "command-docker-no-cache-rebuild",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-multistage-debug",
+      "to": "command-docker-multistage-debug",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-multistage-debug",
+      "to": "workflow-docker-multistage-debug",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-healthcheck-fail",
+      "to": "command-docker-healthcheck-fail",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-healthcheck-fail",
+      "to": "workflow-docker-healthcheck-fail",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-oom-killed",
+      "to": "command-docker-oom-killed",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-oom-killed",
+      "to": "workflow-docker-oom-killed",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-up",
+      "to": "command-docker-compose-up",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-down",
+      "to": "command-docker-compose-down",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-restart",
+      "to": "command-docker-compose-restart",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-logs",
+      "to": "command-docker-compose-logs",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-recreate",
+      "to": "command-docker-compose-recreate",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-profile",
+      "to": "command-docker-compose-profile",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-compose-env",
+      "to": "command-docker-compose-env",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-compose-env",
+      "to": "workflow-docker-compose-env",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-container-dns",
+      "to": "command-docker-container-dns",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-container-dns",
+      "to": "workflow-docker-container-dns",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-image-pull",
+      "to": "command-docker-image-pull",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-docker-image-pull",
+      "to": "workflow-docker-image-pull",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-find-name",
+      "to": "command-file-find-name",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-find-large",
+      "to": "command-file-find-large",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-find-recent",
+      "to": "command-file-find-recent",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-rg-errors",
+      "to": "command-file-rg-errors",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-grep-pipeline",
+      "to": "command-file-grep-pipeline",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-docker-disk-prune",
+      "to": "workflow-docker-build-cache",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-no-cache-rebuild",
+      "to": "workflow-docker-build-cache",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-compose-up",
+      "to": "workflow-docker-compose-logs",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-compose-recreate",
+      "to": "workflow-docker-compose-env",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-container-dns",
+      "to": "workflow-docker-inspect-ip",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-network-attach",
+      "to": "workflow-docker-inspect-ip",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-healthcheck-fail",
+      "to": "workflow-docker-follow-logs",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-docker-compose-profile",
+      "to": "workflow-docker-compose-up",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-file-sed-replace",
+      "to": "command-file-sed-replace",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-awk-summary",
+      "to": "command-file-awk-summary",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-archive-tar-create",
+      "to": "command-archive-tar-create",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-archive-tar-extract",
+      "to": "command-archive-tar-extract",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-archive-zip-create",
+      "to": "command-archive-zip-create",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-archive-unzip-overwrite",
+      "to": "command-archive-unzip-overwrite",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-permission-chmod-script",
+      "to": "command-permission-chmod-script",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-permission-chmod-script",
+      "to": "workflow-permission-chmod-script",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-permission-chown-cache",
+      "to": "command-permission-chown-cache",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-permission-umask",
+      "to": "command-permission-umask",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-permission-acl",
+      "to": "command-permission-acl",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-permission-acl",
+      "to": "workflow-permission-acl",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-symlink-broken",
+      "to": "command-symlink-broken",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-symlink-broken",
+      "to": "workflow-symlink-broken",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-symlink-release",
+      "to": "command-symlink-release",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-disk-df-du",
+      "to": "command-disk-df-du",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-disk-inodes",
+      "to": "command-disk-inodes",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-disk-inodes",
+      "to": "workflow-disk-inodes",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-mount-filesystem",
+      "to": "command-mount-filesystem",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-unmount-busy",
+      "to": "command-unmount-busy",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-unmount-busy",
+      "to": "workflow-unmount-busy",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-rsync-deploy",
+      "to": "command-rsync-deploy",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-rsync-delete-preview",
+      "to": "command-rsync-delete-preview",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-scp-copy",
+      "to": "command-scp-copy",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-encoding-line-endings",
+      "to": "command-file-encoding-line-endings",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-file-encoding-line-endings",
+      "to": "workflow-file-encoding-line-endings",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-proc-kill-stuck",
+      "to": "command-proc-kill-stuck",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-proc-port-in-use",
+      "to": "command-proc-port-in-use",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-proc-port-in-use",
+      "to": "workflow-proc-port-in-use",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-proc-high-cpu",
+      "to": "command-proc-high-cpu",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-proc-memory-pressure",
+      "to": "command-proc-memory-pressure",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-proc-io-bottleneck",
+      "to": "command-proc-io-bottleneck",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-service-failed",
+      "to": "command-service-failed",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-service-failed",
+      "to": "workflow-service-failed",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-service-reload",
+      "to": "command-service-reload",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-service-boot",
+      "to": "command-service-boot",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-journal-time-window",
+      "to": "command-journal-time-window",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-listeners",
+      "to": "command-network-listeners",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-file-find-large",
+      "to": "workflow-disk-df-du",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-rsync-delete-preview",
+      "to": "workflow-rsync-deploy",
+      "edge_type": "alternative",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-proc-port-in-use",
+      "to": "workflow-network-listeners",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-network-route",
+      "to": "command-network-route",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-dns",
+      "to": "command-network-dns",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-network-dns",
+      "to": "workflow-network-dns",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-http",
+      "to": "command-network-http",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-ping",
+      "to": "command-network-ping",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-tls",
+      "to": "command-network-tls",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-network-tls",
+      "to": "workflow-network-tls",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ssh-key-permission",
+      "to": "command-ssh-key-permission",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-ssh-key-permission",
+      "to": "workflow-ssh-key-permission",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ssh-agent",
+      "to": "command-ssh-agent",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-ssh-agent",
+      "to": "workflow-ssh-agent",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ssh-config-alias",
+      "to": "command-ssh-config-alias",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ssh-tunnel-db",
+      "to": "command-ssh-tunnel-db",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ssh-host-key",
+      "to": "command-ssh-host-key",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-ssh-host-key",
+      "to": "workflow-ssh-host-key",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-cron-not-running",
+      "to": "command-cron-not-running",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-cron-not-running",
+      "to": "workflow-cron-not-running",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-cron-overlap",
+      "to": "command-cron-overlap",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ufw-open-port",
+      "to": "command-ufw-open-port",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-ufw-ssh-lockout",
+      "to": "command-ufw-ssh-lockout",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-env-path-debug",
+      "to": "command-env-path-debug",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-python-venv-create",
+      "to": "command-python-venv-create",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-python-venv-broken",
+      "to": "command-python-venv-broken",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-python-venv-broken",
+      "to": "workflow-python-venv-broken",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-python-pip-conflict",
+      "to": "command-python-pip-conflict",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-python-pip-conflict",
+      "to": "workflow-python-pip-conflict",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-python-poetry-lock",
+      "to": "command-python-poetry-lock",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-python-poetry-lock",
+      "to": "workflow-python-poetry-lock",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-python-pip-build",
+      "to": "command-python-pip-build",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-python-pip-build",
+      "to": "workflow-python-pip-build",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-node-npm-ci",
+      "to": "command-node-npm-ci",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-node-pnpm-lock",
+      "to": "command-node-pnpm-lock",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-node-pnpm-lock",
+      "to": "workflow-node-pnpm-lock",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-node-script-missing",
+      "to": "command-node-script-missing",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-node-script-missing",
+      "to": "workflow-node-script-missing",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-node-version",
+      "to": "command-node-version",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-node-version",
+      "to": "workflow-node-version",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-rust-cargo-check",
+      "to": "command-rust-cargo-check",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-rust-cargo-clippy",
+      "to": "command-rust-cargo-clippy",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-rust-cargo-clippy",
+      "to": "workflow-rust-cargo-clippy",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-rust-cargo-clean",
+      "to": "command-rust-cargo-clean",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-cpp-cmake-configs",
+      "to": "command-cpp-cmake-configs",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-cpp-ctest-failure",
+      "to": "command-cpp-ctest-failure",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "error-cpp-ctest-failure",
+      "to": "workflow-cpp-ctest-failure",
+      "edge_type": "fixes_error",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-quick-environment-check",
+      "to": "command-quick-environment-check",
+      "edge_type": "next_step",
+      "weight": 1.0
+    },
+    {
+      "from": "workflow-network-http",
+      "to": "workflow-network-tls",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-network-ping",
+      "to": "workflow-network-route",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-ssh-agent",
+      "to": "workflow-ssh-key-permission",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-cron-not-running",
+      "to": "workflow-env-path-debug",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-python-venv-broken",
+      "to": "workflow-python-venv-create",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-python-pip-conflict",
+      "to": "workflow-python-venv-create",
+      "edge_type": "requires",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-node-version",
+      "to": "workflow-node-npm-ci",
+      "edge_type": "next_step",
+      "weight": 0.7
+    },
+    {
+      "from": "workflow-rust-cargo-check",
+      "to": "workflow-rust-cargo-clippy",
+      "edge_type": "next_step",
+      "weight": 0.7
+    }
+  ]
+}

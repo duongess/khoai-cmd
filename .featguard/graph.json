@@ -29,7 +29,7 @@
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
-        "The curated raw seed corpus is not ignored by Git.",
+        "The curated raw seed corpus and data/graph.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest."
       ]
     },
@@ -103,6 +103,25 @@
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
         "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options."
+      ]
+    },
+    "curated-workflow-graph": {
+      "id": "curated-workflow-graph",
+      "name": "Curated workflow graph",
+      "description": "An offline directed Workflow Graph-RAG asset covers all 120 raw seeds with Vietnamese workflow, command, and error nodes and weighted procedural relationships.",
+      "files": [
+        "data/graph.json"
+      ],
+      "dependsOn": [
+        "data-distillation",
+        "graph-compiler"
+      ],
+      "invariants": [
+        "Every raw seed has one workflow node and one command node; node IDs are unique lowercase hyphenated ASCII.",
+        "Node types are error, workflow, or command, and edge types are fixes_error, next_step, alternative, or requires.",
+        "All node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, and error codes; no URLs or icons appear.",
+        "Every directed edge references existing nodes and has a finite nonnegative weight.",
+        "The JSON graph compiles to data/graph.kgraph with scripts/compile_graph.sh."
       ]
     },
     "data-distillation": {
