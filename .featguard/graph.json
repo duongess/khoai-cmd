@@ -274,7 +274,7 @@
         "Vague requests offer three or four [CMD] options. Scaffolds use explicit mkdir -p and touch paths without brace expansion. Unknown-tool fallbacks preserve the exact queried tool name in khoai-cmd learn \u003ctool\u003e.",
         "Casual chat outputs contain one or two short Vietnamese sentences and no command tags.",
         "Phase 2 edge-linking outputs are exactly one line of JSON: a positive target from the supplied candidate IDs with edge_type next_step, fixes_error, alternative, or requires and weight between 0.5 and 1.0, or the negative object {\"target\":\"none\"}.",
-        "The corpus contains no URLs or icons, and each record remains within the cmd profile's 2048-token sequence budget."
+        "The corpus contains no URLs or icons, and each record fits within the cmd profile's 512-token sequence budget."
       ]
     },
     "project-guidance": {
@@ -422,7 +422,7 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "The trainer selects a profile and device, trains or resumes pretraining/SFT, saves checkpoints, and exports matching Q4_0 model files.",
+      "description": "The trainer selects a profile and device, trains or resumes pretraining/SFT with optional gradient accumulation and checkpointing, logs scalar loss without retaining step graphs, saves checkpoints, and exports matching Q4_0 model files.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
@@ -439,13 +439,17 @@
         "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
         "Q4_0 export packs 32 values into an 18-byte block with float16 scale and biased low/high nibbles; tensor element count must be divisible by 32.",
         "Export writes the 64-byte header, float32 norm vectors, then Q4 matrix families in the exact order the C++ loader reads.",
-        "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, and copies a verified matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin."
+        "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, and copies a verified matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin.",
+        "SFT and pretraining batches retain (batch, sequence) shape when batch size is one; each optimizer step accumulates the configured number of microbatches with loss normalization.",
+        "CUDA training uses bfloat16 autocast when supported and float16 autocast with gradient scaling otherwise; CPU training uses full precision.",
+        "Training clears each microbatch's graph-bearing local tensors after backward, logs loss as a Python scalar, and clears gradients with set_to_none=True before every optimizer step.",
+        "The train.sh wrapper forwards optional batch size, gradient accumulation, learning rate, and checkpointing settings to the trainer."
       ]
     },
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "Python configuration profiles and the PyTorch model define the training architecture and binary model header. The cmd profile configures an 8192-token vocabulary, 1536-wide model, 24 layers, and 2048-token sequence length.",
+      "description": "Python configuration profiles and the PyTorch model define the training architecture and binary model header. The cmd profile uses a 2200-token vocabulary, 1536-wide model, 24 layers, and 512-token sequence length.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -454,9 +458,10 @@
         "q4-kernels"
       ],
       "invariants": [
-        "Profiles are dev, mid, plus, prod, and cmd; the cmd profile specifies vocab_size 8192, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 2048. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "Profiles are dev, mid, plus, prod, and cmd; the cmd profile specifies vocab_size 2200, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 512. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
         "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
-        "Token targets use cross-entropy over the configured vocabulary size."
+        "Token targets use cross-entropy over the configured vocabulary size.",
+        "KhoaiLM accepts a single sequence or a batch and keeps token and target tensors aligned as (batch, sequence); optional gradient checkpointing preserves forward and backward results."
       ]
     },
     "transformer-runtime": {

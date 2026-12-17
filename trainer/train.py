@@ -1,4 +1,5 @@
 import argparse
+from contextlib import nullcontext
 import os
 import time
 from pathlib import Path
@@ -24,7 +25,7 @@ def get_batch_pretrain(data: np.ndarray, batch_size: int, seq_len: int, device: 
 
 def get_batch_sft(x_data: np.ndarray, y_data: np.ndarray, batch_size: int, device: str):
     # Lay nguyen ven tung mau SFT (khong cat ngang context), y da gan -100 cho phan prompt
-    ix = torch.randint(len(x_data), (batch_size,))
+    ix = np.random.randint(len(x_data), size=batch_size)
     x = torch.from_numpy(x_data[ix].astype(np.int64))
     y = torch.from_numpy(y_data[ix].astype(np.int64))
     return x.to(device), y.to(device)
@@ -37,11 +38,15 @@ def main():
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--grad-accum", type=int, default=1)
+    parser.add_argument("--gradient-checkpointing", action="store_true")
     parser.add_argument("--resume", action="store_true", help="Nap lai checkpoint .pt de train tiep")
     parser.add_argument("--export-only", action="store_true")
     parser.add_argument("--data", nargs="+", type=Path, help="generic instruction JSONL files")
     parser.add_argument("--keep-tokenizer", action="store_true")
     args = parser.parse_args()
+    if args.grad_accum < 1 or (args.batch_size is not None and args.batch_size < 1):
+        parser.error("--grad-accum and --batch-size must be positive")
 
     has_cuda = torch.cuda.is_available()
     device = torch.device("cuda" if has_cuda else "cpu")
@@ -63,6 +68,7 @@ def main():
         cfg.vocab_size = real_vocab_size
 
     model = KhoaiLM(cfg).to(device)
+    model.gradient_checkpointing = args.gradient_checkpointing
 
     MODEL_PATH.mkdir(parents=True, exist_ok=True)
     pt_out = MODEL_PATH / f"khoai_{profile}.pt"
@@ -96,35 +102,37 @@ def main():
 
         # Giam learning rate khi fine-tune SFT de tranh quen kien thuc nen
         lr = args.lr if args.mode == "pretrain" else min(args.lr, 1e-4)
-        optimizer = torch.optim.AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), weight_decay=0.1)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), weight_decay=0.1, foreach=False)
         if args.batch_size is not None:
             batch_size = args.batch_size
         else:
-            batch_size = 32 if device.type == "cuda" else (4 if profile == "prod" else 2)
-        use_amp = (device.type == "cuda" and torch.cuda.is_bf16_supported())
+            batch_size = 1 if profile == "cmd" else (32 if device.type == "cuda" else (4 if profile == "prod" else 2))
+        amp_dtype = torch.bfloat16 if device.type == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
+        scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and amp_dtype == torch.float16)
 
         model.train()
         for step in range(1, args.steps + 1):
             t0 = time.time()
-            if args.mode == "sft":
-                x, y = get_batch_sft(x_data, y_data, batch_size, device)
-            else:
-                x, y = get_batch_pretrain(train_data, batch_size, cfg.max_seq_len, device)
-
             optimizer.zero_grad(set_to_none=True)
+            total_loss = 0.0
+            for _ in range(args.grad_accum):
+                if args.mode == "sft":
+                    x, y = get_batch_sft(x_data, y_data, batch_size, device)
+                else:
+                    x, y = get_batch_pretrain(train_data, batch_size, cfg.max_seq_len, device)
+                with (torch.amp.autocast("cuda", dtype=amp_dtype) if device.type == "cuda" else nullcontext()):
+                    logits, loss = model(x, y)
+                total_loss += loss.item() / args.grad_accum
+                scaler.scale(loss / args.grad_accum).backward()
+                del x, y, logits, loss
 
-            if use_amp:
-                with torch.amp.autocast(device_type="cuda", dtype=torch.bfloat16):
-                    _, loss = model(x, y)
-            else:
-                _, loss = model(x, y)
-
-            loss.backward()
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            optimizer.step()
+            scaler.step(optimizer)
+            scaler.update()
 
             dt = (time.time() - t0) * 1000
-            print(f"Step {step:04d}/{args.steps:04d} | Loss: {loss.item():.4f} | Time: {dt:.1f}ms")
+            print(f"Step {step:04d}/{args.steps:04d} | Loss: {total_loss:.4f} | Time: {dt:.1f}ms")
 
     torch.save(model.state_dict(), pt_out)
     # Xuat Q4_0 tu ban sao float CPU de on dinh va nhat quan giua CPU/GPU

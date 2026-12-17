@@ -69,6 +69,7 @@ package "Python training and tools" {
     +pack_header()
   }
   class KhoaiLM {
+    +gradient_checkpointing
     +forward(idx, targets)
   }
   class TransformerBlock

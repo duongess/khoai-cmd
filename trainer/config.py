@@ -67,13 +67,13 @@ class KhoaiConfig:
             )
         if profile == "cmd":
             return cls(
-                vocab_size=8192,
+                vocab_size=2200,
                 d_model=1536,
                 n_layers=24,
                 n_heads=12,
                 n_kv_heads=4,
                 d_ff=4096,
-                max_seq_len=2048,
+                max_seq_len=512,
             )
         raise ValueError(f"Profile khong hop le: {profile}")
 

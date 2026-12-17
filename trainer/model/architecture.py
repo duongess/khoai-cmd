@@ -2,6 +2,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 from config import KhoaiConfig
 
 
@@ -102,6 +103,7 @@ class KhoaiLM(nn.Module):
     def __init__(self, cfg: KhoaiConfig):
         super().__init__()
         self.cfg = cfg
+        self.gradient_checkpointing = False
         self.tok_embeddings = nn.Embedding(cfg.vocab_size, cfg.d_model)
         self.layers = nn.ModuleList([TransformerBlock(cfg) for _ in range(cfg.n_layers)])
         self.norm = RMSNorm(cfg.d_model, cfg.norm_eps)
@@ -118,9 +120,18 @@ class KhoaiLM(nn.Module):
             torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
     def forward(self, idx: torch.Tensor, targets: torch.Tensor = None):
+        if idx.ndim == 1:
+            idx = idx.unsqueeze(0)
+        if targets is not None and targets.ndim == 1:
+            targets = targets.unsqueeze(0)
+        if idx.ndim != 2 or (targets is not None and targets.shape != idx.shape):
+            raise ValueError("idx and targets must have matching (batch, sequence) shapes")
         x = self.tok_embeddings(idx)
         for layer in self.layers:
-            x = layer(x, self.rope_cos, self.rope_sin)
+            if self.gradient_checkpointing and self.training:
+                x = checkpoint(layer, x, self.rope_cos, self.rope_sin, use_reentrant=False)
+            else:
+                x = layer(x, self.rope_cos, self.rope_sin)
         x = self.norm(x)
         logits = self.output(x)
 
