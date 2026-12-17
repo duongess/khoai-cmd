@@ -16,9 +16,9 @@ def compile_graph(source: Path, output: Path) -> None:
     graph = json.loads(source.read_text(encoding="utf-8"))
     nodes = graph["nodes"]
     edges = graph.get("edges", [])
-    ids = [str(node["node_id"]) for node in nodes]
+    ids = [str(node.get("id", node.get("node_id"))) for node in nodes]
     if len(ids) != len(set(ids)):
-        raise ValueError("duplicate node_id")
+        raise ValueError("duplicate node ID")
     positions = {node_id: i for i, node_id in enumerate(ids)}
     strings = bytearray()
     offsets = {}
@@ -35,12 +35,18 @@ def compile_graph(source: Path, output: Path) -> None:
 
     node_data = bytearray()
     for node in nodes:
-        node_data.extend(NODE.pack(add(str(node["node_id"])), add(node["label"]),
-                                   add(node["content"]), add(node.get("node_type", "document"))))
+        if "summary" in node:
+            content = f"{node['summary']} {node['command']}"
+            node_type = "command"
+        else:
+            content = node["content"]
+            node_type = node.get("node_type", "document")
+        node_data.extend(NODE.pack(add(str(node.get("id", node.get("node_id")))), add(node["label"]),
+                                   add(content), add(node_type)))
     adjacency = [[] for _ in nodes]
     for edge in edges:
-        src = positions[str(edge["from"])]
-        dst = positions[str(edge["to"])]
+        src = positions[str(edge.get("source", edge.get("from")))]
+        dst = positions[str(edge.get("target", edge.get("to")))]
         weight = float(edge.get("weight", 1.0))
         if not math.isfinite(weight) or weight < 0:
             raise ValueError("edge weight must be finite and nonnegative")

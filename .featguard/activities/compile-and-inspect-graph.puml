@@ -2,9 +2,10 @@
 title Compile and inspect directed graph
 start
 :Run compile_graph.sh with default or supplied paths;
-:Read JSON nodes and edges;
-:Check unique node IDs and nonempty NUL-free strings;
-:Resolve directed endpoints and validate nonnegative finite weights;
+:Read curated or legacy JSON nodes and edges;
+:Resolve node IDs and reject duplicates;
+:Convert curated summary and command to binary content;
+:Resolve directed endpoints and validate finite nonnegative weights;
 :Sort each adjacency by descending weight;
 :Write KGRP v1 header, nodes, CSR offsets, edges, and string table;
 :Inspect compiled graph;

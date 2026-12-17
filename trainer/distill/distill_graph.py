@@ -12,9 +12,10 @@ from common import ROOT, chat_json, nonempty, read_json, write_json_atomic
 # Keep the requested JSON keys: graph_tool.py compiles this exact node/edge shape.
 SYSTEM_PROMPT = """You extract a directed knowledge graph from one seed item.
 Return only a JSON object with nodes and edges arrays. Each node has string
-node_id, node_type, label, and content. Each edge has string from, to, and
-edge_type plus a finite nonnegative numeric weight. Use existing node IDs to
-connect facts when appropriate. Do not invent unsupported facts."""
+id, tool, label, command, summary and a string tags array. Summaries are concise
+Vietnamese with diacritics. Each edge has string source, target, and edge_type
+(next_step, fixes_error, alternative, or requires) plus a weight from 0.5 to 1.0.
+Use existing node IDs to connect facts when appropriate. Do not invent unsupported facts."""
 USER_PROMPT_TEMPLATE = """Seed item:
 {seed}
 
@@ -56,21 +57,27 @@ def validate_graph(data: dict) -> dict:
     for raw in data["nodes"]:
         if not isinstance(raw, dict):
             raise ValueError("graph node must be an object")
-        node = {key: nonempty(raw.get(key), key) for key in ("node_id", "node_type", "label", "content")}
-        if node["node_id"] in ids:
-            raise ValueError(f"duplicate node ID: {node['node_id']}")
-        ids.add(node["node_id"])
+        node = {key: nonempty(raw.get(key), key) for key in ("id", "tool", "label", "command", "summary")}
+        tags = raw.get("tags")
+        if not isinstance(tags, list) or not tags or any(not isinstance(tag, str) or not tag for tag in tags):
+            raise ValueError("node tags must be a nonempty array of strings")
+        node["tags"] = tags
+        if node["id"] in ids:
+            raise ValueError(f"duplicate node ID: {node['id']}")
+        ids.add(node["id"])
         nodes.append(node)
     edges = []
     for raw in data["edges"]:
         if not isinstance(raw, dict):
             raise ValueError("graph edge must be an object")
-        edge = {key: nonempty(raw.get(key), key) for key in ("from", "to", "edge_type")}
-        if edge["from"] not in ids or edge["to"] not in ids:
+        edge = {key: nonempty(raw.get(key), key) for key in ("source", "target", "edge_type")}
+        if edge["source"] not in ids or edge["target"] not in ids:
             raise ValueError("edge endpoint is absent from nodes")
+        if edge["edge_type"] not in ("next_step", "fixes_error", "alternative", "requires"):
+            raise ValueError("unsupported edge type")
         weight = raw.get("weight")
-        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or weight < 0:
-            raise ValueError("edge weight must be finite and nonnegative")
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or not 0.5 <= weight <= 1.0:
+            raise ValueError("edge weight must be between 0.5 and 1.0")
         edge["weight"] = weight
         edges.append(edge)
     return {"nodes": nodes, "edges": edges}
@@ -81,26 +88,26 @@ def merge_graph(existing: dict, generated: dict) -> dict:
     old = validate_graph(existing)
     if not isinstance(generated, dict) or not isinstance(generated.get("nodes"), list) or not isinstance(generated.get("edges"), list):
         raise ValueError("API result must contain nodes and edges arrays")
-    nodes = {node["node_id"]: node for node in old["nodes"]}
+    nodes = {node["id"]: node for node in old["nodes"]}
     generated_ids = set()
     for raw in generated["nodes"]:
         if not isinstance(raw, dict):
             raise ValueError("API node must be an object")
-        node = {key: nonempty(raw.get(key), key) for key in ("node_id", "node_type", "label", "content")}
-        if node["node_id"] in generated_ids:
-            raise ValueError(f"API returned duplicate node ID: {node['node_id']}")
-        generated_ids.add(node["node_id"])
-        prior = nodes.get(node["node_id"])
+        node = validate_graph({"nodes": [raw], "edges": []})["nodes"][0]
+        if node["id"] in generated_ids:
+            raise ValueError(f"API returned duplicate node ID: {node['id']}")
+        generated_ids.add(node["id"])
+        prior = nodes.get(node["id"])
         if prior is not None and prior != node:
-            raise ValueError(f"API node {node['node_id']} conflicts with an existing node")
-        nodes[node["node_id"]] = node
+            raise ValueError(f"API node {node['id']} conflicts with an existing node")
+        nodes[node["id"]] = node
     if not generated["nodes"]:
         raise ValueError("API result must contain at least one node")
     edges = old["edges"][:]
-    known = {(edge["from"], edge["to"], edge["edge_type"]) for edge in edges}
+    known = {(edge["source"], edge["target"], edge["edge_type"]) for edge in edges}
     for edge in generated["edges"]:
         candidate = validate_graph({"nodes": list(nodes.values()), "edges": [edge]})["edges"][0]
-        identity = (candidate["from"], candidate["to"], candidate["edge_type"])
+        identity = (candidate["source"], candidate["target"], candidate["edge_type"])
         if identity not in known:
             edges.append(candidate)
             known.add(identity)
@@ -131,7 +138,7 @@ def main() -> None:
         if identifier in processed:
             continue
         prompt = USER_PROMPT_TEMPLATE.format(seed=json.dumps(seed, ensure_ascii=False, indent=2),
-                                             existing_ids=json.dumps([node["node_id"] for node in graph["nodes"]]))
+                                             existing_ids=json.dumps([node["id"] for node in graph["nodes"]]))
         graph = merge_graph(graph, chat_json(SYSTEM_PROMPT, prompt))
         write_json_atomic(args.output, graph)
         processed.add(identifier)

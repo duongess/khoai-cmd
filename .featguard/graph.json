@@ -108,26 +108,26 @@
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "A directed Workflow Graph-RAG asset is pending regeneration from the completed 230-seed catalog. When generated, it contains Vietnamese workflow, command, and error nodes with weighted procedural relationships.",
-      "files": null,
+      "description": "A static directed Graph-RAG command asset curated from all 230 raw seeds, with bilingual labels, Vietnamese summaries, concrete CLI examples, granular actions, and weighted procedural relationships.",
+      "files": [
+        "data/graph.json"
+      ],
       "dependsOn": [
         "data-distillation",
         "graph-compiler"
       ],
       "invariants": [
-        "When a curated graph is present, every raw seed has one workflow node and one command node; node IDs are unique lowercase hyphenated ASCII.",
-        "When a curated graph is present, node types are error, workflow, or command, and edge types are fixes_error, next_step, alternative, or requires.",
-        "When a curated graph is present, node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, placeholders, and error snippets; no URLs or icons appear.",
-        "When a curated graph is present, each command node describes its role in its workflow, gives one concrete CLI example, and explains relevant flags or operands.",
-        "When a curated graph is present, each error node includes terminal symptoms or keywords and points to its fix workflow.",
-        "When a curated graph is present, every directed edge references existing nodes and has a finite nonnegative weight.",
-        "A regenerated data/graph.json must compile to data/graph.kgraph with scripts/compile_graph.sh."
+        "Every raw seed ID is represented by at least one node; bundled seeds may have additional granular action nodes.",
+        "Each node has exactly id, tool, label, command, summary, and tags fields; each edge has exactly source, target, edge_type, and weight fields.",
+        "Node IDs are unique lowercase ASCII kebab-case; commands are nonempty raw CLI examples and summaries are concise Vietnamese with diacritics.",
+        "Edge types are only next_step, fixes_error, alternative, or requires; each directed endpoint references an existing node and each finite weight is between 0.5 and 1.0.",
+        "The graph contains no CMD or CHAIN tags, and data/graph.json compiles to KGRP with the graph compiler."
       ]
     },
     "data-distillation": {
       "id": "data-distillation",
       "name": "Graph and Q\u0026A API distillation",
-      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into directed graph JSON and append-only SFT instruction JSONL. Its curated raw seed catalog contains 230 command and special-case seeds across nine groups.",
+      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into the curated directed graph JSON contract and append-only SFT instruction JSONL. Its raw catalog contains 230 command and special-case seeds across nine groups.",
       "files": [
         "trainer/distill/common.py",
         "trainer/distill/distill_graph.py",
@@ -143,7 +143,7 @@
       ],
       "invariants": [
         "DISTILL_API_URL, DISTILL_API_KEY, and DISTILL_MODEL come from process environment or root .env, with process values taking precedence; distillation uses only Python standard-library HTTP and JSON modules.",
-        "Graph distillation validates nonempty node fields, directed edge endpoints, and finite nonnegative weights; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
+        "Graph distillation validates nonempty id, tool, label, command, and summary fields, nonempty string tags, supported directed edge types, resolved endpoints, and finite weights between 0.5 and 1.0; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
         "Q\u0026A distillation appends records with system, context, user, and assistant strings, requires nonempty user and assistant, and resumes by source ID found in existing JSONL.",
         "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
         "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges.",
@@ -193,7 +193,7 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "The Python graph tool compiles directed JSON nodes and edges into KGRP v1 CSR files and inspects compiled files.",
+      "description": "The Python graph tool compiles curated JSON nodes and edges into KGRP v1 CSR files, retains support for legacy graph inputs, and inspects compiled files.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
         "scripts/compile_graph.sh"
@@ -204,6 +204,7 @@
       ],
       "invariants": [
         "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
+        "Curated JSON nodes use id, label, summary, and command to supply binary node fields; curated edges use source and target. Legacy node_id, content, node_type, from, and to inputs remain accepted.",
         "Edge weights are finite and nonnegative; edges are directed and sorted by descending weight within each source node.",
         "The binary format uses a 56-byte little-endian header, 16-byte nodes, 64-bit CSR offsets, 12-byte edges, and a NUL-terminated UTF-8 string table.",
         "Inspection rejects invalid magic or version, truncated regions, invalid CSR offsets, missing string terminators, and out-of-range edge targets.",

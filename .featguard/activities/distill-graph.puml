@@ -1,14 +1,18 @@
 @startuml
-title Distill directed graph from raw seeds
+title Distill directed command graph from raw seeds
 start
 :Read seed items with stable IDs;
-:Load existing graph and progress; reset progress if graph is absent;
+:Load existing curated graph and progress;
+if (Graph is absent?) then (yes)
+  :Reset processed-seed progress;
+endif
 repeat
   :Skip a processed seed ID;
   :Call configured chat completions endpoint;
-  :Validate node fields, directed endpoints, and finite nonnegative weights;
-  :Merge new nodes and edges without overwriting conflicting IDs;
-  :Atomically write data/graph.json and progress state;
+  :Validate id, tool, label, command, summary, and tags;
+  :Validate directed endpoints, allowed edge types, and weights from 0.5 to 1.0;
+  :Merge without overwriting conflicting IDs;
+  :Atomically write graph JSON and progress state;
 repeat while (More unprocessed seeds?) is (yes)
 :Graph is ready for editing and KGRP compilation;
 stop

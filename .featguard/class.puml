@@ -90,6 +90,20 @@ package "Python training and tools" {
   class "Q4 exporter" as Q4Exporter {
     +export_to_bin()
   }
+  class CuratedGraphNode {
+    +id
+    +tool
+    +label
+    +command
+    +summary
+    +tags
+  }
+  class CuratedGraphEdge {
+    +source
+    +target
+    +edge_type
+    +weight
+  }
   class "Graph compiler" as GraphCompiler {
     +compile_graph()
     +inspect_graph()
@@ -157,11 +171,15 @@ TrainingDriver --> Corpus
 TrainingDriver --> KhoaiLM
 TrainingDriver --> Q4Exporter
 Q4Exporter --> BlockQ4_0 : exports compatible blocks
+GraphDistiller --> CuratedGraphNode
+GraphDistiller --> CuratedGraphEdge
 GraphDistiller --> DistillClient
 QADistiller --> DistillClient
 GraphDistiller --> GraphCompiler : writes JSON input
 QADistiller --> Corpus : writes SFT JSONL input
 GraphEditorHandler --> GraphCompiler
+GraphCompiler --> CuratedGraphNode : reads curated JSON
+GraphCompiler --> CuratedGraphEdge : reads curated JSON
 GraphCompiler --> GraphHeader : exports compatible graph
 TrainingDriver ..> PyReporter
 GraphEditorHandler ..> PyReporter
