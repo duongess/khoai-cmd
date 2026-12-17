@@ -1,0 +1,604 @@
+{
+  "seeds": [
+    {
+      "seed_id": "git-undo-last-commit",
+      "label": "Undo last commit / Hoàn tác commit cuối",
+      "content": "Lỡ commit quá sớm thì xem git log và git status, rồi dùng git reset --soft HEAD~1 để giữ thay đổi trong vùng staging trước khi commit lại."
+    },
+    {
+      "seed_id": "git-amend-message",
+      "label": "Amend commit message / Sửa thông điệp commit",
+      "content": "Nếu thông điệp của commit mới nhất bị sai, kiểm tra commit chưa được chia sẻ bằng git log rồi chạy git commit --amend -m với nội dung đúng."
+    },
+    {
+      "seed_id": "git-amend-files",
+      "label": "Add forgotten files / Bổ sung tệp vào commit",
+      "content": "Nếu quên thêm tệp vào commit cục bộ mới nhất, xem git status, dùng git add cho đúng tệp rồi chạy git commit --amend --no-edit."
+    },
+    {
+      "seed_id": "git-soft-reset",
+      "label": "Move commit to staging / Đưa commit về staging",
+      "content": "Khi cần gộp lại các commit chưa chia sẻ, xem git log rồi dùng git reset --soft tới commit cha trước khi commit lại."
+    },
+    {
+      "seed_id": "git-mixed-reset",
+      "label": "Split recent commit / Tách commit gần đây",
+      "content": "Khi cần chia một commit cục bộ thành nhiều phần, dùng git reset --mixed HEAD~1, xem git diff rồi chọn từng hunk bằng git add -p."
+    },
+    {
+      "seed_id": "git-hard-reset",
+      "label": "Discard local changes / Xóa thay đổi cục bộ",
+      "content": "Khi muốn đưa nhánh thử nghiệm về một commit xác định, lưu công việc cần giữ, kiểm tra git status và git log rồi chạy git reset --hard."
+    },
+    {
+      "seed_id": "git-revert-shared",
+      "label": "Revert shared commit / Đảo ngược commit đã chia sẻ",
+      "content": "Nếu cần hủy commit đã push, xem git show, chạy git revert, giải quyết xung đột nếu có rồi push commit đảo ngược."
+    },
+    {
+      "seed_id": "git-revert-merge",
+      "label": "Revert merged change / Đảo ngược merge commit",
+      "content": "Khi cần hủy tính năng đã merge, xem các commit cha bằng git show, chọn nhánh chính rồi chạy git revert -m 1 và kiểm thử."
+    },
+    {
+      "seed_id": "git-stash-switch",
+      "label": "Stash before switching / Cất thay đổi trước khi chuyển nhánh",
+      "content": "Nếu không thể chuyển nhánh vì có chỉnh sửa cục bộ, xem git status, chạy git stash push -u, chuyển nhánh rồi khôi phục bằng git stash pop."
+    },
+    {
+      "seed_id": "git-stash-selective",
+      "label": "Stash selected changes / Cất một phần thay đổi",
+      "content": "Để xử lý lỗi gấp mà giữ các chỉnh sửa khác, dùng git stash push -p, kiểm tra git diff, commit bản sửa rồi áp dụng lại stash."
+    },
+    {
+      "seed_id": "git-stash-recover",
+      "label": "Recover dropped stash / Khôi phục stash bị mất",
+      "content": "Nếu lỡ xóa stash, tìm commit của nó qua git reflog và git fsck rồi dùng git stash apply với mã hash tìm được."
+    },
+    {
+      "seed_id": "git-cherry-pick-fix",
+      "label": "Cherry-pick hotfix / Chuyển hotfix sang nhánh khác",
+      "content": "Để đưa một bản sửa sang nhánh phát hành, xem git show, chuyển nhánh, chạy git cherry-pick, xử lý xung đột rồi kiểm thử."
+    },
+    {
+      "seed_id": "git-cherry-pick-conflict",
+      "label": "Finish cherry-pick conflict / Giải quyết xung đột cherry-pick",
+      "content": "Khi cherry-pick dừng vì xung đột, xem git status và các tệp liên quan, sửa rồi git add trước khi chạy git cherry-pick --continue hoặc --abort."
+    },
+    {
+      "seed_id": "git-rebase-interactive-squash",
+      "label": "Squash local commits / Gộp các commit cục bộ",
+      "content": "Trước khi chia sẻ nhánh nhiều commit vụn, chạy git rebase -i trên nhánh gốc, đánh dấu squash hoặc fixup, xem diff rồi kiểm thử."
+    },
+    {
+      "seed_id": "git-rebase-onto",
+      "label": "Rebase onto new base / Chuyển nhánh sang base mới",
+      "content": "Khi nhánh đích tiến lên, chạy git fetch, xác định điểm tách nhánh, dùng git rebase --onto với base mới rồi kiểm tra phạm vi commit."
+    },
+    {
+      "seed_id": "git-rebase-conflict",
+      "label": "Resolve rebase conflict / Giải quyết xung đột rebase",
+      "content": "Nếu rebase tạm dừng, xem git status và dấu xung đột, sửa tệp, git add rồi chạy git rebase --continue hoặc --abort."
+    },
+    {
+      "seed_id": "git-merge-conflict",
+      "label": "Resolve merge conflict / Giải quyết xung đột merge",
+      "content": "Sau khi git merge báo xung đột, xem git status và git diff --check, sửa kết quả mong muốn, stage tệp, kiểm thử rồi commit."
+    },
+    {
+      "seed_id": "git-detached-head",
+      "label": "Save detached HEAD work / Cứu công việc ở HEAD tách rời",
+      "content": "Nếu đã commit khi HEAD tách rời, xem git log, tạo nhánh tại commit đó bằng git switch -c rồi merge hoặc cherry-pick vào nhánh cần dùng."
+    },
+    {
+      "seed_id": "git-bisect-regression",
+      "label": "Find regression with bisect / Tìm commit gây lỗi",
+      "content": "Với lỗi có thể tái hiện, xác định revision tốt và lỗi, chạy git bisect, đánh dấu mỗi lần thử rồi reset và xem commit gây lỗi."
+    },
+    {
+      "seed_id": "git-reflog-recovery",
+      "label": "Recover lost branch tip / Khôi phục đầu nhánh bị mất",
+      "content": "Sau khi reset nhầm hoặc xóa nhánh, tìm commit cũ bằng git reflog, tạo nhánh cứu hộ tại hash đó rồi so sánh trước khi khôi phục."
+    },
+    {
+      "seed_id": "git-clean-preview",
+      "label": "Remove untracked build files / Dọn tệp build chưa theo dõi",
+      "content": "Khi build tạo tệp chưa theo dõi, xem trước bằng git clean -nd, kiểm tra tệp bị ignore bằng git clean -ndX rồi chỉ xóa đúng nhóm cần dọn."
+    },
+    {
+      "seed_id": "git-branch-rename",
+      "label": "Rename published branch / Đổi tên nhánh đã push",
+      "content": "Để đổi tên nhánh đã công bố, chạy git branch -m, push nhánh mới kèm upstream, cập nhật tham chiếu rồi xóa nhánh remote cũ."
+    },
+    {
+      "seed_id": "git-delete-merged-branches",
+      "label": "Prune merged branches / Dọn các nhánh đã merge",
+      "content": "Sau phát hành, fetch và prune remote, liệt kê nhánh đã merge bằng git branch --merged rồi xóa các nhánh đã xác nhận bằng git branch -d."
+    },
+    {
+      "seed_id": "git-remote-url-fix",
+      "label": "Fix wrong remote URL / Sửa địa chỉ remote",
+      "content": "Nếu fetch trỏ sai kho mã, xem git remote -v, sửa bằng git remote set-url rồi kiểm tra với git ls-remote."
+    },
+    {
+      "seed_id": "git-set-upstream",
+      "label": "Fix no upstream branch / Sửa lỗi nhánh chưa có upstream",
+      "content": "Nếu git push báo chưa có upstream, xem git branch -vv và git remote -v rồi chạy git push -u origin với tên nhánh hiện tại."
+    },
+    {
+      "seed_id": "git-tag-release",
+      "label": "Create release tag / Tạo tag phát hành",
+      "content": "Trước khi phát hành, xác nhận commit và kiểm thử, tạo annotated tag bằng git tag -a, xem git show rồi push riêng tag đó."
+    },
+    {
+      "seed_id": "git-move-tag",
+      "label": "Correct misplaced tag / Sửa tag đặt sai commit",
+      "content": "Nếu tag chưa công bố trỏ sai commit, xem git show, tạo lại tag tại commit đúng rồi kiểm tra người dùng liên quan trước khi push."
+    },
+    {
+      "seed_id": "git-ignore-tracked-file",
+      "label": "Stop tracking ignored file / Ngừng theo dõi tệp đã ignore",
+      "content": "Nếu .gitignore không tác dụng với tệp build đã được theo dõi, thêm quy tắc ignore, chạy git rm --cached rồi xem git status."
+    },
+    {
+      "seed_id": "git-ignore-exception",
+      "label": "Fix overbroad ignore rule / Sửa quy tắc ignore quá rộng",
+      "content": "Nếu tệp cần commit bị ignore, dùng git check-ignore -v để tìm quy tắc, thu hẹp mẫu hoặc thêm ngoại lệ rồi stage tệp."
+    },
+    {
+      "seed_id": "git-pull-diverged",
+      "label": "Handle diverged branches / Xử lý hai nhánh phân kỳ",
+      "content": "Nếu git pull báo lịch sử phân kỳ, fetch, so sánh bằng git log --left-right, chọn merge hoặc rebase theo quy định nhánh rồi kiểm thử."
+    },
+    {
+      "seed_id": "docker-disk-prune",
+      "label": "Reclaim Docker disk / Giải phóng dung lượng Docker",
+      "content": "Khi Docker làm đầy ổ đĩa, xem docker system df và tài nguyên đang dùng rồi prune có chọn lọc image, container, network và build cache không dùng."
+    },
+    {
+      "seed_id": "docker-build-cache",
+      "label": "Clear stale build cache / Xóa build cache lỗi thời",
+      "content": "Nếu build dùng lớp cache sai hoặc chiếm nhiều dung lượng, xem docker builder du, prune cache không dùng rồi build lại image liên quan."
+    },
+    {
+      "seed_id": "docker-follow-logs",
+      "label": "Follow crashing container logs / Theo dõi log container bị lỗi",
+      "content": "Khi dịch vụ thoát bất ngờ, xem docker ps -a và docker logs --tail kèm thời gian rồi theo dõi log lúc tái hiện lỗi."
+    },
+    {
+      "seed_id": "docker-exec-shell",
+      "label": "Inspect container shell / Vào shell của container",
+      "content": "Để chẩn đoán dịch vụ đang chạy, tìm container bằng docker ps, vào bằng docker exec -it với sh hoặc bash rồi xem tệp và biến môi trường."
+    },
+    {
+      "seed_id": "docker-copy-out",
+      "label": "Copy diagnostics from container / Lấy tệp chẩn đoán từ container",
+      "content": "Nếu artifact chỉ có trong container, tìm đường dẫn bằng docker exec, sao chép ra bằng docker cp rồi kiểm tra bản cục bộ."
+    },
+    {
+      "seed_id": "docker-copy-in",
+      "label": "Copy fixture into container / Đưa dữ liệu thử vào container",
+      "content": "Để tái hiện lỗi trong container, dùng docker cp đưa tệp thử vào, xác nhận bằng docker exec rồi chạy tiến trình liên quan."
+    },
+    {
+      "seed_id": "docker-inspect-ip",
+      "label": "Find container IP and network / Tìm IP và mạng của container",
+      "content": "Khi các container không kết nối được, xem docker network ls và docker inspect để biết mạng và IP rồi thử phân giải tên từ container bên cạnh."
+    },
+    {
+      "seed_id": "docker-network-attach",
+      "label": "Connect isolated container / Nối container vào mạng",
+      "content": "Nếu container chẩn đoán không truy cập được dịch vụ, xem mạng của cả hai, chạy docker network connect rồi thử kết nối lại."
+    },
+    {
+      "seed_id": "docker-volume-inspect",
+      "label": "Locate persisted volume data / Tìm dữ liệu trong volume",
+      "content": "Khi dữ liệu có vẻ mất sau khi tạo lại container, xem docker volume ls và docker volume inspect, kiểm tra mount qua docker inspect rồi xác nhận nội dung."
+    },
+    {
+      "seed_id": "docker-port-conflict",
+      "label": "Fix published port conflict / Sửa xung đột cổng Docker",
+      "content": "Nếu khởi động báo cổng host đã được dùng, tìm tiến trình bằng docker ps và ss rồi dừng dịch vụ cũ hoặc đổi ánh xạ cổng."
+    },
+    {
+      "seed_id": "docker-socket-permission",
+      "label": "Fix Docker socket permission / Sửa quyền truy cập Docker socket",
+      "content": "Nếu Docker CLI không truy cập được socket, xem docker info và quyền socket, thêm người dùng vào nhóm được phép rồi mở phiên mới."
+    },
+    {
+      "seed_id": "docker-bind-permission",
+      "label": "Fix bind mount permission / Sửa quyền thư mục bind mount",
+      "content": "Nếu container không ghi được vào bind mount, xem chủ sở hữu trên host và UID qua docker exec id rồi chỉnh quyền cho khớp."
+    },
+    {
+      "seed_id": "docker-no-cache-rebuild",
+      "label": "Rebuild without cache / Build lại không dùng cache",
+      "content": "Nếu image thiếu thay đổi mới, kiểm tra build context và các bước COPY trong Dockerfile, chạy docker build --no-cache rồi tạo lại container."
+    },
+    {
+      "seed_id": "docker-multistage-debug",
+      "label": "Debug missing build artifact / Tìm artifact bị thiếu khi build nhiều stage",
+      "content": "Nếu image cuối thiếu binary, build stage trung gian bằng docker build --target, xem tệp của stage đó rồi sửa đường dẫn COPY --from."
+    },
+    {
+      "seed_id": "docker-healthcheck-fail",
+      "label": "Diagnose unhealthy container / Tìm nguyên nhân container unhealthy",
+      "content": "Nếu container luôn unhealthy, xem kết quả health trong docker inspect và docker logs, chạy thử health command bên trong rồi sửa endpoint hoặc thời điểm khởi động."
+    },
+    {
+      "seed_id": "docker-oom-killed",
+      "label": "Diagnose OOM killed container / Tìm lỗi container hết RAM",
+      "content": "Nếu container thoát với mã 137, xem trạng thái và giới hạn RAM bằng docker inspect, so sánh RAM host rồi điều chỉnh workload hoặc giới hạn."
+    },
+    {
+      "seed_id": "docker-compose-up",
+      "label": "Start Compose stack / Khởi động các dịch vụ Compose",
+      "content": "Để chạy môi trường nhiều dịch vụ, kiểm tra docker compose config, chạy docker compose up -d --build rồi xem docker compose ps và logs."
+    },
+    {
+      "seed_id": "docker-compose-down",
+      "label": "Stop Compose stack safely / Dừng các dịch vụ Compose",
+      "content": "Khi cần đặt lại stack, xem docker compose ps và volumes, chạy docker compose down rồi chỉ xóa volume nếu dữ liệu có thể bỏ."
+    },
+    {
+      "seed_id": "docker-compose-restart",
+      "label": "Restart one Compose service / Khởi động lại một dịch vụ Compose",
+      "content": "Sau khi đổi cấu hình lúc chạy, xem docker compose ps, restart dịch vụ cần thiết rồi kiểm tra trạng thái qua docker compose logs."
+    },
+    {
+      "seed_id": "docker-compose-logs",
+      "label": "Trace startup across services / Theo dõi log nhiều dịch vụ",
+      "content": "Nếu ứng dụng không nối được cơ sở dữ liệu, theo dõi docker compose logs --tail --follow cho cả hai, so sánh thời gian khởi động và health."
+    },
+    {
+      "seed_id": "docker-compose-recreate",
+      "label": "Apply Compose configuration / Áp dụng thay đổi cấu hình Compose",
+      "content": "Nếu biến môi trường hoặc mount mới không có tác dụng, xem docker compose config, chạy docker compose up -d --force-recreate rồi kiểm tra docker inspect."
+    },
+    {
+      "seed_id": "docker-compose-profile",
+      "label": "Start optional profile / Bật profile Compose tùy chọn",
+      "content": "Nếu worker tùy chọn không xuất hiện, xem docker compose config --profiles, chạy docker compose --profile phù hợp rồi kiểm tra docker compose ps."
+    },
+    {
+      "seed_id": "docker-compose-env",
+      "label": "Trace wrong Compose environment / Tìm biến môi trường Compose sai",
+      "content": "Nếu container nhận giá trị sai, xem docker compose config và .env, tạo lại dịch vụ rồi xác nhận bằng docker compose exec env."
+    },
+    {
+      "seed_id": "docker-container-dns",
+      "label": "Debug container DNS / Tìm lỗi DNS trong container",
+      "content": "Nếu tên dịch vụ không phân giải được, kiểm tra mạng và alias của Compose, thử phân giải từ container gọi rồi tạo lại container nối sai mạng."
+    },
+    {
+      "seed_id": "docker-image-pull",
+      "label": "Recover failed image pull / Sửa lỗi tải image",
+      "content": "Khi tải image thất bại, xem lỗi registry và trạng thái docker login, xác nhận tag, đăng nhập nếu cần rồi thử docker pull."
+    },
+    {
+      "seed_id": "file-find-name",
+      "label": "Find misplaced file / Tìm tệp thất lạc theo tên",
+      "content": "Khi không thấy tệp được tạo, dùng find -name hoặc rg --files trong thư mục phù hợp rồi kiểm tra kết quả và quyền truy cập."
+    },
+    {
+      "seed_id": "file-find-large",
+      "label": "Find large files / Tìm tệp lớn chiếm dung lượng",
+      "content": "Nếu workspace đầy ổ đĩa, so sánh df -h với du -sh, dùng find -size tìm tệp lớn rồi xem xét trước khi xóa."
+    },
+    {
+      "seed_id": "file-find-recent",
+      "label": "Find changed files / Tìm tệp vừa thay đổi",
+      "content": "Sau khi build thay đổi bất ngờ, dùng find -mtime hoặc -mmin, sắp xếp theo thời gian rồi kiểm tra diff hoặc log."
+    },
+    {
+      "seed_id": "file-rg-errors",
+      "label": "Search errors across logs / Tìm lỗi trong nhiều log",
+      "content": "Khi một lỗi xuất hiện trong nhiều log, dùng rg -n với mẫu và glob cụ thể rồi xem dòng lân cận bằng rg -C."
+    },
+    {
+      "seed_id": "file-grep-pipeline",
+      "label": "Filter command output / Lọc đầu ra lệnh",
+      "content": "Để lọc request lỗi trong log, dùng grep tìm mã trạng thái rồi dùng awk lấy cột cần thiết và đếm số lần."
+    },
+    {
+      "seed_id": "file-sed-replace",
+      "label": "Replace config text safely / Thay chuỗi cấu hình an toàn",
+      "content": "Khi cần đổi nhiều chỗ trong cấu hình, xem trước bằng rg, dùng sed trên bản sao lưu rồi so sánh bằng diff."
+    },
+    {
+      "seed_id": "file-awk-summary",
+      "label": "Summarize delimited log / Tổng hợp log theo cột",
+      "content": "Để tìm endpoint bận nhất, xem cấu trúc cột, dùng awk cộng theo endpoint rồi sắp xếp số lượt giảm dần."
+    },
+    {
+      "seed_id": "archive-tar-create",
+      "label": "Archive project / Nén dự án thành tarball",
+      "content": "Để bàn giao mã nguồn, xem cây thư mục, tạo tar.gz loại trừ cache và đầu ra build rồi liệt kê bằng tar -tzf."
+    },
+    {
+      "seed_id": "archive-tar-extract",
+      "label": "Inspect and extract tarball / Kiểm tra và giải nén tarball",
+      "content": "Trước khi giải nén, dùng tar -tf xem đường dẫn, xác nhận thư mục đích rồi chạy tar -xf và kiểm tra kết quả."
+    },
+    {
+      "seed_id": "archive-zip-create",
+      "label": "Zip release artifacts / Nén artifact phát hành",
+      "content": "Để đóng gói bản phát hành, gom binary và tài liệu đã kiểm tra, tạo zip rồi dùng unzip -l hoặc unzip -t xác nhận nội dung."
+    },
+    {
+      "seed_id": "archive-unzip-overwrite",
+      "label": "Handle unzip overwrite / Xử lý tệp trùng khi giải nén",
+      "content": "Nếu giải nén sẽ ghi đè tệp, xem unzip -l và thư mục đích, chọn thư mục mới hoặc chế độ ghi đè rõ ràng rồi kiểm tra checksum."
+    },
+    {
+      "seed_id": "permission-chmod-script",
+      "label": "Fix script permission / Sửa quyền chạy script",
+      "content": "Nếu script báo permission denied, xem ls -l và shebang, chạy chmod +x cho đúng tệp rồi thử lại."
+    },
+    {
+      "seed_id": "permission-chown-cache",
+      "label": "Fix root-owned cache / Sửa cache thuộc sở hữu root",
+      "content": "Nếu build bằng sudo để lại cache không ghi được, xem chủ sở hữu bằng ls -l, chown đúng thư mục bị ảnh hưởng rồi chạy lại bằng người dùng thường."
+    },
+    {
+      "seed_id": "permission-umask",
+      "label": "Fix default permissions / Sửa quyền mặc định của tệp",
+      "content": "Nếu tệp mới tạo có quyền quá rộng, xem umask và mode tạo tệp, đặt umask phù hợp trong môi trường chạy rồi tạo lại."
+    },
+    {
+      "seed_id": "permission-acl",
+      "label": "Diagnose ACL access / Tìm lỗi quyền ACL",
+      "content": "Nếu chmod có vẻ đúng mà vẫn không truy cập được, xem thư mục cha bằng namei -l và ACL bằng getfacl rồi sửa quyền cụ thể."
+    },
+    {
+      "seed_id": "symlink-broken",
+      "label": "Repair broken symlink / Sửa liên kết mềm bị hỏng",
+      "content": "Khi công cụ không mở được đường dẫn liên kết, xem ls -l và readlink, kiểm tra đích rồi tạo lại bằng ln -s."
+    },
+    {
+      "seed_id": "symlink-release",
+      "label": "Switch release symlink / Chuyển liên kết bản phát hành",
+      "content": "Để chuyển phiên bản triển khai, tạo và kiểm tra thư mục mới, cập nhật symlink tạm rồi đổi tên vào vị trí chính một cách nguyên tử."
+    },
+    {
+      "seed_id": "disk-df-du",
+      "label": "Explain disk mismatch / Giải thích dung lượng đĩa lệch",
+      "content": "Nếu df báo đầy mà du không thấy đủ dung lượng, so sánh mount point, tìm tệp đã xóa còn mở bằng lsof +L1 rồi xử lý tiến trình giữ tệp."
+    },
+    {
+      "seed_id": "disk-inodes",
+      "label": "Diagnose exhausted inodes / Tìm lỗi hết inode",
+      "content": "Nếu không ghi được dù còn byte trống, kiểm tra df -i, dùng find tìm thư mục có nhiều tệp nhỏ rồi dọn tệp có thể bỏ."
+    },
+    {
+      "seed_id": "mount-filesystem",
+      "label": "Mount data filesystem / Gắn hệ thống tệp dữ liệu",
+      "content": "Khi volume không khả dụng, xem lsblk và blkid, tạo mount point, mount đúng thiết bị rồi xác nhận bằng findmnt."
+    },
+    {
+      "seed_id": "unmount-busy",
+      "label": "Resolve busy unmount / Xử lý umount đang bận",
+      "content": "Nếu umount báo busy, dùng findmnt và lsof hoặc fuser tìm tiến trình đang dùng, dừng chúng an toàn rồi thử lại."
+    },
+    {
+      "seed_id": "rsync-deploy",
+      "label": "Sync project tree / Đồng bộ cây dự án",
+      "content": "Để chuyển tệp tăng dần, xem trước bằng rsync --dry-run với các mục loại trừ, chạy rsync -a rồi kiểm tra khác biệt."
+    },
+    {
+      "seed_id": "rsync-delete-preview",
+      "label": "Mirror with deletion / Đồng bộ và xóa tệp dư",
+      "content": "Khi bản sao cần xóa tệp cũ, kiểm tra hai thư mục, xem trước bằng rsync -a --delete --dry-run rồi mới chạy thật."
+    },
+    {
+      "seed_id": "scp-copy",
+      "label": "Copy artifact over SSH / Chuyển artifact qua SSH",
+      "content": "Để gửi artifact sang máy khác, xác nhận đích SSH, sao chép bằng scp rồi so sánh checksum ở hai bên."
+    },
+    {
+      "seed_id": "file-encoding-line-endings",
+      "label": "Fix CRLF script / Sửa script dùng xuống dòng CRLF",
+      "content": "Nếu shell báo bad interpreter do ký tự carriage return, kiểm tra bằng file hoặc sed, đổi kiểu xuống dòng rồi chạy lại kiểm tra cú pháp."
+    },
+    {
+      "seed_id": "proc-kill-stuck",
+      "label": "Stop stuck process / Dừng tiến trình bị treo",
+      "content": "Khi worker treo, tìm PID và câu lệnh bằng ps hoặc pgrep, gửi kill TERM, theo dõi rồi chỉ dùng kill KILL nếu cần."
+    },
+    {
+      "seed_id": "proc-port-in-use",
+      "label": "Find occupied port / Tìm tiến trình chiếm cổng",
+      "content": "Nếu server báo EADDRINUSE, dùng ss -ltnp hoặc lsof -i tìm tiến trình chiếm cổng, dừng tiến trình cũ hoặc chọn cổng khác rồi thử lại."
+    },
+    {
+      "seed_id": "proc-high-cpu",
+      "label": "Trace high CPU / Tìm tiến trình ăn CPU",
+      "content": "Khi máy chậm, dùng top hoặc htop tìm tiến trình, xem các thread bằng ps rồi đối chiếu với log dịch vụ."
+    },
+    {
+      "seed_id": "proc-memory-pressure",
+      "label": "Diagnose memory pressure / Tìm áp lực RAM",
+      "content": "Nếu job bị kill hoặc máy swap nhiều, so sánh free -h và top, xem RSS bằng ps rồi điều chỉnh workload hoặc giới hạn."
+    },
+    {
+      "seed_id": "proc-io-bottleneck",
+      "label": "Diagnose disk IO / Tìm nghẽn IO đĩa",
+      "content": "Khi lệnh chậm dù CPU rảnh, xem iostat và IO tiến trình bằng pidstat hoặc iotop rồi đối chiếu với log."
+    },
+    {
+      "seed_id": "service-failed",
+      "label": "Debug failed systemd unit / Tìm lỗi dịch vụ systemd",
+      "content": "Nếu dịch vụ không khởi động, xem systemctl status và journalctl -u, kiểm tra unit bằng systemctl cat, sửa nguyên nhân rồi restart."
+    },
+    {
+      "seed_id": "service-reload",
+      "label": "Apply changed systemd unit / Áp dụng unit systemd mới",
+      "content": "Sau khi sửa unit file, chạy systemctl daemon-reload, restart dịch vụ rồi xem trạng thái và journal mới nhất."
+    },
+    {
+      "seed_id": "service-boot",
+      "label": "Enable service at boot / Bật dịch vụ khi khởi động",
+      "content": "Nếu dịch vụ chạy thủ công nhưng không chạy sau reboot, xem systemctl is-enabled và dependency, bật dịch vụ rồi kiểm tra startup."
+    },
+    {
+      "seed_id": "journal-time-window",
+      "label": "Find incident logs / Tìm log theo thời gian",
+      "content": "Trong một khoảng sự cố, lọc journalctl --since và --until cho unit liên quan, xem log hệ thống kề bên rồi lưu bằng chứng cần thiết."
+    },
+    {
+      "seed_id": "network-listeners",
+      "label": "Inventory listening sockets / Kiểm tra cổng đang lắng nghe",
+      "content": "Khi endpoint không truy cập được, xem ss -ltnup và tiến trình sở hữu, đối chiếu địa chỉ bind với cấu hình rồi thử curl cục bộ."
+    },
+    {
+      "seed_id": "network-route",
+      "label": "Diagnose missing route / Tìm lỗi thiếu đường mạng",
+      "content": "Nếu máy không tới được một subnet, xem ip addr và ip route, ping gateway rồi sửa cấu hình interface hoặc route."
+    },
+    {
+      "seed_id": "network-dns",
+      "label": "Diagnose DNS / Tìm lỗi phân giải DNS",
+      "content": "Nếu tên miền lỗi nhưng IP hoạt động, so sánh kết quả dig với resolver hiện tại, thử resolver khác rồi sửa cấu hình DNS."
+    },
+    {
+      "seed_id": "network-http",
+      "label": "Debug HTTP endpoint / Tìm lỗi endpoint HTTP",
+      "content": "Nếu API trả mã bất thường, chạy curl -v hoặc curl -I, xem redirect và TLS rồi so sánh log server cùng thời điểm."
+    },
+    {
+      "seed_id": "network-ping",
+      "label": "Check reachability / Kiểm tra đường kết nối",
+      "content": "Khi không tới được máy từ xa, ping gateway và máy đích, xem ip route rồi thử cổng dịch vụ để phân biệt lỗi mạng và ứng dụng."
+    },
+    {
+      "seed_id": "network-tls",
+      "label": "Inspect TLS error / Tìm lỗi chứng chỉ TLS",
+      "content": "Nếu curl từ chối chứng chỉ, xem curl -v và thời hạn bằng openssl s_client rồi sửa certificate chain hoặc hostname."
+    },
+    {
+      "seed_id": "ssh-key-permission",
+      "label": "Fix SSH key permissions / Sửa quyền khóa SSH",
+      "content": "Nếu SSH từ chối private key vì quyền quá rộng, xem ls -l, chmod 600 cho khóa và chmod 700 cho thư mục rồi thử ssh -v."
+    },
+    {
+      "seed_id": "ssh-agent",
+      "label": "Load SSH key for Git / Nạp khóa SSH cho Git",
+      "content": "Nếu Git qua SSH báo permission denied, thử ssh -T và ssh-add -l, nạp đúng khóa vào ssh-agent rồi fetch lại."
+    },
+    {
+      "seed_id": "ssh-config-alias",
+      "label": "Use SSH host alias / Dùng bí danh host SSH",
+      "content": "Để truy cập máy từ xa thuận tiện, khai báo Host, HostName, User và IdentityFile trong SSH config, kiểm tra bằng ssh -G rồi kết nối."
+    },
+    {
+      "seed_id": "ssh-tunnel-db",
+      "label": "Tunnel database port / Tạo đường hầm tới cơ sở dữ liệu",
+      "content": "Nếu database chỉ truy cập qua bastion, kiểm tra SSH, mở cổng chuyển tiếp bằng ssh -L rồi thử cổng local với database client."
+    },
+    {
+      "seed_id": "ssh-host-key",
+      "label": "Resolve changed host key / Xử lý khóa host SSH đổi",
+      "content": "Nếu SSH cảnh báo host key thay đổi, xác nhận fingerprint qua kênh tin cậy, xóa mục known_hosts cũ rồi kết nối lại."
+    },
+    {
+      "seed_id": "cron-not-running",
+      "label": "Debug missed cron job / Tìm lỗi cron không chạy",
+      "content": "Nếu job hẹn giờ không chạy, xem crontab -l và log cron, kiểm tra đường dẫn tuyệt đối và biến môi trường rồi chạy thử bằng đúng user."
+    },
+    {
+      "seed_id": "cron-overlap",
+      "label": "Prevent overlapping jobs / Ngăn cron chạy chồng",
+      "content": "Nếu một job chạy lâu bị khởi động hai lần, xem lịch và tiến trình, bọc lệnh bằng flock rồi xác nhận lượt chạy sau trong log."
+    },
+    {
+      "seed_id": "ufw-open-port",
+      "label": "Open required firewall port / Mở cổng cần thiết trên ufw",
+      "content": "Nếu dịch vụ lắng nghe cục bộ mà máy khác không truy cập được, xem ss và ufw status, mở đúng cổng và nguồn rồi thử từ xa."
+    },
+    {
+      "seed_id": "ufw-ssh-lockout",
+      "label": "Safely change SSH firewall / Sửa luật SSH an toàn",
+      "content": "Trước khi bật ufw từ xa, xác định cổng SSH, cho phép cổng và nguồn đó, bật ufw rồi kiểm tra bằng một phiên SSH thứ hai."
+    },
+    {
+      "seed_id": "env-path-debug",
+      "label": "Find missing executable / Tìm lỗi lệnh không có trong PATH",
+      "content": "Nếu lệnh chạy ở terminal nhưng lỗi trong service, so sánh command -v và PATH ở hai môi trường rồi cấu hình đường dẫn tuyệt đối."
+    },
+    {
+      "seed_id": "python-venv-create",
+      "label": "Create Python venv / Tạo môi trường Python riêng",
+      "content": "Khi package xung đột với Python hệ thống, tạo venv bằng python3 -m venv, kích hoạt, cài requirements rồi xác nhận đường dẫn python và pip."
+    },
+    {
+      "seed_id": "python-venv-broken",
+      "label": "Repair moved venv / Sửa venv bị hỏng sau khi di chuyển",
+      "content": "Nếu script trong venv trỏ đến đường dẫn cũ, xem shebang, tạo lại venv, cài dependency đã khóa rồi kiểm tra lại."
+    },
+    {
+      "seed_id": "python-pip-conflict",
+      "label": "Resolve pip conflict / Sửa xung đột gói pip",
+      "content": "Khi pip báo các phiên bản không tương thích, xem pip check và pip list, đối chiếu constraint, dựng lại venv với bản phù hợp rồi kiểm thử."
+    },
+    {
+      "seed_id": "python-poetry-lock",
+      "label": "Refresh Poetry lock / Cập nhật Poetry lock",
+      "content": "Nếu Poetry install báo lock lỗi thời, xem thay đổi dependency, chạy poetry lock, cài lại rồi kiểm tra bằng poetry check."
+    },
+    {
+      "seed_id": "python-pip-build",
+      "label": "Diagnose wheel build / Tìm lỗi build wheel",
+      "content": "Khi pip không build được native extension, xem lỗi compiler và Python headers, cài dependency build rồi thử lại trong venv sạch."
+    },
+    {
+      "seed_id": "node-npm-ci",
+      "label": "Restore npm install / Khôi phục cài đặt npm",
+      "content": "Nếu node_modules lệch lockfile, kiểm tra phiên bản Node và package-lock.json, chạy npm ci rồi thực hiện các bước kiểm tra dự án."
+    },
+    {
+      "seed_id": "node-pnpm-lock",
+      "label": "Fix pnpm lock mismatch / Sửa pnpm lock lệch",
+      "content": "Khi pnpm install --frozen-lockfile thất bại, xem thay đổi package.json và phiên bản pnpm, cập nhật lockfile có chủ đích rồi thử lại."
+    },
+    {
+      "seed_id": "node-script-missing",
+      "label": "Diagnose missing npm script / Tìm script npm bị thiếu",
+      "content": "Nếu npm run báo thiếu script, xem scripts trong package.json và workspace hiện tại, chạy đúng package script rồi sửa lệnh CI."
+    },
+    {
+      "seed_id": "node-version",
+      "label": "Resolve Node engine mismatch / Sửa phiên bản Node không khớp",
+      "content": "Khi cài đặt báo unsupported engine, xem package engines và node --version, chuyển sang runtime phù hợp, cài lại rồi kiểm thử."
+    },
+    {
+      "seed_id": "rust-cargo-check",
+      "label": "Investigate Rust errors / Tìm lỗi biên dịch Rust",
+      "content": "Sau khi sửa mã Rust, chạy cargo check để xem lỗi nhanh, sửa kiểu hoặc borrow rồi chạy cargo test."
+    },
+    {
+      "seed_id": "rust-cargo-clippy",
+      "label": "Resolve Clippy failure / Sửa cảnh báo Clippy",
+      "content": "Nếu CI từ chối lint, chạy cargo clippy với các flag của dự án, sửa đoạn mã bị báo rồi kiểm thử lại."
+    },
+    {
+      "seed_id": "rust-cargo-clean",
+      "label": "Clear Cargo artifacts / Xóa artifact Cargo cũ",
+      "content": "Nếu build cho kết quả lạ hoặc ổ đĩa đầy, xem dung lượng target, chạy cargo clean rồi build và kiểm thử lại."
+    },
+    {
+      "seed_id": "cpp-cmake-configs",
+      "label": "Compare CMake configs / So sánh CMake Debug và Release",
+      "content": "Nếu lỗi C++ chỉ xuất hiện ở Release, cấu hình hai thư mục build CMake riêng cho Debug và Release, build cả hai rồi so sánh test."
+    },
+    {
+      "seed_id": "cpp-ctest-failure",
+      "label": "Diagnose failing CTest / Tìm lỗi CTest",
+      "content": "Nếu CTest lỗi trong CI, chạy lại ctest --output-on-failure ở đúng thư mục build, kiểm tra binary lỗi rồi build lại target liên quan."
+    },
+    {
+      "seed_id": "quick-environment-check",
+      "label": "Check toolchain / Kiểm tra công cụ trước khi build",
+      "content": "Nếu setup lỗi trên máy mới, ghi nhận pwd, uname và phiên bản compiler, Python, Node, CMake, kiểm tra PATH và ổ đĩa rồi thử lại."
+    }
+  ]
+}

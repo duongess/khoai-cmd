@@ -29,6 +29,7 @@
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
+        "The curated raw seed corpus is not ignored by Git.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest."
       ]
     },
@@ -114,7 +115,8 @@
         "trainer/distill/distill_qa.py",
         "scripts/distill_graph.sh",
         "scripts/distill_qa.sh",
-        ".env.example"
+        ".env.example",
+        "data/raw/seeds.json"
       ],
       "dependsOn": [
         "graph-compiler",
@@ -125,7 +127,8 @@
         "Graph distillation validates nonempty node fields, directed edge endpoints, and finite nonnegative weights; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
         "Q\u0026A distillation appends records with system, context, user, and assistant strings, requires nonempty user and assistant, and resumes by source ID found in existing JSONL.",
         "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
-        "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges."
+        "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges.",
+        "The curated raw seed file contains 120 distinct lowercase hyphenated IDs, concise bilingual English and Vietnamese labels with diacritics, and workflow-oriented content."
       ]
     },
     "demo-workflow": {
