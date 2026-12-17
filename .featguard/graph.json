@@ -29,7 +29,7 @@
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
-        "The curated raw seed corpus and data/graph.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
+        "The curated raw seed corpus, offline SFT instructions JSONL, and data/graph.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest."
       ]
     },
@@ -253,6 +253,25 @@
         "The Q4 test checks packed low/high nibble decoding and matrix-vector output against known values.",
         "The transformer test uses a valid KHOA fixture to verify finite deterministic logits, prefix retention, reset, and invalid cache bounds.",
         "CMake runs graph compilation before both native graph retrieval test entries when Python is available."
+      ]
+    },
+    "offline-sft-corpus": {
+      "id": "offline-sft-corpus",
+      "name": "Offline Graph-RAG SFT corpus",
+      "description": "A 500-record append-only instruction JSONL corpus is curated directly from the workflow graph, with graph-grounded troubleshooting and CLI help-reading examples in accented and unaccented Vietnamese.",
+      "files": [
+        "data/raw/instructions.jsonl"
+      ],
+      "dependsOn": [
+        "curated-workflow-graph",
+        "corpus-tokenizer"
+      ],
+      "invariants": [
+        "Every line is a valid JSON object with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
+        "The corpus contains 350 workflow or error graph examples and 150 short CLI help or tldr examples.",
+        "All workflow and error nodes in data/graph.json are represented; graph examples include relevant graph nodes and directed edges.",
+        "User questions mix 60 percent accented and 40 percent unaccented Vietnamese, while assistant answers use accented Vietnamese with one concise sentence and command examples.",
+        "The corpus contains no URLs or icons, and every record fits the dev SFT sequence length when tokenized with the corpus-trained tokenizer."
       ]
     },
     "project-guidance": {

@@ -75,6 +75,7 @@ data/*
 !data/raw/
 data/raw/*
 !data/raw/seeds.json
+!data/raw/instructions.jsonl
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

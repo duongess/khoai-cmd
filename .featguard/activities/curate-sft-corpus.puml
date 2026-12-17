@@ -1,0 +1,14 @@
+@startuml
+title Curate graph-grounded SFT corpus offline
+start
+:Read workflow graph and SFT record schema;
+:Select workflow, error, and command nodes;
+repeat
+  :Build graph-grounded and CLI help examples;
+  :Mix accented and unaccented Vietnamese questions;
+  :Append a batch of 50 JSONL records;
+repeat while (Fewer than 500 records?) is (yes)
+:Validate exact system, context, user, and assistant keys;
+:Check graph coverage, example mix, and dev token lengths;
+stop
+@enduml
