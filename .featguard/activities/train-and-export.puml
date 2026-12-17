@@ -1,7 +1,7 @@
 @startuml
 title Train and export Q4 model
 start
-:Select profile and CUDA or CPU device;
+:Select dev, mid, plus, prod, or cmd profile and CUDA or CPU device;
 if (Input JSONL supplied?) then (yes)
   :Prepare corpus and matching vocabulary;
 endif

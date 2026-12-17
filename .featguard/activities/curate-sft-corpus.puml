@@ -1,7 +1,7 @@
 @startuml
 title Curate graph-grounded SFT corpus offline
 start
-:Read workflow graph and SFT record schema;
+:Read regenerated workflow graph and SFT record schema;
 :Select workflow, error, and command nodes;
 repeat
   :Build graph-grounded and CLI help examples;

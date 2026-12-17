@@ -1,7 +1,13 @@
 @startuml
 title Curate workflow graph from raw seeds offline
 start
-:Read all 120 raw seeds and the graph JSON schema;
+:Read all 230 raw seeds and the graph JSON schema;
+:Validate distinct seed IDs, bilingual labels, and workflow content;
+if (data/graph.json exists?) then (yes)
+  :Load existing graph for incremental curation;
+else (no)
+  :Start a new graph for regeneration;
+endif
 repeat
   :Select the next batch of about 30 seeds;
   :Add Vietnamese workflows and commands with syntax and flag guidance;

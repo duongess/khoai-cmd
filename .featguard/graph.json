@@ -108,28 +108,26 @@
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "An offline directed Workflow Graph-RAG asset covers all 120 raw seeds with Vietnamese workflow, command, and error nodes and weighted procedural relationships.",
-      "files": [
-        "data/graph.json"
-      ],
+      "description": "A directed Workflow Graph-RAG asset is pending regeneration from the completed 230-seed catalog. When generated, it contains Vietnamese workflow, command, and error nodes with weighted procedural relationships.",
+      "files": null,
       "dependsOn": [
         "data-distillation",
         "graph-compiler"
       ],
       "invariants": [
-        "Every raw seed has one workflow node and one command node; node IDs are unique lowercase hyphenated ASCII.",
-        "Node types are error, workflow, or command, and edge types are fixes_error, next_step, alternative, or requires.",
-        "All node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, placeholders, and error snippets; no URLs or icons appear.",
-        "Each command node describes its role in its workflow, gives one concrete CLI example, and explains relevant flags or operands.",
-        "Each error node includes terminal symptoms or keywords and points to its fix workflow.",
-        "Every directed edge references existing nodes and has a finite nonnegative weight.",
-        "The JSON graph compiles to data/graph.kgraph with scripts/compile_graph.sh."
+        "When a curated graph is present, every raw seed has one workflow node and one command node; node IDs are unique lowercase hyphenated ASCII.",
+        "When a curated graph is present, node types are error, workflow, or command, and edge types are fixes_error, next_step, alternative, or requires.",
+        "When a curated graph is present, node labels and content are concise Vietnamese with diacritics, except literal CLI commands, flags, placeholders, and error snippets; no URLs or icons appear.",
+        "When a curated graph is present, each command node describes its role in its workflow, gives one concrete CLI example, and explains relevant flags or operands.",
+        "When a curated graph is present, each error node includes terminal symptoms or keywords and points to its fix workflow.",
+        "When a curated graph is present, every directed edge references existing nodes and has a finite nonnegative weight.",
+        "A regenerated data/graph.json must compile to data/graph.kgraph with scripts/compile_graph.sh."
       ]
     },
     "data-distillation": {
       "id": "data-distillation",
       "name": "Graph and Q\u0026A API distillation",
-      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into directed graph JSON and append-only SFT instruction JSONL.",
+      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into directed graph JSON and append-only SFT instruction JSONL. Its curated raw seed catalog contains 230 command and special-case seeds across nine groups.",
       "files": [
         "trainer/distill/common.py",
         "trainer/distill/distill_graph.py",
@@ -149,7 +147,8 @@
         "Q\u0026A distillation appends records with system, context, user, and assistant strings, requires nonempty user and assistant, and resumes by source ID found in existing JSONL.",
         "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
         "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges.",
-        "The curated raw seed file contains 120 distinct lowercase hyphenated IDs, concise bilingual English and Vietnamese labels with diacritics, and workflow-oriented content."
+        "The curated raw seed file contains exactly 230 distinct lowercase hyphenated IDs, with concise bilingual English and Vietnamese labels and workflow-oriented content. Group counts are 30 File, Text \u0026 Archive; 28 Git; 22 Containers \u0026 K8s; 15 Databases; 60 Programming \u0026 Runtime CLIs; 22 Network \u0026 Security; 25 System, Hardware \u0026 Packages; 3 Self commands; and 25 Special cases.",
+        "The 25 special-case seeds comprise 8 CWD marker detections, 6 vague queries with three or four options, 6 scaffolds using explicit mkdir -p and touch without brace expansion, and 5 unknown-tool fallbacks that copy the exact tool name into khoai-cmd learn."
       ]
     },
     "demo-workflow": {
@@ -258,20 +257,18 @@
     "offline-sft-corpus": {
       "id": "offline-sft-corpus",
       "name": "Offline Graph-RAG SFT corpus",
-      "description": "A 500-record append-only instruction JSONL corpus is curated directly from the workflow graph, with graph-grounded troubleshooting and CLI help-reading examples in accented and unaccented Vietnamese.",
-      "files": [
-        "data/raw/instructions.jsonl"
-      ],
+      "description": "A graph-grounded instruction JSONL corpus is pending regeneration after the workflow graph. Its curation target is 500 accented and unaccented Vietnamese records with workflow troubleshooting and CLI help examples.",
+      "files": null,
       "dependsOn": [
         "curated-workflow-graph",
         "corpus-tokenizer"
       ],
       "invariants": [
-        "Every line is a valid JSON object with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
-        "The corpus contains 350 workflow or error graph examples and 150 short CLI help or tldr examples.",
-        "All workflow and error nodes in data/graph.json are represented; graph examples include relevant graph nodes and directed edges.",
-        "User questions mix 60 percent accented and 40 percent unaccented Vietnamese, while assistant answers use accented Vietnamese with one concise sentence and command examples.",
-        "The corpus contains no URLs or icons, and every record fits the dev SFT sequence length when tokenized with the corpus-trained tokenizer."
+        "When the corpus is present, every line is a valid JSON object with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
+        "The completed corpus target is 500 records: 350 workflow or error graph examples and 150 short CLI help or tldr examples.",
+        "When both graph and corpus are present, all workflow and error nodes in data/graph.json are represented; graph examples include relevant graph nodes and directed edges.",
+        "In the completed corpus, user questions mix 60 percent accented and 40 percent unaccented Vietnamese, while assistant answers use accented Vietnamese with one concise sentence and command examples.",
+        "When the corpus is present, it contains no URLs or icons, and every record fits the dev SFT sequence length when tokenized with the corpus-trained tokenizer."
       ]
     },
     "project-guidance": {
@@ -442,7 +439,7 @@
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "Python configuration profiles and PyTorch model define the training architecture and binary model header.",
+      "description": "Python configuration profiles and the PyTorch model define the training architecture and binary model header. The cmd profile configures an 8192-token vocabulary, 1536-wide model, 24 layers, and 2048-token sequence length.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -451,7 +448,7 @@
         "q4-kernels"
       ],
       "invariants": [
-        "Profiles are dev, mid, plus, and prod; pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "Profiles are dev, mid, plus, prod, and cmd; the cmd profile specifies vocab_size 8192, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 2048. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
         "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
         "Token targets use cross-entropy over the configured vocabulary size."
       ]
