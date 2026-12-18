@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import re
 import struct
 
 HEADER = struct.Struct("<IIIIQQQQQ")
@@ -10,16 +11,73 @@ NODE = struct.Struct("<IIII")
 EDGE = struct.Struct("<IIf")
 U64 = struct.Struct("<Q")
 MAGIC = 0x5052474B
+SLOT_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_-]*)\}")
+SLOT_NAME_RE = re.compile(r"[a-z][a-z0-9_]*\Z")
+CURATED_NODE_FIELDS = frozenset(("id", "tool", "label", "command", "summary", "tags", "template", "slots"))
+
+
+def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, int]]:
+    """Validate curated templates and graph references before writing a KGRP file."""
+    if not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list) or \
+       not isinstance(graph.get("edges", []), list):
+        raise ValueError("graph must contain nodes and edges arrays")
+    nodes = graph["nodes"]
+    edges = graph.get("edges", [])
+    ids = []
+    for index, node in enumerate(nodes):
+        if not isinstance(node, dict):
+            raise ValueError(f"node {index} must be an object")
+        node_id = node.get("id", node.get("node_id"))
+        if node_id is None or str(node_id) == "" or "\0" in str(node_id):
+            raise ValueError(f"node {index} needs an ID")
+        ids.append(str(node_id))
+        if any(key in node for key in ("summary", "command", "template", "slots")):
+            if set(node) != CURATED_NODE_FIELDS:
+                raise ValueError(f"curated node {node_id} must have exactly eight fields")
+            for key in ("id", "tool", "label", "command", "summary", "template"):
+                if not isinstance(node[key], str) or not node[key] or "\0" in node[key]:
+                    raise ValueError(f"node {node_id} has invalid {key}")
+            if not isinstance(node["tags"], list) or not node["tags"] or \
+               any(not isinstance(tag, str) or not tag or "\0" in tag for tag in node["tags"]):
+                raise ValueError(f"node {node_id} has invalid tags")
+            slots = node["slots"]
+            if not isinstance(slots, list) or any(not isinstance(slot, str) or
+                   SLOT_NAME_RE.fullmatch(slot) is None for slot in slots):
+                raise ValueError(f"node {node_id} has invalid slots")
+            if len(slots) != len(set(slots)):
+                raise ValueError(f"node {node_id} has duplicate slots")
+            used = set(SLOT_RE.findall(node["template"]))
+            if used != set(slots):
+                raise ValueError(f"node {node_id} template slots differ: expected {sorted(used)}, got {slots}")
+        else:
+            for key in ("label", "content"):
+                if not isinstance(node.get(key), str) or not node[key] or "\0" in node[key]:
+                    raise ValueError(f"node {node_id} has invalid {key}")
+            node_type = node.get("node_type", "document")
+            if not isinstance(node_type, str) or not node_type or "\0" in node_type:
+                raise ValueError(f"node {node_id} has invalid node_type")
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate node ID")
+    positions = {node_id: i for i, node_id in enumerate(ids)}
+    for index, edge in enumerate(edges):
+        if not isinstance(edge, dict):
+            raise ValueError(f"edge {index} must be an object")
+        src = edge.get("source", edge.get("from"))
+        dst = edge.get("target", edge.get("to"))
+        if str(src) not in positions or str(dst) not in positions:
+            raise ValueError(f"edge {index} endpoint is absent from nodes")
+        edge_type = edge.get("edge_type")
+        if not isinstance(edge_type, str) or not edge_type or "\0" in edge_type:
+            raise ValueError(f"edge {index} has invalid edge_type")
+        weight = float(edge.get("weight", 1.0))
+        if not math.isfinite(weight) or weight < 0:
+            raise ValueError(f"edge {index} weight must be finite and nonnegative")
+    return nodes, edges, ids, positions
 
 
 def compile_graph(source: Path, output: Path) -> None:
     graph = json.loads(source.read_text(encoding="utf-8"))
-    nodes = graph["nodes"]
-    edges = graph.get("edges", [])
-    ids = [str(node.get("id", node.get("node_id"))) for node in nodes]
-    if len(ids) != len(set(ids)):
-        raise ValueError("duplicate node ID")
-    positions = {node_id: i for i, node_id in enumerate(ids)}
+    nodes, edges, _, positions = validate_json_graph(graph)
     strings = bytearray()
     offsets = {}
 
@@ -111,9 +169,14 @@ def main() -> None:
     compiler.add_argument("output", type=Path)
     inspector = sub.add_parser("inspect")
     inspector.add_argument("graph", type=Path)
+    validator = sub.add_parser("validate")
+    validator.add_argument("source", type=Path)
     args = parser.parse_args()
     if args.command == "compile":
         compile_graph(args.source, args.output)
+    elif args.command == "validate":
+        nodes, edges, _, _ = validate_json_graph(json.loads(args.source.read_text(encoding="utf-8")))
+        print(f"valid graph: {len(nodes)} nodes, {len(edges)} edges")
     else:
         print(json.dumps(inspect_graph(args.graph), ensure_ascii=False, indent=2))
 

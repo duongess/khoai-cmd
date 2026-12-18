@@ -1,18 +1,20 @@
 @startuml
-title Curate static command graph from raw seeds
+title Curate command graph from raw seeds
 start
-:Read 230 raw seeds and the requested JSON schema;
+:Read 230 raw seeds and the eight-field curated JSON schema;
 :Validate distinct seed IDs and source workflow content;
 :Load existing graph for incremental curation;
 repeat
   :Select the next batch of up to 60 seeds;
   :Create one command node per seed and split bundled actions;
   :Write bilingual labels, CLI examples, and Vietnamese summaries;
+  :Add command template and matching distinct slots;
   :Explain how to verify missing container, pod, or PID targets;
   :Add directed next_step, fixes_error, alternative, and requires edges;
   :Append nodes and edges without duplicate IDs or endpoint pairs;
-  :Validate fields, weights, IDs, and endpoints;
+  :Validate fields, template slots, weights, IDs, and endpoints;
 repeat while (More seeds remain?) is (yes)
-:Compile curated JSON to KGRP and inspect counts;
+:Validate curated JSON and compile to KGRP;
+:Inspect compiled counts;
 stop
 @enduml

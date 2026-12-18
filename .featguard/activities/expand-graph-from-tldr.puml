@@ -1,0 +1,16 @@
+@startuml
+title Expand curated graph from local tldr pages
+start
+:Read current eight-field graph and validate JSON;
+:Scan local common and linux Markdown pages for eight CLI domains;
+:Parse descriptions and command examples;
+:Convert tldr placeholders to named template slots and concrete examples;
+:Select required Git and container commands and cover available tools;
+:Deduplicate by ID, command, and template;
+:Append nodes up to requested total;
+:Add alternative edges within pages and selected workflow edges within tools;
+:Validate schema, unique IDs, endpoints, weights, and slot matches;
+:Atomically write graph JSON;
+:Validate written graph and report counts by domain;
+stop
+@enduml

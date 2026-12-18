@@ -2,14 +2,15 @@
 title Distill directed command graph from raw seeds
 start
 :Read seed items with stable IDs and target verification guidance;
-:Load existing curated graph and progress;
+:Load existing eight-field curated graph and progress;
 if (Graph is absent?) then (yes)
   :Reset processed-seed progress;
 endif
 repeat
   :Skip a processed seed ID;
-  :Call configured chat completions endpoint;
-  :Validate id, tool, label, command, summary, and tags;
+  :Ask configured chat endpoint for eight-field nodes and directed edges;
+  :Validate id, tool, label, command, summary, tags, template, and slots;
+  :Require template placeholders to match distinct slots;
   :Validate directed endpoints, allowed edge types, and weights from 0.5 to 1.0;
   :Merge without overwriting conflicting IDs;
   :Atomically write graph JSON and progress state;

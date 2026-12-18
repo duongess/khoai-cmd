@@ -121,28 +121,31 @@
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "A static directed Graph-RAG command asset curated from all 230 raw seeds, with bilingual labels, Vietnamese summaries, concrete CLI examples, granular actions, and weighted procedural relationships.",
+      "description": "A directed Graph-RAG command asset with all original raw-seed nodes plus local tldr command examples across eight domains, bilingual labels, Vietnamese summaries, CLI examples, parameterized templates, and weighted procedural relationships.",
       "files": [
-        "data/graph.json"
+        "data/graph.json",
+        "scripts/migrate_graph_slots.py"
       ],
       "dependsOn": [
         "data-distillation",
         "graph-compiler"
       ],
       "invariants": [
-        "Every raw seed ID is represented by at least one node; bundled seeds may have additional granular action nodes.",
-        "Each node has exactly id, tool, label, command, summary, and tags fields; each edge has exactly source, target, edge_type, and weight fields.",
+        "Every raw seed ID is represented by at least one node; bundled seeds may have additional granular action nodes, and the original curated nodes and edges are preserved during tldr expansion.",
+        "Each node has exactly id, tool, label, command, summary, tags, template, and slots fields; each edge has exactly source, target, edge_type, and weight fields.",
+        "Every template uses lowercase named placeholders listed exactly once in slots; static templates equal the command and have empty slots.",
         "Node IDs are unique lowercase ASCII kebab-case; commands are nonempty raw CLI examples and summaries are concise Vietnamese with diacritics.",
         "Edge types are only next_step, fixes_error, alternative, or requires; each directed endpoint references an existing node and each finite weight is between 0.5 and 1.0.",
         "No two edges share the same source and target node IDs.",
         "Placeholder container, Kubernetes object, and process commands explain how to list and verify the target when it is not supplied.",
-        "The graph contains no CMD or CHAIN tags, and data/graph.json compiles to KGRP with the graph compiler."
+        "The graph contains no CMD or CHAIN tags, and data/graph.json compiles to KGRP with the graph compiler.",
+        "Migration preserves existing node fields and edges, derives slots from explicit or known dynamic templates, and leaves previously populated templates and slots intact."
       ]
     },
     "data-distillation": {
       "id": "data-distillation",
       "name": "Graph and Q\u0026A API distillation",
-      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into the curated directed graph JSON contract and append-only SFT instruction JSONL. Its raw catalog contains 230 command and special-case seeds across nine groups.",
+      "description": "Uses a configurable OpenAI-compatible chat endpoint to incrementally distill seed items into the curated eight-field directed graph JSON contract and append-only SFT instruction JSONL. Its raw catalog contains 230 command and special-case seeds across nine groups.",
       "files": [
         "trainer/distill/common.py",
         "trainer/distill/distill_graph.py",
@@ -158,7 +161,7 @@
       ],
       "invariants": [
         "DISTILL_API_URL, DISTILL_API_KEY, and DISTILL_MODEL come from process environment or root .env, with process values taking precedence; distillation uses only Python standard-library HTTP and JSON modules.",
-        "Graph distillation validates nonempty id, tool, label, command, and summary fields, nonempty string tags, supported directed edge types, resolved endpoints, and finite weights between 0.5 and 1.0; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
+        "Graph distillation validates nonempty id, tool, label, command, summary, and template fields, nonempty string tags, unique matching template slots, supported directed edge types, resolved endpoints, and finite weights between 0.5 and 1.0; it merges without silently overwriting conflicting node IDs and resumes by stable seed ID.",
         "Q\u0026A distillation appends records with system, context, user, and assistant strings, requires nonempty user and assistant, and resumes by source ID found in existing JSONL.",
         "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
         "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges.",
@@ -209,7 +212,7 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "The Python graph tool compiles curated JSON nodes and edges into KGRP v1 CSR files, retains support for legacy graph inputs, and inspects compiled files.",
+      "description": "The Python graph tool validates curated eight-field command nodes and legacy graph inputs, compiles directed JSON graphs into KGRP v1 CSR files, and inspects compiled files.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
         "scripts/compile_graph.sh"
@@ -220,11 +223,12 @@
       ],
       "invariants": [
         "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
-        "Curated JSON nodes use id, label, summary, and command to supply binary node fields; curated edges use source and target. Legacy node_id, content, node_type, from, and to inputs remain accepted.",
-        "Edge weights are finite and nonnegative; edges are directed and sorted by descending weight within each source node.",
+        "Curated JSON nodes have exactly id, tool, label, command, summary, tags, template, and slots; every distinct lowercase named placeholder in template appears exactly once in slots and no unused slots are listed.",
+        "Curated JSON uses id, label, summary, and command to supply binary node fields; legacy node_id, content, node_type, from, and to inputs remain accepted.",
+        "Every directed edge source and target references an existing node; weights are finite and nonnegative and adjacency is sorted by descending weight within each source node.",
         "The binary format uses a 56-byte little-endian header, 16-byte nodes, 64-bit CSR offsets, 12-byte edges, and a NUL-terminated UTF-8 string table.",
         "Inspection rejects invalid magic or version, truncated regions, invalid CSR offsets, missing string terminators, and out-of-range edge targets.",
-        "The executable compile_graph.sh stage compiles data/graph.json to data/graph.kgraph by default and inspects the compiled graph."
+        "The executable compile_graph.sh stage compiles data/graph.json to data/graph.kgraph by default and inspects the compiled graph; the validate command checks JSON without writing a binary."
       ]
     },
     "graph-editor": {
@@ -249,56 +253,54 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests exercise Q4_0 decoding and multiplication, transformer cache and RoPE path, and directed graph compilation and retrieval.",
+      "description": "Native tests exercise Q4_0 decoding and multiplication, transformer cache and RoPE path, and directed graph compilation and retrieval. Python tests cover curated slot migration, tldr expansion, and graph validation while confirming legacy compatibility.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
         "tests/test_matmul.cpp",
-        "tests/test_rope.cpp"
+        "tests/test_rope.cpp",
+        "tests/test_graph_slots.py",
+        "tests/test_expand_graph_from_tldr.py"
       ],
       "dependsOn": [
         "runtime-retrieval",
         "graph-compiler",
         "build-tooling",
         "transformer-runtime",
-        "q4-kernels"
+        "q4-kernels",
+        "curated-workflow-graph",
+        "tldr-graph-expansion"
       ],
       "invariants": [
         "The sample test graph contains three nodes and two directed edges from git-status.",
         "The retrieval test requires next_step to reach git-diff, rejects unrelated docker-ps, rejects a high min_score, and rejects traversal when max_hops is zero.",
         "The Q4 test checks packed low/high nibble decoding and matrix-vector output against known values.",
         "The transformer test uses a valid KHOA fixture to verify finite deterministic logits, prefix retention, reset, and invalid cache bounds.",
-        "CMake runs graph compilation before both native graph retrieval test entries when Python is available."
+        "CMake runs graph compilation before both native graph retrieval test entries when Python is available.",
+        "Python tests reject mismatched or duplicate slots, duplicate node IDs, and unresolved edge endpoints, and verify migrated curated and legacy graphs compile.",
+        "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion."
       ]
     },
     "offline-sft-corpus": {
       "id": "offline-sft-corpus",
-      "name": "Offline Graph-Grounded SFT Corpus",
-      "description": "A 1,097-record offline SFT JSONL corpus grounded in the curated command graph and raw seeds. It teaches concise Vietnamese command suggestions, natural English requests, CWD-aware workflows, explicit scaffolding, exact-name unknown-tool fallback, casual chat, Phase 2 edge decisions, and 30 missing-parameter examples that list targets before proposing placeholder commands.",
-      "files": [
-        "data/raw/instructions.jsonl"
-      ],
+      "name": "Optional offline graph-grounded SFT corpus",
+      "description": "The previously curated 1,097-record instruction corpus has been removed from this checkout. This feature records the optional corpus contract; distillation or an external source must supply data/raw/instructions.jsonl before corpus preparation or diacritic augmentation can use it.",
+      "files": null,
       "dependsOn": [
         "curated-workflow-graph",
         "corpus-tokenizer"
       ],
       "invariants": [
-        "Every corpus line is valid JSON with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
-        "The curated corpus has 1,097 records; every node in the current curated graph is represented by its ID or command, and no two records share the same system, context, and user tuple.",
-        "The 30 appended missing-parameter prompts contain ten accented Vietnamese, ten unaccented Vietnamese, and ten English user requests; the earlier source prompts retain their existing language distribution.",
-        "For missing required CLI targets, the assistant states the missing information, gives one immediately runnable discovery or listing command, gives a follow-up template with explicit placeholders, and asks one short clarifying question when options matter. It does not fabricate target identifiers.",
-        "Other actionable command lines use only [CMD] \u003csingle command\u003e # \u003cshort Vietnamese description\u003e or [CHAIN] \u003ccommands joined by \u0026\u0026\u003e # \u003cshort Vietnamese description\u003e; the assistant suggests commands and never executes them.",
-        "CWD examples use the literal CWD: \u003cpath\u003e | Files: \u003cmarker files\u003e line followed by the question.",
-        "Vague requests offer three or four [CMD] options. Scaffolds use explicit mkdir -p and touch paths without brace expansion. Unknown-tool fallbacks preserve the exact queried tool name in khoai-cmd learn \u003ctool\u003e.",
-        "Casual chat outputs contain one or two short Vietnamese sentences and no command tags.",
-        "Phase 2 edge-linking outputs are exactly one line of JSON: a positive target from the supplied candidate IDs with edge_type next_step, fixes_error, alternative, or requires and weight between 0.5 and 1.0, or the negative object {\"target\":\"none\"}.",
-        "The corpus contains no URLs or icons, and each record fits within the cmd profile's 512-token sequence budget."
+        "No corpus JSONL file is currently tracked by this feature; the removed data/raw/instructions.jsonl path must not be listed as an existing file.",
+        "When an instruction corpus is supplied, each line must be valid JSON with nonempty string user and assistant fields; system and context are optional strings.",
+        "Corpus preparation and diacritic augmentation require an existing instruction JSONL source and cannot run from the absent curated corpus alone.",
+        "The former 1,097-record corpus content and coverage claims are historical and are not asserted for a future generated corpus."
       ]
     },
     "project-guidance": {
       "id": "project-guidance",
       "name": "Project guidance and binary format documentation",
-      "description": "Repository instructions explain template use, build, inference, graph, training, reporting, and exact on-disk binary layouts.",
+      "description": "Repository instructions explain template use, build, inference, graph schema and migration, tldr graph expansion and attribution, training, reporting, and exact on-disk binary layouts.",
       "files": [
         "README.md",
         "LICENSE",
@@ -312,6 +314,8 @@
         "Binary documentation preserves the numeric KHOA v1, KVOC, and KGRP v1 magic values and their little-endian byte layouts.",
         "Repository coding sessions inspect context before edits and synchronize feature records and UML before finalize_check.",
         "The README gives a chronological offline application workflow from initialization through distillation, graph compilation, corpus preparation, training, and C++ inference while preserving C ABI and binary format references.",
+        "The README documents curated eight-field graph nodes, template slot validation, migration, and the legacy graph input shape.",
+        "The README documents local tldr graph expansion and credits the tldr-pages team and contributors under CC BY 4.0.",
         "AGENTS.md directs agents to current system UML filenames and requires explicit user confirmation before edits that change existing behavior, public contracts, invariants, or Use Case or Activity flows."
       ]
     },
@@ -460,6 +464,26 @@
         "Arena base and each typed allocation are 64-byte aligned; allocation beyond capacity throws.",
         "The arena is noncopyable, zero-initialized at creation, and rewinds only to a mark no greater than the current offset.",
         "Inference weights and run-state buffers are allocated from the arena before forward generation."
+      ]
+    },
+    "tldr-graph-expansion": {
+      "id": "tldr-graph-expansion",
+      "name": "Local tldr graph expansion",
+      "description": "An offline importer reads tldr common and Linux Markdown pages for eight CLI domains, converts examples to curated command nodes, and adds safe same-tool relations until the requested graph size is reached.",
+      "files": [
+        "scripts/expand_graph_from_tldr.py"
+      ],
+      "dependsOn": [
+        "curated-workflow-graph",
+        "graph-compiler"
+      ],
+      "invariants": [
+        "The importer reads only local common and linux tldr Markdown pages and defaults to /tmp/tldr/pages and a target of 1,100 total nodes.",
+        "Each imported node has exactly the curated eight fields; tldr placeholders become lowercase named template slots and command contains concrete example values.",
+        "Existing nodes and edges are preserved, and command and template duplicates are skipped; repeated runs at the target size do not add nodes or edges.",
+        "Imported node IDs are unique lowercase ASCII kebab-case and labels are bilingual with concise Vietnamese summaries.",
+        "New next_step, alternative, and requires edges connect nodes of the same tool, have existing endpoints, unique source-target pairs, and weights between 0.5 and 1.0.",
+        "The importer validates the graph before and after writing, writes atomically, and reports totals grouped by domain."
       ]
     },
     "training-export": {

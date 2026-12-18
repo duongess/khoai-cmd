@@ -1,17 +1,15 @@
 @startuml
-title Curate graph-grounded SFT corpus offline
+title Curate optional graph-grounded SFT corpus offline
 start
-:Read 230 raw seeds, curated graph, and loader record schema;
-:Collect core command, workflow, troubleshooting, and language CLI examples;
-:Collect CWD-aware, ambiguous-choice, scaffold, unknown-tool, and casual-chat examples;
-:Select directed graph edges and three to five candidate node IDs;
-:Write positive Phase 2 edge decisions and negative none decisions as single-line JSON;
+:Read raw seeds, curated graph, and loader record schema;
+:Collect command, workflow, troubleshooting, language, and CWD examples;
+:Collect ambiguous choices, scaffolds, unknown-tool fallbacks, and casual chat;
+:Select directed graph edges and candidate node IDs;
+:Write positive and negative Phase 2 edge decisions as single-line JSON;
 :Review command intent, workflow order, target names, and inline descriptions;
 :Normalize command tags and technical-name capitalization;
-:Append 30 missing-target cases with ten accented Vietnamese, ten unaccented Vietnamese, and ten English prompts;
-:For each case, name missing information and give one runnable discovery command;
-:Give a placeholder follow-up template and one concise clarifying question;
-:Validate 1,097 JSONL records, exact keys, unique prompts, and output forms;
-:Check graph node coverage, language distribution, and 512-token budget;
+:Include missing-target cases with a discovery command and placeholder follow-up;
+:Validate JSONL fields, unique prompts, output forms, and token budget;
+:Write instruction JSONL when the optional corpus is curated;
 stop
 @enduml

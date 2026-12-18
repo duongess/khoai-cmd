@@ -5,6 +5,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import re
 
 from common import ROOT, chat_json, nonempty, read_json, write_json_atomic
 
@@ -12,10 +13,16 @@ from common import ROOT, chat_json, nonempty, read_json, write_json_atomic
 # Keep the requested JSON keys: graph_tool.py compiles this exact node/edge shape.
 SYSTEM_PROMPT = """You extract a directed knowledge graph from one seed item.
 Return only a JSON object with nodes and edges arrays. Each node has string
-id, tool, label, command, summary and a string tags array. Summaries are concise
-Vietnamese with diacritics. Each edge has string source, target, and edge_type
+id, tool, label, command, summary, template and string arrays tags and slots.
+Use {name} placeholders in template for dynamic arguments, and list each name
+once in slots. For static commands, copy command to template and use [].
+Summaries are concise Vietnamese with diacritics. Each edge has string source,
+target, and edge_type
 (next_step, fixes_error, alternative, or requires) plus a weight from 0.5 to 1.0.
 Use existing node IDs to connect facts when appropriate. Do not invent unsupported facts."""
+SLOT_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_-]*)\}")
+SLOT_NAME_RE = re.compile(r"[a-z][a-z0-9_]*\Z")
+NODE_FIELDS = frozenset(("id", "tool", "label", "command", "summary", "tags", "template", "slots"))
 USER_PROMPT_TEMPLATE = """Seed item:
 {seed}
 
@@ -57,11 +64,20 @@ def validate_graph(data: dict) -> dict:
     for raw in data["nodes"]:
         if not isinstance(raw, dict):
             raise ValueError("graph node must be an object")
-        node = {key: nonempty(raw.get(key), key) for key in ("id", "tool", "label", "command", "summary")}
+        if set(raw) != NODE_FIELDS:
+            raise ValueError("curated graph nodes must have exactly eight fields")
+        node = {key: nonempty(raw.get(key), key) for key in ("id", "tool", "label", "command", "summary", "template")}
         tags = raw.get("tags")
         if not isinstance(tags, list) or not tags or any(not isinstance(tag, str) or not tag for tag in tags):
             raise ValueError("node tags must be a nonempty array of strings")
         node["tags"] = tags
+        slots = raw["slots"]
+        if not isinstance(slots, list) or any(not isinstance(slot, str) or
+               SLOT_NAME_RE.fullmatch(slot) is None for slot in slots):
+            raise ValueError("node slots must be an array of lowercase placeholder names")
+        if len(slots) != len(set(slots)) or set(slots) != set(SLOT_RE.findall(node["template"])):
+            raise ValueError(f"node {node['id']} template and slots differ")
+        node["slots"] = slots
         if node["id"] in ids:
             raise ValueError(f"duplicate node ID: {node['id']}")
         ids.add(node["id"])

@@ -1,0 +1,20 @@
+@startuml
+title Migrate curated graph command slots
+start
+:Read an existing curated graph JSON file;
+repeat
+  :Read the next node command;
+  if (Template is absent?) then (yes)
+    :Use a known command override, explicit angle placeholder, or unchanged command;
+    :Add template;
+  endif
+  if (Slots are absent?) then (yes)
+    :Collect distinct named placeholders from template;
+    :Add slots array;
+  endif
+repeat while (More nodes?) is (yes)
+:Validate eight-field nodes, matching slots, unique IDs, and edge endpoints;
+:Atomically write migrated graph JSON;
+:Report total and dynamic node counts;
+stop
+@enduml

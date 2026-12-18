@@ -1,7 +1,12 @@
 @startuml
 title Augment SFT user queries without diacritics
 start
-:Read source instruction JSONL;
+if (Source instruction JSONL exists?) then (yes)
+  :Read source instruction JSONL;
+else (no)
+  :Report missing source corpus;
+  stop
+endif
 :Collect existing system, context, user, and assistant tuples;
 :Open a separate augmented JSONL output;
 repeat

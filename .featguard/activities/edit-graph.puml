@@ -6,6 +6,7 @@ start
 :Receive POST /api/graph;
 if (Body size within 1 to 8 MiB and JSON arrays valid?) then (yes)
   :Write data/graph.json;
+  :Validate curated templates, slots, IDs, and endpoints during compilation;
   :Compile data/graph.kgraph;
   :Inspect compiled graph;
   :Return success and graph path;

@@ -121,6 +121,8 @@ package "Python training and tools" {
     +command
     +summary
     +tags
+    +template
+    +slots
   }
   class CuratedGraphEdge {
     +source
@@ -129,8 +131,19 @@ package "Python training and tools" {
     +weight
   }
   class "Graph compiler" as GraphCompiler {
+    +validate_json_graph()
     +compile_graph()
     +inspect_graph()
+  }
+  class "Graph slot migrator" as GraphSlotMigrator {
+    +default_template(node)
+    +migrate_graph(graph)
+  }
+  class "Tldr graph expander" as TldrGraphExpander {
+    +page_candidates(pages_root)
+    +convert_example(raw)
+    +expand(graph, pages_root, target_nodes)
+    +add_edges(graph, added)
   }
   class "Distillation API client" as DistillClient {
     +chat_json(system_prompt, user_prompt)
@@ -212,6 +225,11 @@ DiacriticAugmentor ..> Corpus : produces optional JSONL input
 GraphEditorHandler --> GraphCompiler
 GraphCompiler --> CuratedGraphNode : reads curated JSON
 GraphCompiler --> CuratedGraphEdge : reads curated JSON
+GraphSlotMigrator --> CuratedGraphNode : adds template and slots
+GraphSlotMigrator --> GraphCompiler : validates migrated JSON
+TldrGraphExpander --> CuratedGraphNode : appends deduplicated commands
+TldrGraphExpander --> CuratedGraphEdge : links same-tool nodes
+TldrGraphExpander --> GraphCompiler : validates expanded JSON
 GraphCompiler --> GraphHeader : exports compatible graph
 TrainingDriver ..> PyReporter
 GraphEditorHandler ..> PyReporter
