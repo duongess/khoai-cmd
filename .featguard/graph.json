@@ -271,7 +271,7 @@
     "offline-sft-corpus": {
       "id": "offline-sft-corpus",
       "name": "Offline Graph-Grounded SFT Corpus",
-      "description": "A 980-record offline SFT JSONL corpus grounded in the curated command graph and raw seeds. It teaches concise Vietnamese command suggestions, CWD-aware workflows, explicit scaffolding, exact-name unknown-tool fallback, casual chat, and single-line JSON decisions for Phase 2 directed graph edges.",
+      "description": "A 1,385-record offline SFT JSONL corpus grounded in the curated command graph and raw seeds. It teaches concise Vietnamese command suggestions, CWD-aware workflows, explicit scaffolding, exact-name unknown-tool fallback, casual chat, Phase 2 directed graph edge decisions, developer toolchain commands, and Git, Docker, and Linux troubleshooting workflows.",
       "files": [
         "data/raw/instructions.jsonl"
       ],
@@ -281,7 +281,7 @@
       ],
       "invariants": [
         "Every corpus line is valid JSON with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
-        "The completed corpus has 980 records across five batches of 250, 250, 200, 180, and 100; every node in the current curated graph is represented by its ID or command.",
+        "The completed corpus has 1,385 records across seven batches of 250, 250, 200, 180, 100, 180, and 225; every node in the current curated graph is represented by its ID or command.",
         "Actionable command lines use only [CMD] \u003csingle command\u003e # \u003cshort Vietnamese description\u003e or [CHAIN] \u003ccommands joined by \u0026\u0026\u003e # \u003cshort Vietnamese description\u003e; the assistant suggests commands and never executes them.",
         "User queries mix accented Vietnamese, unaccented Vietnamese, and short English. CWD examples use the literal CWD: \u003cpath\u003e | Files: \u003cmarker files\u003e line followed by the question.",
         "Vague requests offer three or four [CMD] options. Scaffolds use explicit mkdir -p and touch paths without brace expansion. Unknown-tool fallbacks preserve the exact queried tool name in khoai-cmd learn \u003ctool\u003e.",
@@ -421,6 +421,24 @@
         "The sample corpus contains 18 valid JSONL objects with nonempty string user and assistant fields; optional system and context fields are strings.",
         "The sample graph contains six unique nonempty nodes and five directed edges with finite nonnegative weights.",
         "Sample inputs conform to the existing corpus and graph compiler formats."
+      ]
+    },
+    "sft-diacritic-augmentation": {
+      "id": "sft-diacritic-augmentation",
+      "name": "SFT Query Diacritic Augmentation",
+      "description": "A local script copies the source SFT JSONL corpus into a separate augmented JSONL file and adds deduplicated unaccented user-query variants while preserving the other fields.",
+      "files": [
+        "scripts/strip_diacritics.py"
+      ],
+      "dependsOn": [
+        "offline-sft-corpus"
+      ],
+      "invariants": [
+        "The script reads data/raw/instructions.jsonl and writes data/raw/instructions.augmented.jsonl without editing the source corpus.",
+        "Each source record is copied to the output before any derived variant.",
+        "Only the user field changes in a derived record; system, context, and assistant remain unchanged.",
+        "Vietnamese diacritics are removed through NFD mark stripping and explicit conversion of đ and Đ.",
+        "A derived record is skipped when the same system, context, user, and assistant tuple already exists in the source or generated output."
       ]
     },
     "static-arena": {

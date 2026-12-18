@@ -10,7 +10,10 @@ start
 repeat
   :Add Phase 2 positive JSON edge decision or negative none decision;
 repeat while (Fewer than 100 Phase 2 records?) is (yes)
-:Validate 980 JSONL records, exact keys, command tags, candidate links, and line counts;
-:Check graph node coverage, language mix, and 512-token budget;
+:Append Batch 6 developer toolchain and language CLI examples;
+:Append Batch 7 Git, Docker, and Linux troubleshooting examples;
+:Deduplicate appended batches by system, context, user, and assistant;
+:Validate 1,385 JSONL records, exact keys, command tags, candidate links, and line counts;
+:Check graph node coverage, language mix, CWD markers, and 512-token budget;
 stop
 @enduml

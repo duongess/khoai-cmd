@@ -133,6 +133,10 @@ package "Python training and tools" {
     +topics_from(path)
     +processed_ids(path)
   }
+  class "Diacritic augmentation script" as DiacriticAugmentor {
+    +strip_diacritics(text)
+    +main()
+  }
   class GraphEditorHandler {
     +do_GET()
     +do_POST()
@@ -193,6 +197,7 @@ GraphDistiller --> DistillClient
 QADistiller --> DistillClient
 GraphDistiller --> GraphCompiler : writes JSON input
 QADistiller --> Corpus : writes SFT JSONL input
+DiacriticAugmentor ..> Corpus : produces optional JSONL input
 GraphEditorHandler --> GraphCompiler
 GraphCompiler --> CuratedGraphNode : reads curated JSON
 GraphCompiler --> CuratedGraphEdge : reads curated JSON

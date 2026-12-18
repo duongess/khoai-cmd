@@ -1,0 +1,16 @@
+@startuml
+title Augment SFT user queries without diacritics
+start
+:Read source instruction JSONL;
+:Collect existing system, context, user, and assistant tuples;
+:Open a separate augmented JSONL output;
+repeat
+  :Copy source record to output;
+  :Normalize user with NFD and convert đ and Đ;
+  if (User changed and tuple is new?) then (yes)
+    :Write derived record with unchanged other fields;
+  endif
+repeat while (More source records?) is (yes)
+:Print source, unchanged, generated, and total counts;
+stop
+@enduml
