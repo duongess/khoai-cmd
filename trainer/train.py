@@ -124,7 +124,7 @@ def main():
         if args.batch_size is not None:
             batch_size = args.batch_size
         else:
-            batch_size = 1 if profile == "cmd" else (32 if device.type == "cuda" else (4 if profile == "prod" else 2))
+            batch_size = 1 if profile.startswith("cmd") else (32 if device.type == "cuda" else (4 if profile == "prod" else 2))
         amp_dtype = torch.bfloat16 if device.type == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
         scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and amp_dtype == torch.float16)
 

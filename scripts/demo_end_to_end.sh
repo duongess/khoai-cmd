@@ -11,7 +11,7 @@ if (( $# )); then
   if [[ $# == 2 && $1 == --profile ]]; then
     profile=$2
   else
-    echo "Usage: scripts/demo_end_to_end.sh [--profile dev|mid|plus|prod|cmd]" >&2
+    echo "Usage: scripts/demo_end_to_end.sh [--profile dev|mid|plus|prod|cmd|cmd-s|cmd-m]" >&2
     exit 2
   fi
 fi

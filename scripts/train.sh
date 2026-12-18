@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 python_bin=${KHOAI_PYTHON:-python3}
 if [[ ${1:-} == --help ]]; then
-  echo "Usage: scripts/train.sh [--profile dev|mid|plus|prod|cmd] [--mode sft|pretrain] [--steps N] [--batch-size N] [--grad-accum N] [--lr RATE] [--gradient-checkpointing] [--data INSTRUCTIONS.jsonl] [--resume]"
+  echo "Usage: scripts/train.sh [--profile dev|mid|plus|prod|cmd|cmd-s|cmd-m] [--mode sft|pretrain] [--steps N] [--batch-size N] [--grad-accum N] [--lr RATE] [--gradient-checkpointing] [--data INSTRUCTIONS.jsonl] [--resume]"
   echo "Legacy form: scripts/train.sh DATASET.jsonl [PROFILE] [MODE] [STEPS]"
   echo "Uses prepared data by default, then exports data/model/model.bin and matching vocab.bin."
   exit 0

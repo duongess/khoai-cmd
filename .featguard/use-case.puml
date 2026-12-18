@@ -47,6 +47,11 @@ Dev --> Prepare
 Trainer --> Prepare
 Prepare ..> ProfileConfig : <<include>>
 Train ..> ProfileConfig : <<include>>
+note right of ProfileConfig
+  Compact command models: cmd-s (25.7M parameters)
+  and cmd-m (66.1M parameters).
+  Legacy cmd remains available for existing artifacts.
+end note
 Parity ..> ProfileConfig : <<include>>
 Trainer --> Train
 Trainer --> Export

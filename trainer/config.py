@@ -29,7 +29,7 @@ class KhoaiConfig:
     VERSION: ClassVar[int] = 1
     QUANT_Q4_0: ClassVar[int] = 1
     BLOCK_SIZE: ClassVar[int] = 32
-    PROFILES: ClassVar[tuple[str, ...]] = ("dev", "mid", "plus", "prod", "cmd")
+    PROFILES: ClassVar[tuple[str, ...]] = ("dev", "mid", "plus", "prod", "cmd", "cmd-s", "cmd-m")
 
     @classmethod
     def from_profile(cls, profile: str = "dev") -> "KhoaiConfig":
@@ -74,6 +74,26 @@ class KhoaiConfig:
                 n_heads=12,
                 n_kv_heads=4,
                 d_ff=4096,
+                max_seq_len=512,
+            )
+        if profile == "cmd-s":
+            config = cls(
+                vocab_size=4096,
+                d_model=512,
+                n_layers=8,
+                n_heads=8,
+                n_kv_heads=4,
+                d_ff=1408,
+                max_seq_len=512,
+            )
+        if profile == "cmd-m":
+            config = cls(
+                vocab_size=4096,
+                d_model=768,
+                n_layers=10,
+                n_heads=12,
+                n_kv_heads=4,
+                d_ff=2048,
                 max_seq_len=512,
             )
         if profile not in cls.PROFILES:

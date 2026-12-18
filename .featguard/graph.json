@@ -115,7 +115,7 @@
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
         "Preparation writes data/processed/config.json from the selected profile after successful array generation and rejects a kept tokenizer with the wrong vocabulary size.",
-        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options and accepting cmd."
+        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options and accepting legacy cmd, cmd-s, and cmd-m."
       ]
     },
     "curated-workflow-graph": {
@@ -184,7 +184,7 @@
       ],
       "invariants": [
         "The demo runs with set -euo pipefail and keeps generated build, corpus, model, vocabulary, graph, and profile metadata artifacts in a temporary directory.",
-        "The default sanity training uses the dev profile for 30 SFT steps; --profile accepts dev, mid, plus, prod, or cmd and KHOAI_DEMO_STEPS may override the count.",
+        "The default sanity training uses the dev profile for 30 SFT steps; --profile accepts dev, mid, plus, prod, cmd, cmd-s, or cmd-m and KHOAI_DEMO_STEPS may override the count.",
         "The CLI receives matching Q4_0 model.bin and KVOC vocab.bin plus a compiled KGRP graph.kgraph."
       ]
     },
@@ -465,11 +465,12 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "The trainer loads prepared profile metadata and exact-size KVOC, trains or resumes pretraining/SFT using shuffled SFT epochs, warmup and cosine learning rate scheduling, and loss EMA logging, then exports a Q4 model only when config and artifact headers match the active profile.",
+      "description": "The trainer loads prepared profile metadata and matching KVOC, trains or resumes pretraining/SFT, and exports a profile-matched Q4 model. The full training wrapper selects cmd-s by default or cmd-m/legacy cmd explicitly and packages the selected artifacts.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
-        "scripts/train.sh"
+        "scripts/train.sh",
+        "scripts/full_train.sh"
       ],
       "dependsOn": [
         "training-model",
@@ -490,13 +491,14 @@
         "SFT and pretraining batches retain (batch, sequence) shape when batch size is one; each optimizer step accumulates the configured number of microbatches with loss normalization.",
         "CUDA training uses bfloat16 autocast when supported and float16 autocast with gradient scaling otherwise; CPU training uses full precision.",
         "Training clears each microbatch's graph-bearing local tensors after backward, logs loss as a Python scalar, and clears gradients with set_to_none=True before every optimizer step.",
-        "The train.sh wrapper forwards optional batch size, gradient accumulation, learning rate, and checkpointing settings to the trainer."
+        "The train.sh wrapper forwards optional batch size, gradient accumulation, learning rate, and checkpointing settings to the trainer.",
+        "Command profiles cmd, cmd-s, and cmd-m use a default microbatch size of one; full_train.sh defaults to cmd-s, accepts cmd-m or legacy cmd, and uses the selected profile for corpus preparation, pretraining, SFT, and the packaged Q4 artifact."
       ]
     },
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "KhoaiConfig.from_profile is the authoritative source for architecture dimensions, validates attention and Q4 constraints, persists prepared profile metadata, and packs the 64-byte KHOA v1 header consumed by the PyTorch model and C++ runtime.",
+      "description": "KhoaiConfig.from_profile is the authoritative source for architecture dimensions, including compact cmd-s and cmd-m profiles and the legacy cmd profile; it validates attention and Q4 constraints, persists resolved config metadata, and packs the 64-byte KHOA v1 header consumed by PyTorch and C++.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -505,7 +507,7 @@
         "q4-kernels"
       ],
       "invariants": [
-        "Profiles are dev, mid, plus, prod, and cmd; the default cmd profile specifies vocab_size 2200, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 512. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "Profiles are dev, mid, plus, prod, legacy cmd, cmd-s, and cmd-m. Legacy cmd retains vocab_size 4096, d_model 1536, 24 layers, 12 query heads, 4 KV heads, d_ff 4096, and max_seq_len 512. cmd-s uses 4096/512/8/8/4/1408/512 and cmd-m uses 4096/768/10/12/4/2048/512 in that field order. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
         "Profile dimensions are positive uint32 values; vocab_size fits uint16 tokens and includes seven special tokens; d_model is divisible by n_heads, n_heads is divisible by n_kv_heads, the RoPE head dimension is even, and Q4 matrix columns align to 32 values.",
         "Prepared config metadata records the selected profile and all resolved config fields; loading rejects metadata that differs from the current from_profile result.",
         "KHOA and KVOC header checks reject artifacts whose dimensions or vocabulary count differ from the active profile.",

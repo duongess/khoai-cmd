@@ -1,7 +1,10 @@
 @startuml
 title Train and export Q4 model
 start
-:Select dev, mid, plus, prod, or cmd profile and CUDA or CPU device;
+:Select dev, mid, plus, prod, cmd, cmd-s, or cmd-m profile and CUDA or CPU device;
+if (Full command training wrapper?) then (yes)
+  :Default to cmd-s or choose cmd-m or legacy cmd;
+endif
 if (Input JSONL supplied?) then (yes)
   :Prepare corpus and matching vocabulary;
 endif

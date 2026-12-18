@@ -85,6 +85,10 @@ package "Python training and tools" {
     +validate_model_file()
     +pack_header()
   }
+  note right of KhoaiConfig
+    cmd-s and cmd-m provide compact command models;
+    cmd preserves the original profile for compatibility.
+  end note
   class KhoaiLM {
     +gradient_checkpointing
     +forward(idx, targets)

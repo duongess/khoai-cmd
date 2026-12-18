@@ -9,7 +9,7 @@ keep_tokenizer=false
 while (( $# )); do
   case $1 in
     --help)
-      echo "Usage: scripts/prepare_data.sh [--profile dev|mid|plus|prod|cmd] [--input INSTRUCTIONS.jsonl] [--keep-tokenizer]"
+      echo "Usage: scripts/prepare_data.sh [--profile dev|mid|plus|prod|cmd|cmd-s|cmd-m] [--input INSTRUCTIONS.jsonl] [--keep-tokenizer]"
       echo "Prepares tokenizer and SFT arrays from data/raw/instructions.jsonl by default."
       exit 0 ;;
     --profile) profile=${2:?--profile needs a value}; shift 2 ;;
