@@ -16,6 +16,7 @@ rectangle "Khoai LLM" {
   usecase "Curate workflow graph offline" as CurateGraph
   usecase "Distill Q&A corpus" as DistillQA
   usecase "Curate SFT corpus offline" as CurateSFT
+  usecase "Teach missing-target discovery" as MissingTargets
   usecase "Augment SFT queries without diacritics" as AugmentSFT
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Prepare instruction corpus and vocabulary" as Prepare
@@ -53,6 +54,7 @@ Author --> DistillGraph
 Author --> CurateGraph
 Trainer --> DistillQA
 Trainer --> CurateSFT
+CurateSFT ..> MissingTargets : <<include>>
 Trainer --> AugmentSFT
 AugmentSFT ..> CurateSFT : <<include>>
 Trainer --> EdgeSFT

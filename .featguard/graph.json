@@ -274,7 +274,7 @@
     "offline-sft-corpus": {
       "id": "offline-sft-corpus",
       "name": "Offline Graph-Grounded SFT Corpus",
-      "description": "A 1,385-record offline SFT JSONL corpus grounded in the curated command graph and raw seeds. It teaches concise Vietnamese command suggestions, CWD-aware workflows, explicit scaffolding, exact-name unknown-tool fallback, casual chat, Phase 2 directed graph edge decisions, developer toolchain commands, and Git, Docker, and Linux troubleshooting workflows.",
+      "description": "A 1,097-record offline SFT JSONL corpus grounded in the curated command graph and raw seeds. It teaches concise Vietnamese command suggestions, natural English requests, CWD-aware workflows, explicit scaffolding, exact-name unknown-tool fallback, casual chat, Phase 2 edge decisions, and 30 missing-parameter examples that list targets before proposing placeholder commands.",
       "files": [
         "data/raw/instructions.jsonl"
       ],
@@ -284,9 +284,11 @@
       ],
       "invariants": [
         "Every corpus line is valid JSON with exactly the string fields system, context, user, and assistant; user and assistant are nonempty.",
-        "The completed corpus has 1,385 records across seven batches of 250, 250, 200, 180, 100, 180, and 225; every node in the current curated graph is represented by its ID or command.",
-        "Actionable command lines use only [CMD] \u003csingle command\u003e # \u003cshort Vietnamese description\u003e or [CHAIN] \u003ccommands joined by \u0026\u0026\u003e # \u003cshort Vietnamese description\u003e; the assistant suggests commands and never executes them.",
-        "User queries mix accented Vietnamese, unaccented Vietnamese, and short English. CWD examples use the literal CWD: \u003cpath\u003e | Files: \u003cmarker files\u003e line followed by the question.",
+        "The curated corpus has 1,097 records; every node in the current curated graph is represented by its ID or command, and no two records share the same system, context, and user tuple.",
+        "The 30 appended missing-parameter prompts contain ten accented Vietnamese, ten unaccented Vietnamese, and ten English user requests; the earlier source prompts retain their existing language distribution.",
+        "For missing required CLI targets, the assistant states the missing information, gives one immediately runnable discovery or listing command, gives a follow-up template with explicit placeholders, and asks one short clarifying question when options matter. It does not fabricate target identifiers.",
+        "Other actionable command lines use only [CMD] \u003csingle command\u003e # \u003cshort Vietnamese description\u003e or [CHAIN] \u003ccommands joined by \u0026\u0026\u003e # \u003cshort Vietnamese description\u003e; the assistant suggests commands and never executes them.",
+        "CWD examples use the literal CWD: \u003cpath\u003e | Files: \u003cmarker files\u003e line followed by the question.",
         "Vague requests offer three or four [CMD] options. Scaffolds use explicit mkdir -p and touch paths without brace expansion. Unknown-tool fallbacks preserve the exact queried tool name in khoai-cmd learn \u003ctool\u003e.",
         "Casual chat outputs contain one or two short Vietnamese sentences and no command tags.",
         "Phase 2 edge-linking outputs are exactly one line of JSON: a positive target from the supplied candidate IDs with edge_type next_step, fixes_error, alternative, or requires and weight between 0.5 and 1.0, or the negative object {\"target\":\"none\"}.",
