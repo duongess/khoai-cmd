@@ -299,3 +299,4 @@ __marimo__/
 .streamlit/secrets.toml
 # Ignore temporary file lock of khoai-featguard, keep graph.json tracked
 .featguard/graph.lock
+trainer/tokenizer/khoai_tokenizer.json
