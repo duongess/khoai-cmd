@@ -7,6 +7,8 @@ package "C ABI and CLI" {
     +BPETokenizer tokenizer
     +KhoaiTransformer model
     +RagRetriever rag
+    +add_bos
+    +debug
     +query(config, output)
   }
   class khoai_generation_config {
@@ -21,7 +23,9 @@ package "C ABI and CLI" {
     +khoai_engine_create()
     +khoai_query()
   }
-  class khoai_query <<CLI>>
+  class khoai_query <<CLI>> {
+    +system prompt and generation overrides
+  }
 }
 package "C++ inference core" {
   class StaticArena {

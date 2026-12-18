@@ -10,9 +10,9 @@ extern "C" {
 typedef struct khoai_engine khoai_engine;
 /* Returns a static string owned by the library. */
 const char* khoai_version(void);
-/* A NULL config uses: 128 tokens, temperature .7, top_p .9,
+/* A NULL config uses: 128 tokens, temperature 0 (greedy), top_p .9,
    repeat_penalty 1.1, top_k 3, max_hops 2, min_score .5,
-   max_context_nodes 12, with no stop IDs or edge type filter. */
+   max_context_nodes 1, with no stop IDs or edge type filter. */
 typedef struct khoai_generation_config {
     uint32_t max_tokens;
     float temperature;

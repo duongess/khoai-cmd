@@ -222,13 +222,9 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
         seen[step.node] = true;
         const auto& node = nodes_[step.node];
         if (!result.empty()) result += '\n';
-        result += '[';
+        result += "Nút đồ thị: ";
         result += graph_string(node.id);
-        result += " | ";
-        result += graph_string(node.type);
-        result += "] ";
-        result += graph_string(node.label);
-        result += ": ";
+        result += "; mô tả và lệnh: ";
         result += graph_string(node.content);
         ++emitted;
         if (step.depth >= config.max_hops) continue;
@@ -239,8 +235,6 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
                 std::find(config.allowed_edge_types.begin(), config.allowed_edge_types.end(), type) == config.allowed_edge_types.end()) continue;
             if (!seen[edge.target] && frontier.size() < frontier_limit) {
                 frontier.push({edge.target, step.depth + 1, step.strength * double(edge.weight)});
-                result += "\n  -> "; result += type; result += " -> ";
-                result += graph_string(nodes_[edge.target].id);
             }
         }
     }

@@ -36,7 +36,7 @@
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The public C ABI exposes version 0.1.0 and owns arena, tokenizer, transformer, optional graph retrieval, prompt prefix, and synchronous response generation.",
+      "description": "The public C ABI owns the arena, tokenizer, transformer, optional graph retrieval, SFT-aligned prompt prefix, and synchronous response generation with optional diagnostics.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -55,7 +55,11 @@
         "Query requires a loaded model and caller-owned nonempty output buffer; output is NUL-terminated and insufficient capacity returns -1.",
         "Queries are synchronous and one engine instance is used by one thread at a time.",
         "A new system prompt or reset invalidates cached prefix state; subsequent queries retain only the evaluated system prefix.",
-        "Query context is clipped so prefix, retrieved context, and full user query fit the model sequence capacity; generation stops on EOS, configured stop IDs, token limit, or sequence limit."
+        "Inference omits BOS by default to match SFT prompts; KHOAI_ADD_BOS=1 restores BOS insertion at engine creation without changing the C ABI.",
+        "Query context retains complete retrieved lines that fit after prefix and before the full user query and response marker; generation has at least one sequence position when a valid query fits.",
+        "Generation stops on EOS, configured stop IDs, token limit, sequence limit, or output limit; invalid logits fail explicitly rather than selecting pad.",
+        "A null generation config uses greedy decoding and at most one retrieved context node by default.",
+        "KHOAI_QUERY_DEBUG=1 logs prompt token counts, context clipping, generated token IDs, and stop reason to stderr; visible output hides control tokens and strips the initial Metaspace marker without writing partial pieces."
       ]
     },
     "ci-verification": {
@@ -340,7 +344,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The example executable loads model, vocabulary, and graph; sets a prompt, resets the session, runs one query, and reports peak RSS.",
+      "description": "The executable loads matching artifacts, supplies an SFT-style system prompt through the wrapper, runs a deterministic one-node-context query by default, and reports response, diagnostics, and peak RSS.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -350,15 +354,17 @@
       ],
       "invariants": [
         "The CLI requires MODEL.bin, VOCAB.bin, GRAPH.kgraph, and QUERY arguments; SYSTEM_PROMPT is optional.",
-        "The CLI resets the session before querying and uses a 16384-byte response buffer with fixed generation and retrieval defaults.",
+        "The CLI resets the session before querying and uses a 16384-byte response buffer.",
         "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
-        "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt."
+        "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt.",
+        "The query.sh wrapper defaults to the corpus command-assistance system prompt; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
+        "The CLI uses greedy decoding and one retrieved context node by default; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, and KHOAI_CONTEXT_NODES can override generation and retrieval limits."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever validates KGRP graphs, indexes labels and content for BM25, and expands directed weighted edges into prompt context.",
+      "description": "The C++ retriever validates KGRP graphs, ranks labels and content with BM25, traverses directed edges, and emits compact graph-node context lines for the SFT prompt.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
@@ -368,7 +374,8 @@
         "KGRP version 1 uses a packed 56-byte header, 16-byte node records, 64-bit CSR offsets, 12-byte directed edge records, and NUL-terminated strings.",
         "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
         "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection.",
-        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types, visiting nodes through a bounded weighted frontier."
+        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types, visiting nodes through a bounded weighted frontier.",
+        "Retrieved context emits one complete Nút đồ thị line per selected node, using stored node ID and content; edge traversal does not inject partial edge annotations into prompt text."
       ]
     },
     "runtime-tokenizer": {

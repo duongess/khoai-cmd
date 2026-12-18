@@ -1,7 +1,7 @@
 @startuml
 title Query through the C ABI
 start
-:Create engine with specified or default 420 MiB arena;
+:Create engine and read BOS and debug environment flags;
 :Load matching model and KVOC vocabulary;
 if (Graph supplied?) then (yes)
   :Load and validate KGRP graph;
@@ -11,17 +11,23 @@ endif
 if (Prefix already evaluated?) then (yes)
   :Retain only prefix KV entries;
 else (no)
-  :Evaluate system prefix once;
+  :Evaluate system prefix with optional BOS;
 endif
-:Encode full user query;
+:Encode full user query and response marker;
 if (Graph loaded?) then (yes)
   :BM25 rank and traverse directed edges;
-  :Encode and clip context to leave room for user query;
+  :Keep complete graph context lines that fit before the user query;
 endif
+:Optionally log prompt counts and context clipping;
 :Evaluate prompt tokens;
 repeat
-  :Sample next token and append visible piece;
+  :Check finite logits and sample next token;
+  :Optionally log raw token ID;
+  if (Visible token?) then (yes)
+    :Append whole UTF-8 piece and strip initial Metaspace marker;
+  endif
 repeat while (No EOS, stop ID, token limit, sequence limit, or output limit?) is (yes)
+:Optionally log stop reason;
 :Retain evaluated system prefix KV entries;
 :Return NUL-terminated response or error status;
 stop

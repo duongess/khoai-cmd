@@ -1,5 +1,8 @@
 #include "khoai_llm.h"
+#include <cerrno>
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -43,14 +46,46 @@ int main(int argc, char** argv) {
         khoai_engine_free(engine);
         return 1;
     }
-    if (khoai_set_system_prompt(engine, argc > 5 ? argv[5] : "") != 0) {
+    const char* env_prompt = std::getenv("KHOAI_SYSTEM_PROMPT");
+    if (khoai_set_system_prompt(engine, argc > 5 ? argv[5] : (env_prompt ? env_prompt : "")) != 0) {
         std::cerr << "failed to set system prompt\n";
         khoai_engine_free(engine);
         return 1;
     }
     khoai_reset_session(engine);
     char output[16384] = {};
-    const khoai_generation_config config{128, 0.7f, 0.9f, 1.1f, nullptr, 0, 3, 2, 0.5f, 12, nullptr, 0};
+    khoai_generation_config config{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 0.5f, 1, nullptr, 0};
+    if (const char* value = std::getenv("KHOAI_TEMPERATURE")) {
+        char* end = nullptr;
+        config.temperature = std::strtof(value, &end);
+        if (end == value || *end || !std::isfinite(config.temperature)) {
+            std::cerr << "invalid KHOAI_TEMPERATURE\n";
+            khoai_engine_free(engine);
+            return 2;
+        }
+    }
+    if (const char* value = std::getenv("KHOAI_MAX_TOKENS")) {
+        char* end = nullptr;
+        errno = 0;
+        const auto count = std::strtoul(value, &end, 10);
+        if (end == value || *end || errno || count == 0 || count > UINT32_MAX) {
+            std::cerr << "invalid KHOAI_MAX_TOKENS\n";
+            khoai_engine_free(engine);
+            return 2;
+        }
+        config.max_tokens = static_cast<uint32_t>(count);
+    }
+    if (const char* value = std::getenv("KHOAI_CONTEXT_NODES")) {
+        char* end = nullptr;
+        errno = 0;
+        const auto count = std::strtoul(value, &end, 10);
+        if (end == value || *end || errno || count > UINT32_MAX) {
+            std::cerr << "invalid KHOAI_CONTEXT_NODES\n";
+            khoai_engine_free(engine);
+            return 2;
+        }
+        config.max_context_nodes = static_cast<uint32_t>(count);
+    }
     const int result = khoai_query(engine, argv[4], &config, output, sizeof(output));
     if (result == 0) std::cout << output << '\n';
     else std::cerr << "query failed\n";

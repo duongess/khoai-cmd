@@ -35,6 +35,7 @@ rectangle "Khoai LLM" {
   usecase "Run sample end-to-end demo" as Demo
   usecase "Verify binary format parity" as Parity
   usecase "Run CI verification" as VerifyCI
+  usecase "Inspect query diagnostics" as Diagnose
 }
 Dev --> Build
 Dev --> Prepare
@@ -53,6 +54,8 @@ App --> LoadGraph
 App --> Prompt
 App --> Query
 User --> CLI
+User --> Diagnose
+Diagnose ..> Query : <<include>>
 CLI ..> Load : <<include>>
 CLI ..> LoadGraph : <<include>>
 CLI ..> Prompt : <<include>>

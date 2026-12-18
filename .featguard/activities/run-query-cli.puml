@@ -2,12 +2,15 @@
 title Run reference query CLI
 start
 :Query wrapper selects local model, vocabulary, and graph paths;
-:Read model, vocabulary, graph, query, and optional system prompt arguments;
-:Create default engine;
-:Load model and matching vocabulary;
+:Read query and positional or environment system prompt;
+:Use corpus command-assistance prompt by default in wrapper;
+:Create engine with BOS off unless enabled by environment;
+:Load matching model and vocabulary;
 :Load graph and set system prompt;
 :Reset session;
-:Run one query with default generation config;
+:Use greedy decoding and one context node by default;
+:Apply optional generation and context environment overrides;
+:Run one query and optionally log diagnostics;
 if (Query succeeded?) then (yes)
   :Print response to stdout;
 else (no)
