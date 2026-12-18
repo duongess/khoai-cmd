@@ -8,21 +8,28 @@ endif
 :Load prepared config.json and compare with active profile;
 :Verify KVOC header has exact profile vocabulary size;
 :Construct KhoaiLM with optional checkpointing;
-if (Resume checkpoint?) then (yes)
-  :Load matching state dictionary;
+if (Resume requested?) then (yes)
+  if (Checkpoint exists?) then (yes)
+    :Load matching state dictionary;
+  else (no)
+    :Warn that training starts from new weights;
+  endif
 endif
 if (Training requested?) then (yes)
   if (SFT mode?) then (yes)
     :Load SFT input and masked target arrays;
-    :Cap learning rate at 1e-4;
+    :Cap target learning rate at 1e-4;
+    :Shuffle sample indices and traverse each full epoch;
   else (no)
     :Load uint16 pretraining stream;
   endif
   repeat
-    :Sample one or more batches with (batch, sequence) shape;
+    :Set optimizer learning rate from linear warmup and cosine decay;
+    :Take successive shuffled SFT batches or sample pretraining batches;
     :Compute causal loss under CUDA bfloat16 or scaled float16 autocast when available;
     :Accumulate normalized gradients and scalar loss without retaining microbatch graphs;
     :Clip gradients to 1.0 and update weights;
+    :Update loss EMA and log step loss, EMA, and learning rate;
   repeat while (More steps?) is (yes)
 endif
 :Save PyTorch checkpoint;

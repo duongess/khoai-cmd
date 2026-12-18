@@ -459,7 +459,7 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "The trainer loads the prepared profile metadata and exact-size KVOC, trains or resumes pretraining/SFT, and exports a Q4 model only when config and artifact headers match the active profile.",
+      "description": "The trainer loads prepared profile metadata and exact-size KVOC, trains or resumes pretraining/SFT using shuffled SFT epochs, warmup and cosine learning rate scheduling, and loss EMA logging, then exports a Q4 model only when config and artifact headers match the active profile.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
@@ -475,6 +475,9 @@
         "Pretraining reads uint16 train.bin; SFT reads uint16 sft_x.bin and int32 sft_y.bin shaped by max_seq_len.",
         "Training and export reject missing or stale profile metadata and KVOC counts rather than changing the profile vocabulary size.",
         "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
+        "SFT batches traverse shuffled sample indices without replacement through each complete epoch and reshuffle at epoch boundaries; gradient accumulation consumes successive samples from the stream.",
+        "Each optimizer step uses linear warmup over the first min(100, ceil(5% of total steps)) steps, then cosine decay to 10% of the target learning rate; logs include current loss, exponential moving average loss, and current learning rate.",
+        "A requested resume without an existing checkpoint emits a clear warning before training from newly initialized weights.",
         "Q4_0 export packs 32 values into an 18-byte block with float16 scale and biased low/high nibbles; tensor element count must be divisible by 32.",
         "Export writes the active profile's 64-byte header, float32 norm vectors, then Q4 matrix families in the exact order the C++ loader reads.",
         "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, verifies full KHOA and KVOC headers against prepared metadata, and copies a matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin.",
