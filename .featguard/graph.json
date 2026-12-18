@@ -92,6 +92,29 @@
         "CI executes the 30-step temporary-workspace demo."
       ]
     },
+    "cmd-s-slot-dataset": {
+      "id": "cmd-s-slot-dataset",
+      "name": "Graph-grounded cmd-s slot-filling dataset builder",
+      "description": "A standalone Python 3.12 standard-library CLI validates a command graph, generates reproducible bilingual slot-filling and candidate-rejection JSONL records, assigns exact-template node groups to domain-stratified train, validation, and test splits, applies protected query noise, and reports distribution and quality metrics.",
+      "files": [
+        "scripts/build_dataset_70k.py",
+        "tests/test_build_dataset.py"
+      ],
+      "dependsOn": [
+        "curated-workflow-graph",
+        "query-cli"
+      ],
+      "invariants": [
+        "Input nodes must declare id, tool, domain, tags, bilingual summaries, template, and typed slot objects; invalid node IDs are reported and legacy instructions JSONL is never read or migrated.",
+        "A normal run writes exactly the requested record total across train.jsonl, val.jsonl, and test_auto.jsonl; dry-run writes no files.",
+        "Positive targets contain parseable filled commands, missing required arguments use listed angle placeholders, and negative targets are the string none.",
+        "Every input node, including vague and CWD aliases, remains in the split assignment; nodes with an identical template string share one split while domain-level train, validation, and test counts remain stratified.",
+        "Query nodes, chain nodes, and candidate templates never cross node-stratified train, validation, and test boundaries; quoted command operators are not treated as chain separators.",
+        "Every generated slot value occurs verbatim in the clean query and filled target, with shell-safe quoting; sampled nondefault values remain broadly distributed.",
+        "Noise changes only query text in place for 8 to 10 percent of records, preserves protected slot and error spans, and retains clean_query for paired evaluation.",
+        "Final records have stable content hashes, unique query/context/template triples, and no more than three normalized near duplicates per node, language, scenario, and pair type."
+      ]
+    },
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",

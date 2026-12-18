@@ -1,0 +1,34 @@
+@startuml
+title Build graph-grounded cmd-s slot-filling dataset
+start
+:Read command graph and optional query seeds;
+if (Required node fields and typed slots valid?) then (yes)
+  :Group all nodes by exact template and stratify intact groups by domain;
+else (no)
+  :Report offending node IDs and exit nonzero;
+  stop
+endif
+:Allocate node quotas and scenario, pair, and language counts;
+repeat
+  :Choose a query node and scenario;
+  :Render seed or combinatorial fallback query;
+  :Fill and shell-quote slot values or list missing arguments;
+  if (Workflow chain?) then (yes)
+    :Require next-step nodes in the same split;
+    :Join filled commands with CHAIN marker;
+  endif
+  if (Candidate does not fit?) then (yes)
+    :Select eligible same-split negative template or downgrade;
+    :Set target to none;
+  endif
+repeat while (More records?) is (yes)
+:Mutate 8 to 10 percent of query texts while protecting slots and error lines;
+:Validate targets, slot verbatim values, duplicates, and split isolation;
+:Print counts, fallbacks, diversity, and test noise summary;
+if (Dry run?) then (yes)
+  :Write nothing;
+else (no)
+  :Write train.jsonl, val.jsonl, and test_auto.jsonl;
+endif
+stop
+@enduml

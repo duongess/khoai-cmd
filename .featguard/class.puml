@@ -156,6 +156,12 @@ package "Python training and tools" {
     +topics_from(path)
     +processed_ids(path)
   }
+  class "Slot dataset builder" as SlotDataset {
+    +load_graph(path)
+    +split_nodes(nodes)
+    +generate(nodes, edges, seeds, total, seed)
+    +validate_record(row)
+  }
   class "Diacritic augmentation script" as DiacriticAugmentor {
     +strip_diacritics(text)
     +main()
@@ -221,6 +227,8 @@ GraphDistiller --> DistillClient
 QADistiller --> DistillClient
 GraphDistiller --> GraphCompiler : writes JSON input
 QADistiller --> Corpus : writes SFT JSONL input
+SlotDataset --> CuratedGraphNode : reads validated templates
+SlotDataset ..> khoai_query : follows CWD and CHAIN conventions
 DiacriticAugmentor ..> Corpus : produces optional JSONL input
 GraphEditorHandler --> GraphCompiler
 GraphCompiler --> CuratedGraphNode : reads curated JSON
