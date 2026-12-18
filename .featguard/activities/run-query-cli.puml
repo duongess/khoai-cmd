@@ -12,10 +12,10 @@ endif
 :Load matching model and vocabulary;
 :Load graph and set system prompt;
 :Reset session;
-:Use greedy decoding and one context node by default;
-:Apply optional generation and context environment overrides;
+:Use greedy decoding, one context node, and min_score 16 by default;
+:Apply optional generation, node count, and min_score environment overrides;
 :Apply optional repeat penalty and command line stop;
-:Run one query and optionally log diagnostics;
+:Run one query and optionally log RAG selection and final prompt;
 if (Query succeeded?) then (yes)
   :Print response to stdout;
 else (no)

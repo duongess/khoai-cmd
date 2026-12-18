@@ -37,7 +37,7 @@ rectangle "Khoai LLM" {
   usecase "Run sample end-to-end demo" as Demo
   usecase "Verify binary format parity" as Parity
   usecase "Run CI verification" as VerifyCI
-  usecase "Inspect query diagnostics" as Diagnose
+  usecase "Inspect query and RAG diagnostics" as Diagnose
   usecase "Add working directory context" as CwdContext
   usecase "Stop repeated command lines" as StopRepeats
 }

@@ -36,7 +36,7 @@
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The public C ABI owns the arena, tokenizer, transformer, optional graph retrieval, SFT-aligned prompt prefix, and synchronous response generation with optional diagnostics and an opt-in duplicate command line stop.",
+      "description": "The public C ABI owns the arena, tokenizer, transformer, optional intent-filtered graph retrieval, SFT-aligned prompt assembly, and synchronous response generation with opt-in RAG prompt diagnostics and duplicate command line stopping.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -56,11 +56,11 @@
         "Queries are synchronous and one engine instance is used by one thread at a time.",
         "A new system prompt or reset invalidates cached prefix state; subsequent queries retain only the evaluated system prefix.",
         "Inference omits BOS by default to match SFT prompts; KHOAI_ADD_BOS=1 restores BOS insertion at engine creation without changing the C ABI.",
-        "Query context retains complete retrieved lines that fit after prefix and before the full user query and response marker; generation has at least one sequence position when a valid query fits.",
+        "Query context retains complete compact reference lines that fit after prefix and before the full user query and response marker; queries with no qualifying graph nodes use the SFT query template without context, and generation retains one position when a valid query fits.",
         "Generation stops on EOS, configured stop IDs, token limit, sequence limit, or output limit; invalid logits fail explicitly rather than selecting pad.",
         "Repeat penalty adjusts finite logits before greedy or sampled selection; KHOAI_STOP_REPEAT_LINES=1 removes an immediately duplicated CMD or CHAIN line and stops generation.",
-        "A null generation config uses greedy decoding and at most one retrieved context node by default.",
-        "KHOAI_QUERY_DEBUG=1 logs prompt token counts, context clipping, generated token IDs, and stop reason to stderr; visible output hides control tokens and strips the initial Metaspace marker without writing partial pieces."
+        "A null generation config uses greedy decoding, a default BM25 min_score of 16.0, and at most one retrieved context node.",
+        "KHOAI_QUERY_DEBUG=1 logs token counts, clipping, generated IDs, and stop reason; KHOAI_DEBUG_RAG=1 logs selected node IDs, scores, labels, and the final prompt to stderr; visible output hides control tokens and strips the initial Metaspace marker without partial pieces."
       ]
     },
     "ci-verification": {
@@ -353,7 +353,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The executable loads matching artifacts, supplies an SFT-style system prompt through the wrapper, runs a deterministic one-node-context query by default, and supports optional CWD markers, arena size, repeat penalty, duplicate-line stopping, diagnostics, and peak RSS reporting.",
+      "description": "The reference CLI loads matching artifacts, supplies the SFT-style system prompt, uses conservative one-node RAG by default, and supports optional CWD markers, retrieval score and node limits, arena size, repeat controls, diagnostics, and peak RSS reporting.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -367,16 +367,17 @@
         "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
         "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt.",
         "The query.sh wrapper defaults to the corpus command-assistance system prompt; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
-        "The CLI uses greedy decoding and one retrieved context node by default; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, and KHOAI_CONTEXT_NODES can override generation and retrieval limits.",
+        "The CLI uses greedy decoding and at most one retrieved context node by default with min_score 16.0; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, KHOAI_CONTEXT_NODES, and KHOAI_MIN_SCORE can override generation and retrieval limits, and KHOAI_CONTEXT_NODES=0 disables retrieval.",
         "KHOAI_ARENA_MB optionally selects an arena of 1 through 1920 MiB, while an unset value preserves khoai_engine_create(0) and its 420 MiB default.",
         "KHOAI_REPEAT_PENALTY optionally selects a finite value at least 1; unset keeps the 1.1 default.",
-        "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query."
+        "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query.",
+        "KHOAI_DEBUG_RAG=1 logs selected node scores and the exact assembled prompt to stderr."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever validates KGRP graphs, ranks labels and content with BM25, traverses directed edges, and emits compact graph-node context lines for the SFT prompt.",
+      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and returns selected node metadata alongside legacy context lines.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
@@ -385,9 +386,9 @@
       "invariants": [
         "KGRP version 1 uses a packed 56-byte header, 16-byte node records, 64-bit CSR offsets, 12-byte directed edge records, and NUL-terminated strings.",
         "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
-        "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection.",
-        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types, visiting nodes through a bounded weighted frontier.",
-        "Retrieved context emits one complete Nút đồ thị line per selected node, using stored node ID and content; edge traversal does not inject partial edge annotations into prompt text."
+        "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection; strict inference mode also requires a matching domain and informative intent terms.",
+        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference mode traverses only nodes that pass score and intent filtering.",
+        "Legacy retrieved context emits one complete Nút đồ thị line per selected node using stored node ID and content; selected metadata reports node ID, label, and score without partial edge annotations."
       ]
     },
     "runtime-tokenizer": {

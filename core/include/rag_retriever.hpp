@@ -44,6 +44,12 @@ struct RetrievalConfig {
     std::vector<std::string> allowed_edge_types;
 };
 
+struct RetrievedNode {
+    std::string id;
+    std::string label;
+    double score;
+};
+
 class RagRetriever {
 public:
     RagRetriever() = default;
@@ -51,7 +57,9 @@ public:
     RagRetriever(const RagRetriever&) = delete;
     RagRetriever& operator=(const RagRetriever&) = delete;
     bool load_graph(const std::string& path);
-    std::string retrieve_context(const std::string& query, const RetrievalConfig& config = {}) const;
+    std::string retrieve_context(const std::string& query, const RetrievalConfig& config = {},
+                                 std::vector<RetrievedNode>* selected = nullptr,
+                                 bool require_intent_match = false) const;
     std::size_t node_count() const noexcept { return header_ ? header_->node_count : 0; }
 
 private:

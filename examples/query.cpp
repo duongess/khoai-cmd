@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     }
     khoai_reset_session(engine);
     char output[16384] = {};
-    khoai_generation_config config{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 0.5f, 1, nullptr, 0};
+    khoai_generation_config config{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 16.0f, 1, nullptr, 0};
     if (const char* value = std::getenv("KHOAI_REPEAT_PENALTY")) {
         char* end = nullptr;
         config.repeat_penalty = std::strtof(value, &end);
@@ -105,6 +105,15 @@ int main(int argc, char** argv) {
             return 2;
         }
         config.max_context_nodes = static_cast<uint32_t>(count);
+    }
+    if (const char* value = std::getenv("KHOAI_MIN_SCORE")) {
+        char* end = nullptr;
+        config.min_score = std::strtof(value, &end);
+        if (end == value || *end || !std::isfinite(config.min_score) || config.min_score < 0) {
+            std::cerr << "invalid KHOAI_MIN_SCORE\n";
+            khoai_engine_free(engine);
+            return 2;
+        }
     }
     const int result = khoai_query(engine, argv[4], &config, output, sizeof(output));
     if (result == 0) std::cout << output << '\n';

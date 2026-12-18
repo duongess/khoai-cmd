@@ -9,6 +9,7 @@ package "C ABI and CLI" {
     +RagRetriever rag
     +add_bos
     +debug
+    +debug_rag
     +stop_repeat_lines
     +query(config, output)
   }
@@ -17,7 +18,7 @@ package "C ABI and CLI" {
     +temperature
     +top_p
     +repeat_penalty
-    +retrieval limits
+    +retrieval limits and min_score
   }
   class "C ABI functions" as CAbi {
     +khoai_version(): const char*
@@ -25,7 +26,7 @@ package "C ABI and CLI" {
     +khoai_query()
   }
   class khoai_query <<CLI>> {
-    +system prompt and generation overrides
+    +system prompt, generation, and retrieval overrides
     +optional CWD context and arena size
   }
 }
@@ -48,7 +49,12 @@ package "C++ inference core" {
   }
   class RagRetriever {
     +load_graph(path)
-    +retrieve_context(query, config)
+    +retrieve_context(query, config, selected, strict)
+  }
+  class RetrievedNode {
+    +id
+    +label
+    +score
   }
   class RetrievalConfig
   class ModelHeader <<packed 64 bytes>>
@@ -178,6 +184,7 @@ RagRetriever --> GraphHeader
 RagRetriever --> GraphNode
 RagRetriever --> GraphEdge
 RagRetriever --> RetrievalConfig
+RagRetriever --> RetrievedNode : reports selected matches
 KhoaiConfig --> ModelHeader : exports compatible header
 KhoaiLM *-- TransformerBlock
 KhoaiLM --> KhoaiConfig

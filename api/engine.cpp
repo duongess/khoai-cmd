@@ -26,6 +26,7 @@ struct khoai_engine {
         };
         add_bos = enabled("KHOAI_ADD_BOS");
         debug = enabled("KHOAI_QUERY_DEBUG");
+        debug_rag = enabled("KHOAI_DEBUG_RAG");
         stop_repeat_lines = enabled("KHOAI_STOP_REPEAT_LINES");
     }
     khoai::StaticArena arena;
@@ -41,6 +42,7 @@ struct khoai_engine {
     bool prefix_ready = false;
     bool add_bos = false;
     bool debug = false;
+    bool debug_rag = false;
     bool stop_repeat_lines = false;
 };
 
@@ -200,7 +202,7 @@ int khoai_query(khoai_engine* engine, const char* query,
                 const khoai_generation_config* config, char* output, size_t output_capacity) {
     if (!engine || !engine->model || !query || !output || output_capacity == 0) return -1;
     output[0] = '\0';
-    const khoai_generation_config defaults{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 0.5f, 1, nullptr, 0};
+    const khoai_generation_config defaults{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 16.0f, 1, nullptr, 0};
     const auto& cfg = config ? *config : defaults;
     if ((cfg.stop_token_count && !cfg.stop_tokens) ||
         (cfg.allowed_edge_type_count && !cfg.allowed_edge_types) ||
@@ -224,6 +226,7 @@ int khoai_query(khoai_engine* engine, const char* query,
         auto user_tokens = engine->tokenizer.encode(user_prompt, false);
         if (engine->prefix.size() + user_tokens.size() >= max_seq || user_tokens.empty()) return -1;
         std::vector<uint32_t> tokens;
+        std::string context_text;
         std::size_t context_total = 0;
         bool context_clipped = false;
         if (engine->graph_loaded) {
@@ -236,23 +239,34 @@ int khoai_query(khoai_engine* engine, const char* query,
                 if (!cfg.allowed_edge_types[i]) return -1;
                 retrieval.allowed_edge_types.emplace_back(cfg.allowed_edge_types[i]);
             }
-            const std::string context = engine->rag.retrieve_context(query, retrieval);
-            if (!context.empty()) {
+            std::vector<khoai::RetrievedNode> retrieved;
+            engine->rag.retrieve_context(query, retrieval, &retrieved, true);
+            if (!retrieved.empty()) {
                 const std::size_t room = max_seq - engine->prefix.size() - user_tokens.size() - 1;
-                context_total = engine->tokenizer.encode("<|context|>" + context, false).size();
-                std::size_t begin = 0;
-                while (begin < context.size()) {
-                    const auto end = context.find('\n', begin);
-                    const auto length = end == std::string::npos ? context.size() - begin : end - begin;
-                    const std::string candidate = context.substr(0, begin + length);
+                const std::string heading = "Tham khảo tác vụ liên quan (không phải đáp án):\n";
+                std::string all_context = heading;
+                for (const auto& node : retrieved)
+                    all_context += "- " + node.id + ": " + node.label + "\n";
+                context_total = engine->tokenizer.encode("<|context|>" + all_context, false).size();
+                for (const auto& node : retrieved) {
+                    const std::string candidate = (context_text.empty() ? heading : context_text) +
+                                                  "- " + node.id + ": " + node.label + "\n";
                     auto encoded = engine->tokenizer.encode("<|context|>" + candidate, false);
                     if (encoded.size() > room) { context_clipped = true; break; }
+                    context_text = candidate;
                     tokens = std::move(encoded);
-                    if (end == std::string::npos) break;
-                    begin = end + 1;
+                    if (engine->debug_rag)
+                        std::fprintf(stderr, "[rag] node=%s score=%.3f label=%s\n",
+                                     node.id.c_str(), node.score, node.label.c_str());
                 }
                 if (tokens.size() < context_total) context_clipped = true;
             }
+        }
+        if (engine->debug_rag) {
+            if (context_text.empty()) std::fprintf(stderr, "[rag] nodes=none\n");
+            const std::string prompt = (engine->system_prompt.empty() ? "" : engine->system_prompt + "\n") +
+                                       (context_text.empty() ? "" : "<|context|>" + context_text) + user_prompt;
+            std::fprintf(stderr, "[rag] prompt_begin\n%s\n[rag] prompt_end\n", prompt.c_str());
         }
         if (engine->debug) std::fprintf(stderr,
             "[khoai] prompt prefix=%zu context=%zu/%zu user=%zu total=%zu clipped=%d bos=%d\n",

@@ -1,7 +1,7 @@
 @startuml
 title Query through the C ABI
 start
-:Create engine and read BOS and debug environment flags;
+:Create engine and read BOS, query debug, and RAG debug flags;
 :Load matching model and KVOC vocabulary;
 if (Graph supplied?) then (yes)
   :Load and validate KGRP graph;
@@ -15,9 +15,16 @@ else (no)
 endif
 :Encode full user query and response marker;
 if (Graph loaded?) then (yes)
-  :BM25 rank and traverse directed edges;
-  :Keep complete graph context lines that fit before the user query;
+  :BM25 rank with configured minimum score;
+  :Require matching domain and informative intent terms;
+  :Traverse only qualified nodes within the configured limit;
+  if (Qualified reference lines fit?) then (yes)
+    :Insert compact reference labels in the SFT context section;
+  else (no)
+    :Use the SFT query template without graph context;
+  endif
 endif
+:Optionally log selected node scores and the final prompt;
 :Optionally log prompt counts and context clipping;
 :Evaluate prompt tokens;
 repeat

@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <queue>
 #include <sstream>
+#include <unordered_set>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -183,10 +184,40 @@ bool RagRetriever::load_graph(const std::string& path) {
     avg_length_ = doc_lengths_.empty() ? 0 : double(total) / doc_lengths_.size();
     return true;
 }
-std::string RagRetriever::retrieve_context(const std::string& query, const RetrievalConfig& config) const {
+std::string RagRetriever::retrieve_context(const std::string& query, const RetrievalConfig& config,
+                                           std::vector<RetrievedNode>* selected,
+                                           bool require_intent_match) const {
+    if (selected) selected->clear();
     if (!header_ || doc_lengths_.empty() || config.top_k == 0 || config.max_nodes == 0) return {};
     auto terms = tokenize_normalized(normalize_vi_ascii(query));
     if (terms.empty()) return {};
+    static const std::unordered_set<std::string> generic = {
+        "git", "docker", "xem", "kiem", "tra", "cho", "toi", "minh", "cua", "trong",
+        "dang", "cac", "va", "roi", "lai", "tren", "nay", "nao", "lam", "sao",
+        "can", "muon", "bang", "voi", "the", "bi", "file", "tep", "thay", "doi",
+        "container", "chay", "ban", "hien", "tai"
+    };
+    std::vector<std::string> intent_terms;
+    for (const auto& term : terms)
+        if (!generic.contains(term) && std::find(intent_terms.begin(), intent_terms.end(), term) == intent_terms.end())
+            intent_terms.push_back(term);
+    if (require_intent_match && intent_terms.empty()) return {};
+    std::string domain;
+    if (std::find(terms.begin(), terms.end(), "git") != terms.end()) domain = "git-";
+    else if (std::find(terms.begin(), terms.end(), "docker") != terms.end()) domain = "docker-";
+    else if (std::find(terms.begin(), terms.end(), "cargo") != terms.end()) domain = "rust-";
+    else if (std::find(terms.begin(), terms.end(), "python") != terms.end()) domain = "python-";
+    const auto intent_match = [&](uint32_t i) {
+        const std::string_view id = graph_string(nodes_[i].id);
+        if (id.starts_with("vague-") || id.starts_with("scaffold-") ||
+            (!domain.empty() && !id.starts_with(domain))) return false;
+        const auto label_terms = tokenize_normalized(normalize_vi_ascii(
+            std::string(id) + " " + std::string(graph_string(nodes_[i].label))));
+        std::size_t matched = 0;
+        for (const auto& term : intent_terms)
+            if (std::find(label_terms.begin(), label_terms.end(), term) != label_terms.end()) ++matched;
+        return matched >= std::min<std::size_t>(2, intent_terms.size());
+    };
     std::vector<std::pair<double, uint32_t>> scores;
     const double count = double(doc_lengths_.size());
     std::vector<double> relevance(doc_lengths_.size(), 0.0);
@@ -201,8 +232,12 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
                      (double(posting.frequency) + 1.5 * (0.25 + 0.75 * length));
         }
     }
-    for (uint32_t i = 0; i < relevance.size(); ++i)
-        if (relevance[i] >= config.min_score && relevance[i] > 0) scores.emplace_back(relevance[i], i);
+    std::vector<bool> eligible(relevance.size(), false);
+    for (uint32_t i = 0; i < relevance.size(); ++i) {
+        eligible[i] = relevance[i] >= config.min_score && relevance[i] > 0 &&
+                      (!require_intent_match || intent_match(i));
+        if (eligible[i]) scores.emplace_back(relevance[i], i);
+    }
     std::sort(scores.begin(), scores.end(), [](const auto& a, const auto& b) {
         return a.first > b.first || (a.first == b.first && a.second < b.second);
     });
@@ -218,6 +253,7 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
     std::size_t emitted = 0;
     while (!frontier.empty() && emitted < config.max_nodes) {
         const auto step = frontier.top(); frontier.pop();
+        if (require_intent_match && !eligible[step.node]) continue;
         if (seen[step.node]) continue;
         seen[step.node] = true;
         const auto& node = nodes_[step.node];
@@ -226,6 +262,8 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
         result += graph_string(node.id);
         result += "; mô tả và lệnh: ";
         result += graph_string(node.content);
+        if (selected) selected->push_back({std::string(graph_string(node.id)),
+                                          std::string(graph_string(node.label)), relevance[step.node]});
         ++emitted;
         if (step.depth >= config.max_hops) continue;
         for (uint64_t e = csr_[step.node]; e < csr_[step.node + 1]; ++e) {
