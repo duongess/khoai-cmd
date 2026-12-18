@@ -8,8 +8,9 @@ repeat
   :Select the next batch of up to 60 seeds;
   :Create one command node per seed and split bundled actions;
   :Write bilingual labels, CLI examples, and Vietnamese summaries;
+  :Explain how to verify missing container, pod, or PID targets;
   :Add directed next_step, fixes_error, alternative, and requires edges;
-  :Append nodes and edges without duplicate IDs;
+  :Append nodes and edges without duplicate IDs or endpoint pairs;
   :Validate fields, weights, IDs, and endpoints;
 repeat while (More seeds remain?) is (yes)
 :Compile curated JSON to KGRP and inspect counts;

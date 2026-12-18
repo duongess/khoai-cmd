@@ -1,7 +1,7 @@
 @startuml
 title Distill directed command graph from raw seeds
 start
-:Read seed items with stable IDs;
+:Read seed items with stable IDs and target verification guidance;
 :Load existing curated graph and progress;
 if (Graph is absent?) then (yes)
   :Reset processed-seed progress;

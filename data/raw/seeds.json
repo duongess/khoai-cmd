@@ -308,12 +308,12 @@
     {
       "seed_id": "docker-logs",
       "label": "Follow Docker logs / Theo dõi log Docker",
-      "content": "Xem 100 dòng log gần nhất và tiếp tục theo dõi bằng `docker logs --tail 100 -f web`; `-f` theo dõi đầu ra mới."
+      "content": "Xem 100 dòng log gần nhất và tiếp tục theo dõi bằng `docker logs --tail 100 -f web`; `-f` theo dõi đầu ra mới. Nếu chưa có tên container, liệt kê bằng `docker ps -a` rồi xác nhận tên trước."
     },
     {
       "seed_id": "docker-exec",
       "label": "Run command in a container / Chạy lệnh trong container",
-      "content": "Mở shell trong container đang chạy bằng `docker exec -it web sh`; `-i` giữ đầu vào, `-t` tạo terminal."
+      "content": "Mở shell trong container đang chạy bằng `docker exec -it web sh`; `-i` giữ đầu vào, `-t` tạo terminal. Nếu chưa có tên container, liệt kê bằng `docker ps -a` rồi xác nhận tên trước."
     },
     {
       "seed_id": "docker-compose",
@@ -363,12 +363,12 @@
     {
       "seed_id": "kubectl-describe",
       "label": "Inspect a Kubernetes pod / Xem chi tiết pod Kubernetes",
-      "content": "Xem trạng thái, sự kiện và lý do pod lỗi bằng `kubectl describe pod web-abc -n demo`; phần Events thường giúp chẩn đoán."
+      "content": "Xem trạng thái, sự kiện và lý do pod lỗi bằng `kubectl describe pod web-abc -n demo`; phần Events thường giúp chẩn đoán. Nếu chưa có tên pod, liệt kê bằng `kubectl get pods -n demo` rồi xác nhận tên trước."
     },
     {
       "seed_id": "kubectl-logs",
       "label": "Read Kubernetes logs / Đọc log Kubernetes",
-      "content": "Xem 100 dòng log gần nhất của deployment bằng `kubectl logs deployment/web -n demo --tail=100`; `--tail` giới hạn lượng log."
+      "content": "Xem 100 dòng log gần nhất của deployment bằng `kubectl logs deployment/web -n demo --tail=100`; `--tail` giới hạn lượng log. Nếu chưa có tên pod hoặc deployment, liệt kê bằng `kubectl get pods,deploy -n demo` rồi xác nhận tên trước."
     },
     {
       "seed_id": "kubectl-exec",
@@ -903,7 +903,7 @@
     {
       "seed_id": "system-kill",
       "label": "Stop a process gracefully / Dừng tiến trình nhẹ nhàng",
-      "content": "Sau khi xác nhận PID bằng `ps`, gửi yêu cầu dừng bằng `kill -TERM 1234`; chỉ dùng `kill -KILL` nếu tiến trình không phản hồi."
+      "content": "Sau khi xác nhận PID bằng `ps`, gửi yêu cầu dừng bằng `kill -TERM 1234`; chỉ dùng `kill -KILL` nếu tiến trình không phản hồi. Nếu chưa có PID, liệt kê bằng `ps -ef` rồi xác nhận PID trước."
     },
     {
       "seed_id": "system-systemctl",

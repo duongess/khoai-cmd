@@ -134,6 +134,8 @@
         "Each node has exactly id, tool, label, command, summary, and tags fields; each edge has exactly source, target, edge_type, and weight fields.",
         "Node IDs are unique lowercase ASCII kebab-case; commands are nonempty raw CLI examples and summaries are concise Vietnamese with diacritics.",
         "Edge types are only next_step, fixes_error, alternative, or requires; each directed endpoint references an existing node and each finite weight is between 0.5 and 1.0.",
+        "No two edges share the same source and target node IDs.",
+        "Placeholder container, Kubernetes object, and process commands explain how to list and verify the target when it is not supplied.",
         "The graph contains no CMD or CHAIN tags, and data/graph.json compiles to KGRP with the graph compiler."
       ]
     },
@@ -161,7 +163,8 @@
         "The distillation stage wrappers are executable, fail on shell errors, offer --help, and default to data/raw/seeds.json, data/graph.json, and data/raw/instructions.jsonl.",
         "If the graph output is removed, graph distillation resets its processed-seed progress so a rerun rebuilds all nodes and edges.",
         "The curated raw seed file contains exactly 230 distinct lowercase hyphenated IDs, with concise bilingual English and Vietnamese labels and workflow-oriented content. Group counts are 30 File, Text \u0026 Archive; 28 Git; 22 Containers \u0026 K8s; 15 Databases; 60 Programming \u0026 Runtime CLIs; 22 Network \u0026 Security; 25 System, Hardware \u0026 Packages; 3 Self commands; and 25 Special cases.",
-        "The 25 special-case seeds comprise 8 CWD marker detections, 6 vague queries with three or four options, 6 scaffolds using explicit mkdir -p and touch without brace expansion, and 5 unknown-tool fallbacks that copy the exact tool name into khoai-cmd learn."
+        "The 25 special-case seeds comprise 8 CWD marker detections, 6 vague queries with three or four options, 6 scaffolds using explicit mkdir -p and touch without brace expansion, and 5 unknown-tool fallbacks that copy the exact tool name into khoai-cmd learn.",
+        "Seeds with placeholder container, Kubernetes object, or process IDs explain how to list and verify the target when it is not supplied."
       ]
     },
     "demo-workflow": {

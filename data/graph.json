@@ -112,7 +112,7 @@
     },
     {
       "id": "file-uniq",
-      "tool": "sort",
+      "tool": "uniq",
       "label": "Count repeated lines / Đếm dòng trùng",
       "command": "sort names.txt | uniq -c",
       "summary": "Đếm các dòng giống nhau sau khi sắp xếp bằng sort names.txt | uniq -c.",
@@ -135,7 +135,7 @@
     },
     {
       "id": "file-xargs",
-      "tool": "find",
+      "tool": "xargs",
       "label": "Pass paths as arguments / Truyền đường dẫn bằng xargs",
       "command": "find logs -name \"*.log\" -print0 | xargs -0 -r wc -l",
       "summary": "Tìm tệp log rồi đếm dòng an toàn bằng find logs -name \"*.log\" -print0 | xargs -0 -r wc -l.",
@@ -147,7 +147,7 @@
     },
     {
       "id": "file-tee",
-      "tool": "make",
+      "tool": "tee",
       "label": "Write and display output / Vừa lưu vừa xem đầu ra",
       "command": "make 2>&1 | tee build.log",
       "summary": "Vừa xem vừa lưu kết quả bằng make 2>&1 | tee build.log.",
@@ -680,7 +680,7 @@
       "tool": "docker",
       "label": "Follow Docker logs / Theo dõi log Docker",
       "command": "docker logs --tail 100 -f web",
-      "summary": "Xem 100 dòng log gần nhất và tiếp tục theo dõi bằng docker logs --tail 100 -f web.",
+      "summary": "Xem 100 dòng log gần nhất và tiếp tục theo dõi bằng docker logs --tail 100 -f web. Nếu chưa có tên container, liệt kê bằng docker ps -a rồi xác nhận tên trước.",
       "tags": [
         "docker",
         "logs"
@@ -691,7 +691,7 @@
       "tool": "docker",
       "label": "Run command in a container / Chạy lệnh trong container",
       "command": "docker exec -it web sh",
-      "summary": "Mở shell trong container đang chạy bằng docker exec -it web sh.",
+      "summary": "Mở shell trong container đang chạy bằng docker exec -it web sh. Nếu chưa có tên container, liệt kê bằng docker ps -a rồi xác nhận tên trước.",
       "tags": [
         "docker",
         "exec"
@@ -801,7 +801,7 @@
       "tool": "kubectl",
       "label": "Inspect a Kubernetes pod / Xem chi tiết pod Kubernetes",
       "command": "kubectl describe pod web-abc -n demo",
-      "summary": "Xem trạng thái, sự kiện và lý do pod lỗi bằng kubectl describe pod web-abc -n demo.",
+      "summary": "Xem trạng thái, sự kiện và lý do pod lỗi bằng kubectl describe pod web-abc -n demo. Nếu chưa có tên pod, liệt kê bằng kubectl get pods -n demo rồi xác nhận tên trước.",
       "tags": [
         "kubectl",
         "describe"
@@ -812,7 +812,7 @@
       "tool": "kubectl",
       "label": "Read Kubernetes logs / Đọc log Kubernetes",
       "command": "kubectl logs deployment/web -n demo --tail=100",
-      "summary": "Xem 100 dòng log gần nhất của deployment bằng kubectl logs deployment/web -n demo --tail=100.",
+      "summary": "Xem 100 dòng log gần nhất của deployment bằng kubectl logs deployment/web -n demo --tail=100. Nếu chưa có tên pod hoặc deployment, liệt kê bằng kubectl get pods,deploy -n demo rồi xác nhận tên trước.",
       "tags": [
         "kubectl",
         "logs"
@@ -996,7 +996,7 @@
       "tool": "mysql",
       "label": "Run a MySQL query / Chạy truy vấn MySQL",
       "command": "mysql -h localhost -u app -p appdb -e 'SELECT COUNT(*) FROM orders;'",
-      "summary": "Chạy một truy vấn rồi thoát bằng `mysql -h localhost -u app -p appdb -e 'SELECT COUNT(*) FROM orders.",
+      "summary": "Chạy một truy vấn rồi thoát bằng mysql -h localhost -u app -p appdb -e 'SELECT COUNT(*) FROM orders;'.",
       "tags": [
         "mysql",
         "query"
@@ -1044,7 +1044,7 @@
       "tool": "sqlite3",
       "label": "Query a SQLite database / Truy vấn SQLite",
       "command": "sqlite3 app.db \"SELECT name FROM sqlite_master WHERE type='table';\"",
-      "summary": "Liệt kê bảng trong tệp cơ sở dữ liệu bằng `sqlite3 app.db \"SELECT name FROM sqlite_master WHERE type='table'.",
+      "summary": "Liệt kê bảng trong tệp cơ sở dữ liệu bằng sqlite3 app.db \"SELECT name FROM sqlite_master WHERE type='table';\".",
       "tags": [
         "sqlite3",
         "query"
@@ -2238,7 +2238,7 @@
       "tool": "kill",
       "label": "Stop a process gracefully / Dừng tiến trình nhẹ nhàng",
       "command": "kill -TERM 1234",
-      "summary": "Dừng tiến trình theo PID bằng tín hiệu TERM sau khi xác nhận đúng tiến trình.",
+      "summary": "Dừng tiến trình theo PID bằng tín hiệu TERM sau khi xác nhận đúng tiến trình. Nếu chưa có PID, liệt kê bằng ps -ef rồi xác nhận PID trước.",
       "tags": [
         "kill",
         "system",
@@ -4212,42 +4212,6 @@
       "target": "self-learn",
       "edge_type": "next_step",
       "weight": 0.9
-    },
-    {
-      "source": "cwd-node-pnpm",
-      "target": "node-pnpm-install",
-      "edge_type": "alternative",
-      "weight": 0.67
-    },
-    {
-      "source": "cwd-python-uv",
-      "target": "python-uv-sync",
-      "edge_type": "alternative",
-      "weight": 0.67
-    },
-    {
-      "source": "cwd-rust-cargo",
-      "target": "rust-cargo-check-test",
-      "edge_type": "alternative",
-      "weight": 0.67
-    },
-    {
-      "source": "cwd-go-module",
-      "target": "go-test-verbose",
-      "edge_type": "alternative",
-      "weight": 0.67
-    },
-    {
-      "source": "cwd-cpp-cmake",
-      "target": "cpp-cmake",
-      "edge_type": "alternative",
-      "weight": 0.67
-    },
-    {
-      "source": "cwd-java-maven",
-      "target": "jvm-maven-gradle",
-      "edge_type": "alternative",
-      "weight": 0.67
     },
     {
       "source": "cwd-docker-compose",
