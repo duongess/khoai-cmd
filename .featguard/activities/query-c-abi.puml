@@ -21,12 +21,16 @@ endif
 :Optionally log prompt counts and context clipping;
 :Evaluate prompt tokens;
 repeat
-  :Check finite logits and sample next token;
+  :Reject nonfinite logits and apply repeat penalty;
+  :Select next token greedily or by sampling;
   :Optionally log raw token ID;
   if (Visible token?) then (yes)
     :Append whole UTF-8 piece and strip initial Metaspace marker;
+    if (Optional guard finds an adjacent duplicate CMD or CHAIN line?) then (yes)
+      :Remove duplicate line and mark repeat stop;
+    endif
   endif
-repeat while (No EOS, stop ID, token limit, sequence limit, or output limit?) is (yes)
+repeat while (No EOS, stop ID, repeat stop, token limit, sequence limit, or output limit?) is (yes)
 :Optionally log stop reason;
 :Retain evaluated system prefix KV entries;
 :Return NUL-terminated response or error status;

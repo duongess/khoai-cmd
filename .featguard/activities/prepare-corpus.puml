@@ -2,6 +2,7 @@
 title Prepare corpus and matching vocabulary
 start
 :Run prepare_data.sh with selected profile (dev by default);
+:Resolve and validate selected profile;
 :Read instruction JSONL records;
 :Validate string fields and nonempty user and assistant;
 :Build prompt with context, query, and response markers;
@@ -9,11 +10,15 @@ if (Keep existing tokenizer and file exists?) then (yes)
   :Load existing Metaspace BPE;
 else (no)
   :Train Metaspace BPE with fixed special token order;
+  :Reserve unused control tokens to exact profile vocabulary size;
 endif
+:Reject tokenizer count different from profile;
 :Export KVOC vocab.bin in token ID order;
+:Verify KVOC header against profile;
 :Encode pretraining stream;
 :Write uint16 train.bin and val.bin;
 :Encode bounded SFT samples with prompt and padding targets masked to -100;
 :Write uint16 sft_x.bin and int32 sft_y.bin;
+:Persist resolved profile config.json;
 stop
 @enduml

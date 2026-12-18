@@ -33,6 +33,9 @@ jobs:
         run: |
           poetry -C trainer run python "$GITHUB_WORKSPACE/scripts/verify_parity.py" \
             --library "$GITHUB_WORKSPACE/build-emend/libkhoaillm.so"
+          KHOAI_TEST_LIBRARY="$GITHUB_WORKSPACE/build-emend/libkhoaillm.so" \
+            poetry -C trainer run python -m unittest discover \
+              -s "$GITHUB_WORKSPACE/tests" -p test_profile_pipeline.py
       - name: Run end-to-end demo
         run: |
           PYTHON_BIN="$(poetry -C trainer run python -c 'import sys; print(sys.executable)')"

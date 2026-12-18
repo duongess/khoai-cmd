@@ -1,16 +1,25 @@
 import json
 import os
 import struct
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config import KhoaiConfig
 
 
 def export_vocab_to_bin(json_path: str = "tokenizer/khoai_tokenizer.json",
-                        out_path: str = "checkpoints/vocab.bin"):
+                        out_path: str = "checkpoints/vocab.bin",
+                        expected_vocab_size: int | None = None, profile: str = "dev"):
     """Chuyển đổi file tokenizer JSON sang định dạng nhị phân thuần túy cho C++ Engine."""
+    expected_vocab_size = (KhoaiConfig.from_profile(profile).vocab_size
+                           if expected_vocab_size is None else expected_vocab_size)
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     vocab: dict[str, int] = data["model"]["vocab"]
     merges: list[str] = data["model"]["merges"]
+    if len(vocab) != expected_vocab_size or set(vocab.values()) != set(range(expected_vocab_size)):
+        raise ValueError("tokenizer vocabulary does not match the active profile")
 
     # Sắp xếp token theo đúng thứ tự ID từ 0 -> vocab_size - 1
     id_to_token = [None] * len(vocab)
@@ -42,9 +51,6 @@ def export_vocab_to_bin(json_path: str = "tokenizer/khoai_tokenizer.json",
 
 
 if __name__ == "__main__":
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from emend_reporter import install_excepthook
     install_excepthook()
     export_vocab_to_bin()

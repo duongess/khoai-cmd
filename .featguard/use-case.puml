@@ -18,6 +18,7 @@ rectangle "Khoai LLM" {
   usecase "Curate SFT corpus offline" as CurateSFT
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Prepare instruction corpus and vocabulary" as Prepare
+  usecase "Resolve and verify profile config" as ProfileConfig
   usecase "Train or resume model" as Train
   usecase "Export matching Q4_0 model" as Export
   usecase "Compile and inspect KGRP graph" as Compile
@@ -36,10 +37,15 @@ rectangle "Khoai LLM" {
   usecase "Verify binary format parity" as Parity
   usecase "Run CI verification" as VerifyCI
   usecase "Inspect query diagnostics" as Diagnose
+  usecase "Add working directory context" as CwdContext
+  usecase "Stop repeated command lines" as StopRepeats
 }
 Dev --> Build
 Dev --> Prepare
 Trainer --> Prepare
+Prepare ..> ProfileConfig : <<include>>
+Train ..> ProfileConfig : <<include>>
+Parity ..> ProfileConfig : <<include>>
 Trainer --> Train
 Trainer --> Export
 Author --> DistillGraph
@@ -60,6 +66,8 @@ CLI ..> Load : <<include>>
 CLI ..> LoadGraph : <<include>>
 CLI ..> Prompt : <<include>>
 CLI ..> Query : <<include>>
+CwdContext ..> CLI : <<extend>>
+StopRepeats ..> Query : <<extend>>
 Query ..> Retrieve : <<extend>>
 Train ..> Export : <<include>>
 Edit ..> Compile : <<include>>

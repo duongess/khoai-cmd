@@ -36,7 +36,7 @@
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The public C ABI owns the arena, tokenizer, transformer, optional graph retrieval, SFT-aligned prompt prefix, and synchronous response generation with optional diagnostics.",
+      "description": "The public C ABI owns the arena, tokenizer, transformer, optional graph retrieval, SFT-aligned prompt prefix, and synchronous response generation with optional diagnostics and an opt-in duplicate command line stop.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -58,6 +58,7 @@
         "Inference omits BOS by default to match SFT prompts; KHOAI_ADD_BOS=1 restores BOS insertion at engine creation without changing the C ABI.",
         "Query context retains complete retrieved lines that fit after prefix and before the full user query and response marker; generation has at least one sequence position when a valid query fits.",
         "Generation stops on EOS, configured stop IDs, token limit, sequence limit, or output limit; invalid logits fail explicitly rather than selecting pad.",
+        "Repeat penalty adjusts finite logits before greedy or sampled selection; KHOAI_STOP_REPEAT_LINES=1 removes an immediately duplicated CMD or CHAIN line and stops generation.",
         "A null generation config uses greedy decoding and at most one retrieved context node by default.",
         "KHOAI_QUERY_DEBUG=1 logs prompt token counts, context clipping, generated token IDs, and stop reason to stderr; visible output hides control tokens and strips the initial Metaspace marker without writing partial pieces."
       ]
@@ -65,30 +66,36 @@
     "ci-verification": {
       "id": "ci-verification",
       "name": "CI and binary parity verification",
-      "description": "GitHub Actions builds and tests both Emend configurations, installs Python dependencies, checks exported binary formats and ABI version, and runs the end-to-end demo through Poetry's interpreter.",
+      "description": "GitHub Actions builds and tests both Emend configurations, verifies binary formats and active-profile artifact headers, runs a modified cmd profile pipeline test through Poetry, and runs the temporary end-to-end demo.",
       "files": [
         ".github/workflows/ci.yml",
-        "scripts/verify_parity.py"
+        "scripts/verify_parity.py",
+        "tests/test_profile_pipeline.py"
       ],
       "dependsOn": [
         "build-tooling",
         "graph-tests",
         "demo-workflow",
         "sample-assets",
-        "c-api-engine"
+        "c-api-engine",
+        "training-model",
+        "corpus-tokenizer",
+        "training-export"
       ],
       "invariants": [
         "Push and pull request CI runs on Ubuntu with Python 3.12 and Poetry.",
         "CI runs CTest for Emend-disabled and Emend-enabled native builds and verifies the enabled build defines KHOAI_HAS_CURL.",
         "The parity script verifies KHOA header, Q4 block, KVOC vocabulary, KGRP CSR layout, and public C ABI version against exported artifacts.",
-        "CI invokes parity through poetry run and obtains the demo interpreter from sys.executable so a relative Poetry environment path is never treated as repository-relative.",
+        "When config, model, and vocab paths are supplied, parity verification rejects headers that differ from the active profile metadata.",
+        "CI invokes parity and the modified cmd profile pipeline test through poetry run, using the built native library.",
+        "CI obtains the demo interpreter from sys.executable so a relative Poetry environment path is never treated as repository-relative.",
         "CI executes the 30-step temporary-workspace demo."
       ]
     },
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",
-      "description": "Instruction JSONL preparation trains Metaspace BPE, exports a KVOC vocabulary, and writes pretraining and SFT token arrays.",
+      "description": "Instruction JSONL preparation resolves a profile, trains an exact-size Metaspace BPE vocabulary with reserved entries for small corpora, exports matching KVOC, writes pretraining and SFT arrays, and persists resolved config metadata.",
       "files": [
         "trainer/data/prepare_corpus.py",
         "trainer/tokenizer/train_bpe.py",
@@ -104,9 +111,11 @@
         "Each JSONL record is an object with nonempty string user and assistant fields; system and context are optional strings.",
         "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response.",
         "KVOC export writes little-endian magic and count followed by float32 merge score, uint16 UTF-8 byte length, and token bytes in ID order.",
+        "The tokenizer and KVOC vocabulary contain exactly the active profile's vocab_size entries; unused entries are reserved control tokens when a small corpus produces fewer BPE entries.",
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
-        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options."
+        "Preparation writes data/processed/config.json from the selected profile after successful array generation and rejects a kept tokenizer with the wrong vocabulary size.",
+        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options and accepting cmd."
       ]
     },
     "curated-workflow-graph": {
@@ -158,7 +167,7 @@
     "demo-workflow": {
       "id": "demo-workflow",
       "name": "End-to-end local demo",
-      "description": "A Bash sanity pipeline builds the library and CLI, prepares sample data, trains a short dev model, exports compatible artifacts, compiles and inspects a graph, and executes a query in a temporary workspace.",
+      "description": "A Bash sanity pipeline builds the library and CLI, prepares profile-matched sample data and vocabulary, trains and exports a matching model, compiles a graph, and executes a query in a temporary workspace.",
       "files": [
         "scripts/demo_end_to_end.sh"
       ],
@@ -171,8 +180,8 @@
         "query-cli"
       ],
       "invariants": [
-        "The demo runs with set -euo pipefail and keeps generated build, corpus, model, vocabulary, and graph artifacts in a temporary directory.",
-        "The default sanity training uses the dev profile for 30 SFT steps; KHOAI_DEMO_STEPS may override the count.",
+        "The demo runs with set -euo pipefail and keeps generated build, corpus, model, vocabulary, graph, and profile metadata artifacts in a temporary directory.",
+        "The default sanity training uses the dev profile for 30 SFT steps; --profile accepts dev, mid, plus, prod, or cmd and KHOAI_DEMO_STEPS may override the count.",
         "The CLI receives matching Q4_0 model.bin and KVOC vocab.bin plus a compiled KGRP graph.kgraph."
       ]
     },
@@ -344,7 +353,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The executable loads matching artifacts, supplies an SFT-style system prompt through the wrapper, runs a deterministic one-node-context query by default, and reports response, diagnostics, and peak RSS.",
+      "description": "The executable loads matching artifacts, supplies an SFT-style system prompt through the wrapper, runs a deterministic one-node-context query by default, and supports optional CWD markers, arena size, repeat penalty, duplicate-line stopping, diagnostics, and peak RSS reporting.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -358,7 +367,10 @@
         "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
         "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt.",
         "The query.sh wrapper defaults to the corpus command-assistance system prompt; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
-        "The CLI uses greedy decoding and one retrieved context node by default; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, and KHOAI_CONTEXT_NODES can override generation and retrieval limits."
+        "The CLI uses greedy decoding and one retrieved context node by default; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, and KHOAI_CONTEXT_NODES can override generation and retrieval limits.",
+        "KHOAI_ARENA_MB optionally selects an arena of 1 through 1920 MiB, while an unset value preserves khoai_engine_create(0) and its 420 MiB default.",
+        "KHOAI_REPEAT_PENALTY optionally selects a finite value at least 1; unset keeps the 1.1 default.",
+        "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query."
       ]
     },
     "runtime-retrieval": {
@@ -429,7 +441,7 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "The trainer selects a profile and device, trains or resumes pretraining/SFT with optional gradient accumulation and checkpointing, logs scalar loss without retaining step graphs, saves checkpoints, and exports matching Q4_0 model files.",
+      "description": "The trainer loads the prepared profile metadata and exact-size KVOC, trains or resumes pretraining/SFT, and exports a Q4 model only when config and artifact headers match the active profile.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
@@ -443,10 +455,11 @@
       ],
       "invariants": [
         "Pretraining reads uint16 train.bin; SFT reads uint16 sft_x.bin and int32 sft_y.bin shaped by max_seq_len.",
+        "Training and export reject missing or stale profile metadata and KVOC counts rather than changing the profile vocabulary size.",
         "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
         "Q4_0 export packs 32 values into an 18-byte block with float16 scale and biased low/high nibbles; tensor element count must be divisible by 32.",
-        "Export writes the 64-byte header, float32 norm vectors, then Q4 matrix families in the exact order the C++ loader reads.",
-        "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, and copies a verified matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin.",
+        "Export writes the active profile's 64-byte header, float32 norm vectors, then Q4 matrix families in the exact order the C++ loader reads.",
+        "The executable train.sh stage defaults to dev SFT, preserves its positional dataset invocation, verifies full KHOA and KVOC headers against prepared metadata, and copies a matching Q4_0 model to data/model/model.bin beside KVOC vocab.bin.",
         "SFT and pretraining batches retain (batch, sequence) shape when batch size is one; each optimizer step accumulates the configured number of microbatches with loss normalization.",
         "CUDA training uses bfloat16 autocast when supported and float16 autocast with gradient scaling otherwise; CPU training uses full precision.",
         "Training clears each microbatch's graph-bearing local tensors after backward, logs loss as a Python scalar, and clears gradients with set_to_none=True before every optimizer step.",
@@ -456,7 +469,7 @@
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "Python configuration profiles and the PyTorch model define the training architecture and binary model header. The cmd profile uses a 2200-token vocabulary, 1536-wide model, 24 layers, and 512-token sequence length.",
+      "description": "KhoaiConfig.from_profile is the authoritative source for architecture dimensions, validates attention and Q4 constraints, persists prepared profile metadata, and packs the 64-byte KHOA v1 header consumed by the PyTorch model and C++ runtime.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -465,7 +478,10 @@
         "q4-kernels"
       ],
       "invariants": [
-        "Profiles are dev, mid, plus, prod, and cmd; the cmd profile specifies vocab_size 2200, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 512. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "Profiles are dev, mid, plus, prod, and cmd; the default cmd profile specifies vocab_size 2200, d_model 1536, n_layers 24, d_ff 4096, and max_seq_len 512. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
+        "Profile dimensions are positive uint32 values; vocab_size fits uint16 tokens and includes seven special tokens; d_model is divisible by n_heads, n_heads is divisible by n_kv_heads, the RoPE head dimension is even, and Q4 matrix columns align to 32 values.",
+        "Prepared config metadata records the selected profile and all resolved config fields; loading rejects metadata that differs from the current from_profile result.",
+        "KHOA and KVOC header checks reject artifacts whose dimensions or vocabulary count differ from the active profile.",
         "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
         "Token targets use cross-entropy over the configured vocabulary size.",
         "KhoaiLM accepts a single sequence or a batch and keeps token and target tensors aligned as (batch, sequence); optional gradient checkpointing preserves forward and backward results."

@@ -3,13 +3,18 @@ title Run reference query CLI
 start
 :Query wrapper selects local model, vocabulary, and graph paths;
 :Read query and positional or environment system prompt;
+if (CWD context enabled and not opted out?) then (yes)
+  :Prefix query with physical CWD and detected marker files;
+endif
 :Use corpus command-assistance prompt by default in wrapper;
+:Choose optional arena size or 420 MiB default;
 :Create engine with BOS off unless enabled by environment;
 :Load matching model and vocabulary;
 :Load graph and set system prompt;
 :Reset session;
 :Use greedy decoding and one context node by default;
 :Apply optional generation and context environment overrides;
+:Apply optional repeat penalty and command line stop;
 :Run one query and optionally log diagnostics;
 if (Query succeeded?) then (yes)
   :Print response to stdout;

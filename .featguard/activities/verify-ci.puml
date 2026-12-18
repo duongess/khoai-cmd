@@ -8,6 +8,7 @@ start
 :Build with Emend enabled and verify curl compile definition;
 :Run CTest again;
 :Run binary parity check through Poetry;
+:Run modified cmd profile preparation, export, and native loading test;
 :Resolve the absolute Poetry Python executable;
 :Run 30-step end-to-end demo with that executable;
 stop

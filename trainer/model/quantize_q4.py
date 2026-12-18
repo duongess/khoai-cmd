@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from config import KhoaiConfig, MODEL_PATH, PROCESSED_PATH
 from model.architecture import KhoaiLM
 
 
@@ -21,9 +22,15 @@ def quantize_tensor_q4_0(tensor: torch.Tensor, block_size: int = 32) -> bytes:
     return interleaved.tobytes()
 
 
-def export_to_bin(model: KhoaiLM, filepath: str):
+def export_to_bin(model: KhoaiLM, filepath: str,
+                  metadata_path=None, vocab_path=None, profile: str = "dev"):
     """Xuất toàn bộ trọng số KhoaiLM ra file nhị phân .bin đúng chuẩn Header 64 bytes."""
     cfg = model.cfg
+    metadata_path = PROCESSED_PATH / "config.json" if metadata_path is None else metadata_path
+    vocab_path = MODEL_PATH / "vocab.bin" if vocab_path is None else vocab_path
+    if cfg != KhoaiConfig.load_metadata(metadata_path, profile):
+        raise ValueError("model config does not match prepared metadata")
+    cfg.validate_vocab_file(vocab_path)
     with open(filepath, "wb") as f:
         f.write(cfg.pack_header(quant_type=cfg.QUANT_Q4_0))
 

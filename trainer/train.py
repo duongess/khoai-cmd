@@ -33,7 +33,7 @@ def get_batch_sft(x_data: np.ndarray, y_data: np.ndarray, batch_size: int, devic
 
 def main():
     parser = argparse.ArgumentParser(description="KhoaiLM Trainer & Exporter")
-    parser.add_argument("--profile", type=str, default=None, choices=["dev", "mid", "plus", "prod", "cmd"])
+    parser.add_argument("--profile", type=str, default=None, choices=KhoaiConfig.PROFILES)
     parser.add_argument("--mode", type=str, default="pretrain", choices=["pretrain", "sft"])
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--lr", type=float, default=3e-4)
@@ -59,13 +59,8 @@ def main():
     if device.type == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 4))
 
-    cfg = KhoaiConfig.from_profile(profile)
-    vocab_bin_path = MODEL_PATH / "vocab.bin"
-    if vocab_bin_path.exists():
-        import struct
-        with open(vocab_bin_path, "rb") as vf:
-            _, real_vocab_size = struct.unpack("<II", vf.read(8))
-        cfg.vocab_size = real_vocab_size
+    cfg = KhoaiConfig.load_metadata(PROCESSED_PATH / "config.json", profile)
+    cfg.validate_vocab_file(MODEL_PATH / "vocab.bin")
 
     model = KhoaiLM(cfg).to(device)
     model.gradient_checkpointing = args.gradient_checkpointing
@@ -138,7 +133,7 @@ def main():
     # Xuat Q4_0 tu ban sao float CPU de on dinh va nhat quan giua CPU/GPU
     model_for_export = KhoaiLM(cfg)
     model_for_export.load_state_dict({k: v.detach().float().cpu() for k, v in model.state_dict().items()})
-    export_to_bin(model_for_export, str(bin_out))
+    export_to_bin(model_for_export, str(bin_out), profile=profile)
 
     size_mb = bin_out.stat().st_size / (1024 * 1024)
     print(f"[DONE] Da luu mo hinh tai {bin_out} ({size_mb:.2f} MB) va {pt_out}")

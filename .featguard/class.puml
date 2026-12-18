@@ -9,6 +9,7 @@ package "C ABI and CLI" {
     +RagRetriever rag
     +add_bos
     +debug
+    +stop_repeat_lines
     +query(config, output)
   }
   class khoai_generation_config {
@@ -25,6 +26,7 @@ package "C ABI and CLI" {
   }
   class khoai_query <<CLI>> {
     +system prompt and generation overrides
+    +optional CWD context and arena size
   }
 }
 package "C++ inference core" {
@@ -70,6 +72,11 @@ package "C++ inference core" {
 package "Python training and tools" {
   class KhoaiConfig {
     +from_profile()
+    +validate()
+    +save_metadata()
+    +load_metadata()
+    +validate_vocab_file()
+    +validate_model_file()
     +pack_header()
   }
   class KhoaiLM {
@@ -85,6 +92,7 @@ package "Python training and tools" {
   }
   class "Metaspace BPE trainer" as BPETrainer {
     +train_tokenizer()
+    +reserve_unused_tokens()
   }
   class "Vocabulary exporter" as VocabExporter {
     +export_vocab_to_bin()
@@ -94,6 +102,7 @@ package "Python training and tools" {
   }
   class "Q4 exporter" as Q4Exporter {
     +export_to_bin()
+    +verify_profile_metadata()
   }
   class CuratedGraphNode {
     +id
@@ -137,7 +146,9 @@ package "Template and verification" {
     +initialize(name, clean_samples)
   }
   class DemoPipeline <<Bash>>
-  class ParityVerifier <<Python>>
+  class ParityVerifier <<Python>> {
+    +verify_artifacts()
+  }
   class CIPipeline <<GitHub Actions>>
   class PkgConfigMetadata <<khoaillm.pc>>
   class "C++ integration" as CppIntegration

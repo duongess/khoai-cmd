@@ -1,6 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
 import struct
+from typing import ClassVar
 
 # Resolve data paths relative to the khoai-llm repository.
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
@@ -14,7 +16,6 @@ TOKENIZER_JSON_PATH: Path = REPO_ROOT / "trainer" / "tokenizer" / "khoai_tokeniz
 @dataclass
 class KhoaiConfig:
     vocab_size: int = 2200
-    tokenizer_vocab_size: int = 2200
     d_model: int = 1024
     n_layers: int = 24
     n_heads: int = 16
@@ -24,19 +25,19 @@ class KhoaiConfig:
     rope_theta: float = 10000.0
     norm_eps: float = 1e-6
 
-    MAGIC_NUMBER: int = 0x4B484F41  # "KHOA"
-    VERSION: int = 1
-    QUANT_Q4_0: int = 1
-    BLOCK_SIZE: int = 32
+    MAGIC_NUMBER: ClassVar[int] = 0x4B484F41  # "KHOA"
+    VERSION: ClassVar[int] = 1
+    QUANT_Q4_0: ClassVar[int] = 1
+    BLOCK_SIZE: ClassVar[int] = 32
+    PROFILES: ClassVar[tuple[str, ...]] = ("dev", "mid", "plus", "prod", "cmd")
 
     @classmethod
     def from_profile(cls, profile: str = "dev") -> "KhoaiConfig":
-        """Tạo cấu hình tự động theo phần cứng: dev/mid/plus/prod."""
-        
+        """Resolve and validate the one architecture definition for a profile."""
         if profile == "prod":
-            return cls()
+            config = cls()
         if profile == "dev":
-            return cls(
+            config = cls(
                 vocab_size=2200,
                 d_model=256,
                 n_layers=4,
@@ -46,7 +47,7 @@ class KhoaiConfig:
                 max_seq_len=128,
             )
         if profile == "mid":
-            return cls(
+            config = cls(
                 vocab_size=2200,
                 d_model=512,
                 n_layers=8,
@@ -56,7 +57,7 @@ class KhoaiConfig:
                 max_seq_len=256,
             )
         if profile == "plus":
-            return cls(
+            config = cls(
                 vocab_size=2200,
                 d_model=768,
                 n_layers=12,
@@ -66,8 +67,8 @@ class KhoaiConfig:
                 max_seq_len=256,
             )
         if profile == "cmd":
-            return cls(
-                vocab_size=2200,
+            config = cls(
+                vocab_size=4096,
                 d_model=1536,
                 n_layers=24,
                 n_heads=12,
@@ -75,10 +76,62 @@ class KhoaiConfig:
                 d_ff=4096,
                 max_seq_len=512,
             )
-        raise ValueError(f"Profile khong hop le: {profile}")
+        if profile not in cls.PROFILES:
+            raise ValueError(f"Unknown profile: {profile}")
+        config.validate()
+        return config
+
+    def validate(self) -> None:
+        dimensions = (self.vocab_size, self.d_model, self.n_layers, self.n_heads,
+                      self.n_kv_heads, self.d_ff, self.max_seq_len)
+        if any(type(value) is not int or value <= 0 or value > 0xFFFFFFFF for value in dimensions):
+            raise ValueError("profile dimensions must be positive uint32 values")
+        if self.vocab_size < 7 or self.vocab_size > 65535:
+            raise ValueError("vocab_size must fit uint16 tokens and the seven special tokens")
+        if self.d_model % self.n_heads or self.n_heads % self.n_kv_heads:
+            raise ValueError("attention head dimensions are incompatible")
+        if (self.d_model // self.n_heads) % 2:
+            raise ValueError("RoPE head dimension must be even")
+        if self.d_model % self.BLOCK_SIZE or self.d_ff % self.BLOCK_SIZE:
+            raise ValueError("Q4 matrix columns must align to 32 values")
+
+    def save_metadata(self, path: Path, profile: str) -> None:
+        if self != self.from_profile(profile):
+            raise ValueError("resolved config differs from the active profile")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"profile": profile, "config": asdict(self)}, indent=2) + "\n",
+                        encoding="utf-8")
+
+    @classmethod
+    def load_metadata(cls, path: Path, profile: str) -> "KhoaiConfig":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if (not isinstance(data, dict) or data.get("profile") != profile or
+                not isinstance(data.get("config"), dict) or
+                set(data["config"]) != set(asdict(cls()))):
+            raise ValueError("prepared config does not match the active profile")
+        config = cls(**data["config"])
+        config.validate()
+        if config != cls.from_profile(profile):
+            raise ValueError("profile changed since corpus preparation; prepare data again")
+        return config
+
+    def validate_vocab_file(self, path: Path) -> None:
+        with path.open("rb") as stream:
+            header = stream.read(8)
+        if len(header) != 8 or struct.unpack("<II", header) != (0x4B564F43, self.vocab_size):
+            raise ValueError("KVOC header does not match the active profile")
+
+    def validate_model_file(self, path: Path) -> None:
+        with path.open("rb") as stream:
+            header = stream.read(64)
+        if header != self.pack_header():
+            raise ValueError("KHOA header does not match the active profile")
 
     def pack_header(self, quant_type: int = 1) -> bytes:
         """Đóng gói chính xác 64 bytes Header ở đầu file .bin cho C++ đọc."""
+        self.validate()
+        if quant_type != self.QUANT_Q4_0:
+            raise ValueError("unsupported quantization type")
         header = struct.pack(
             "<10I24s",
             self.MAGIC_NUMBER,

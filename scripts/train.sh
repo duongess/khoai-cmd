@@ -50,20 +50,15 @@ if [[ $gradient_checkpointing == true ]]; then args+=(--gradient-checkpointing);
 "$python_bin" "$repo_root/trainer/train.py" "${args[@]}"
 model=$repo_root/data/model/khoai_${profile}.bin
 vocab=$repo_root/data/model/vocab.bin
-"$python_bin" - "$model" "$vocab" <<'PY'
+"$python_bin" - "$repo_root" "$profile" "$model" "$vocab" <<'PY'
 from pathlib import Path
-import struct
 import sys
-model, vocab = (Path(path) for path in sys.argv[1:])
-with model.open("rb") as stream:
-    header = stream.read(40)
-    magic, version, model_size = struct.unpack_from("<III", header)
-    quantization = struct.unpack_from("<I", header, 36)[0]
-with vocab.open("rb") as stream:
-    vocab_magic, vocab_size = struct.unpack("<II", stream.read(8))
-if (magic != 0x4B484F41 or version != 1 or quantization != 1 or
-        vocab_magic != 0x4B564F43 or model_size != vocab_size):
-    raise SystemExit("Q4_0 model and vocabulary headers do not match")
+root, profile, model, vocab = sys.argv[1:]
+sys.path.insert(0, str(Path(root) / "trainer"))
+from config import KhoaiConfig
+config = KhoaiConfig.load_metadata(Path(root) / "data/processed/config.json", profile)
+config.validate_vocab_file(Path(vocab))
+config.validate_model_file(Path(model))
 PY
 cp "$model" "$repo_root/data/model/model.bin"
 echo "Exported data/model/model.bin with matching data/model/vocab.bin"

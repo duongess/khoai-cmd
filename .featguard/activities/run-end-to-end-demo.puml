@@ -3,8 +3,9 @@ title Run temporary end-to-end sample demo
 start
 :Create temporary workspace and copy Python tooling;
 :Build khoaillm and khoai_query with CMake;
-:Prepare bilingual JSONL corpus and KVOC vocabulary;
-:Train dev SFT model for 30 steps by default;
+:Select dev by default or supplied profile;
+:Prepare bilingual JSONL corpus, exact-size KVOC vocabulary, and config.json;
+:Train selected profile SFT model for 30 steps by default;
 :Copy Q4 model.bin and matching vocab.bin;
 :Compile sample JSON graph to graph.kgraph;
 :Inspect compiled KGRP graph;

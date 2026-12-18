@@ -5,7 +5,9 @@ start
 if (Input JSONL supplied?) then (yes)
   :Prepare corpus and matching vocabulary;
 endif
-:Read vocabulary size and construct KhoaiLM with optional checkpointing;
+:Load prepared config.json and compare with active profile;
+:Verify KVOC header has exact profile vocabulary size;
+:Construct KhoaiLM with optional checkpointing;
 if (Resume checkpoint?) then (yes)
   :Load matching state dictionary;
 endif
@@ -25,8 +27,9 @@ if (Training requested?) then (yes)
 endif
 :Save PyTorch checkpoint;
 :Copy float weights to CPU;
+:Verify export config against prepared metadata;
 :Write 64-byte KHOA header, float norms, and ordered Q4_0 matrices;
-:Stage wrapper verifies Q4_0 model and KVOC counts match;
+:Stage wrapper verifies full KHOA and KVOC headers against profile;
 :Copy profile model to data/model/model.bin;
 stop
 @enduml

@@ -17,15 +17,28 @@ from tokenizer.train_bpe import train_tokenizer  # noqa: E402
 import torch  # noqa: E402
 
 
+def verify_artifacts(profile: str, config_path: Path, model_path: Path, vocab_path: Path) -> None:
+    """Reject artifacts whose headers differ from the active profile metadata."""
+    config = KhoaiConfig.load_metadata(config_path, profile)
+    config.validate_vocab_file(vocab_path)
+    config.validate_model_file(model_path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, default=ROOT / "build" / "libkhoaillm.so")
+    parser.add_argument("--profile", choices=KhoaiConfig.PROFILES, default="dev")
+    parser.add_argument("--config", type=Path, help="prepared config.json to check")
+    parser.add_argument("--model", type=Path, help="exported KHOA model to check")
+    parser.add_argument("--vocab", type=Path, help="exported KVOC vocabulary to check")
     args = parser.parse_args()
+    if any((args.config, args.model, args.vocab)) and not all((args.config, args.model, args.vocab)):
+        parser.error("--config, --model, and --vocab must be supplied together")
     library = ctypes.CDLL(str(args.library.resolve()))
     library.khoai_version.restype = ctypes.c_char_p
     assert library.khoai_version() == b"0.1.0"
 
-    header = KhoaiConfig.from_profile("dev").pack_header()
+    header = KhoaiConfig.from_profile(args.profile).pack_header()
     assert len(header) == 64
     assert struct.unpack_from("<II", header) == (0x4B484F41, 1)
     assert struct.unpack_from("<I", header, 36)[0] == 1
@@ -46,7 +59,7 @@ def main() -> None:
         vocabulary = temp / "vocab.bin"
         train_tokenizer([str(ROOT / "data/sample/sample_corpus.jsonl")],
                         str(tokenizer_json), vocab_size=128)
-        export_vocab_to_bin(str(tokenizer_json), str(vocabulary))
+        export_vocab_to_bin(str(tokenizer_json), str(vocabulary), expected_vocab_size=128)
         data = vocabulary.read_bytes()
         magic, count = struct.unpack_from("<II", data)
         assert magic == 0x4B564F43 and 7 <= count <= 128
@@ -72,6 +85,8 @@ def main() -> None:
         assert string_at == edge_at + edges * 12
         assert len(compiled) == string_at + string_size
         assert len(inspect_graph(graph)["edges"]) == edges
+    if args.config:
+        verify_artifacts(args.profile, args.config, args.model, args.vocab)
     print("Binary format and C ABI parity checks passed")
 
 

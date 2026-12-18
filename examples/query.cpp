@@ -24,7 +24,18 @@ int main(int argc, char** argv) {
         std::cerr << "usage: khoai_query MODEL.bin VOCAB.bin GRAPH.kgraph QUERY [SYSTEM_PROMPT]\n";
         return 2;
     }
-    khoai_engine* engine = khoai_engine_create(0);
+    size_t arena_bytes = 0; // Zero preserves the C ABI's 420 MiB default.
+    if (const char* value = std::getenv("KHOAI_ARENA_MB")) {
+        char* end = nullptr;
+        errno = 0;
+        const auto mb = std::strtoul(value, &end, 10);
+        if (end == value || *end || errno || mb == 0 || mb > 1920) {
+            std::cerr << "invalid KHOAI_ARENA_MB (expected 1..1920)\n";
+            return 2;
+        }
+        arena_bytes = static_cast<size_t>(mb) * 1024 * 1024;
+    }
+    khoai_engine* engine = khoai_engine_create(arena_bytes);
     if (!engine) {
         std::cerr << "failed to create engine\n";
         return 1;
@@ -55,6 +66,15 @@ int main(int argc, char** argv) {
     khoai_reset_session(engine);
     char output[16384] = {};
     khoai_generation_config config{128, 0.0f, 0.9f, 1.1f, nullptr, 0, 3, 2, 0.5f, 1, nullptr, 0};
+    if (const char* value = std::getenv("KHOAI_REPEAT_PENALTY")) {
+        char* end = nullptr;
+        config.repeat_penalty = std::strtof(value, &end);
+        if (end == value || *end || !std::isfinite(config.repeat_penalty) || config.repeat_penalty < 1) {
+            std::cerr << "invalid KHOAI_REPEAT_PENALTY\n";
+            khoai_engine_free(engine);
+            return 2;
+        }
+    }
     if (const char* value = std::getenv("KHOAI_TEMPERATURE")) {
         char* end = nullptr;
         config.temperature = std::strtof(value, &end);

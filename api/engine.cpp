@@ -26,6 +26,7 @@ struct khoai_engine {
         };
         add_bos = enabled("KHOAI_ADD_BOS");
         debug = enabled("KHOAI_QUERY_DEBUG");
+        stop_repeat_lines = enabled("KHOAI_STOP_REPEAT_LINES");
     }
     khoai::StaticArena arena;
     khoai::BPETokenizer tokenizer;
@@ -40,9 +41,25 @@ struct khoai_engine {
     bool prefix_ready = false;
     bool add_bos = false;
     bool debug = false;
+    bool stop_repeat_lines = false;
 };
 
 namespace {
+std::optional<std::size_t> repeated_command_start(std::string_view output) {
+    std::string_view previous;
+    std::size_t begin = 0;
+    while (begin < output.size()) {
+        const auto end = output.find('\n', begin);
+        const auto line = output.substr(begin, end == std::string_view::npos ? output.size() - begin : end - begin);
+        if ((line.starts_with("[CMD]") || line.starts_with("[CHAIN]")) && line == previous)
+            return begin;
+        previous = line;
+        if (end == std::string_view::npos) break;
+        begin = end + 1;
+    }
+    return std::nullopt;
+}
+
 bool append_piece(char* output, std::size_t capacity, std::size_t& used,
                   bool& at_start, std::string_view piece) {
     if (piece.starts_with("<|") && piece.ends_with("|>")) return true;
@@ -268,6 +285,15 @@ int khoai_query(khoai_engine* engine, const char* query,
                 truncated = true;
                 stop_reason = "output_capacity";
                 break;
+            }
+            // The optional guard removes a duplicate command line before it reaches the caller.
+            if (engine->stop_repeat_lines) {
+                if (const auto duplicate = repeated_command_start({output, used})) {
+                    used = *duplicate;
+                    output[used] = '\0';
+                    stop_reason = "repeat_line";
+                    break;
+                }
             }
             engine->generated.push_back(next);
             if (step + 1 < limit) logits = model.forward(next, model.cached_tokens());
