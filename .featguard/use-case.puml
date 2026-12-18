@@ -20,6 +20,7 @@ rectangle "Khoai LLM" {
   usecase "Teach missing-target discovery" as MissingTargets
   usecase "Augment SFT queries without diacritics" as AugmentSFT
   usecase "Curate Phase 2 edge examples" as EdgeSFT
+  usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
   usecase "Prepare instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
@@ -48,6 +49,7 @@ rectangle "Khoai LLM" {
 }
 Dev --> Build
 Dev --> Prepare
+Trainer --> GenerateSeeds
 Trainer --> SlotDatasetCase
 Trainer --> Prepare
 Prepare ..> ProfileConfig : <<include>>

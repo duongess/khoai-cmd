@@ -1,0 +1,25 @@
+@startuml
+title Generate natural-language graph query seeds
+start
+:Read and validate graph node schema and edges;
+:Select nodes and construct per-node quotas and prompts;
+if (Dry run?) then (yes)
+  :Print system and one user prompt;
+  stop
+endif
+:Read cached responses or call JSON chat endpoint at temperature 0.9;
+:Retry transient or invalid responses up to four times;
+:Validate placeholders, syntax, language, uniqueness, and tool-agnostic text;
+if (A node language is below 80 percent of quota?) then (yes)
+  :Request one top-up batch for missing quotas;
+  :Flag node weak if still short;
+endif
+:Find alternative-edge components and request vague queries;
+:Request known fixes_error messages and report unmapped edges;
+:Request out-of-domain, chat, and missing-tool batches of up to 25;
+:Reject duplicates across accepted node queries;
+:Write query, out-of-domain, and rejection JSONL files;
+:Write stratified Markdown review sample;
+:Print counts, weak nodes, skipped edges, and diversity report;
+stop
+@enduml

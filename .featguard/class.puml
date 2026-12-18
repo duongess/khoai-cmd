@@ -156,6 +156,11 @@ package "Python training and tools" {
     +topics_from(path)
     +processed_ids(path)
   }
+  class "Seed query generator" as SeedGenerator {
+    +prompt_for_node(node, neighbours, quotas)
+    +validate_query(item)
+    +run(args, client)
+  }
   class "Slot dataset builder" as SlotDataset {
     +load_graph(path)
     +split_nodes(nodes)
@@ -227,6 +232,9 @@ GraphDistiller --> DistillClient
 QADistiller --> DistillClient
 GraphDistiller --> GraphCompiler : writes JSON input
 QADistiller --> Corpus : writes SFT JSONL input
+SeedGenerator --> CuratedGraphNode : drafts query seeds
+SeedGenerator --> SlotDataset : reuses graph validation
+SeedGenerator ..> DistillClient : reuses endpoint settings
 SlotDataset --> CuratedGraphNode : reads validated templates
 SlotDataset ..> khoai_query : follows CWD and CHAIN conventions
 DiacriticAugmentor ..> Corpus : produces optional JSONL input

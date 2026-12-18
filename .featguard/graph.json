@@ -273,6 +273,30 @@
         "A successful save writes data/graph.json, compiles data/graph.kgraph, inspects the result, and responds with the graph path."
       ]
     },
+    "graph-query-seed-generation": {
+      "id": "graph-query-seed-generation",
+      "name": "Graph query seed generation",
+      "description": "A Python 3.12 CLI uses an OpenAI-compatible JSON chat endpoint to draft natural-language query seeds for validated command graph nodes, alternative components, known error fixes, and global out-of-domain examples. It validates and caches responses, writes reviewable JSONL and Markdown outputs, and supports a prompt-only dry run.",
+      "files": [
+        "scripts/gen_seeds.py",
+        "tests/test_gen_seeds.py"
+      ],
+      "dependsOn": [
+        "cmd-s-slot-dataset",
+        "data-distillation"
+      ],
+      "invariants": [
+        "The generator reads the command graph through the dataset builder's strict schema validation and never reads or modifies legacy instruction JSONL.",
+        "The generator outputs query text and slot placeholders, never commands, targets, or training records; validators reject shell syntax, full template echoes, unknown placeholders, and unsupported language labels.",
+        "Node prompts request the specified direct, situational, terse, and eligible ecosystem-agnostic language quotas; accepted direct queries limit omitted required slots, and nodes below 80 percent of a language quota receive one top-up call and are reported weak if still short.",
+        "Vague seeds reference every member of an alternative-edge component and use only common slots; error seeds use exactly one error placeholder and a verified error message or skip the edge.",
+        "Global out-of-domain, chat, and missing-tool seeds are requested in batches of at most 25 and are kept separate from node query seeds.",
+        "The OpenAI-compatible request uses JSON-only output, temperature 0.9, at most four exponential-backoff attempts, and never logs API credentials.",
+        "Per-node responses are cached under \u003cout-dir\u003e/.cache/\u003cnode_id\u003e.json, with one primary call and at most one top-up call; reruns reuse valid cache entries.",
+        "Dry-run prints one system and user prompt without making an API call or writing files.",
+        "Accepted query text must be NFC, JSONL uses UTF-8 and unescaped Unicode, and stdout reports distribution, rejection reasons, weak nodes, skipped errors, diversity, and opening concentration."
+      ]
+    },
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
