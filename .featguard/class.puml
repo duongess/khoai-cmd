@@ -98,7 +98,8 @@ package "Python training and tools" {
   class SwiGLU
   class RMSNorm
   class "Corpus preparation" as Corpus {
-    +build_dataset()
+    +load_records(paths)
+    +build_dataset(paths, profile, keep_tokenizer, preserve_splits)
   }
   class "Metaspace BPE trainer" as BPETrainer {
     +train_tokenizer()
@@ -236,6 +237,7 @@ SeedGenerator --> CuratedGraphNode : drafts query seeds
 SeedGenerator --> SlotDataset : reuses graph validation
 SeedGenerator ..> DistillClient : reuses endpoint settings
 SlotDataset --> CuratedGraphNode : reads validated templates
+SlotDataset --> Corpus : supplies train and validation JSONL
 SlotDataset ..> khoai_query : follows CWD and CHAIN conventions
 DiacriticAugmentor ..> Corpus : produces optional JSONL input
 GraphEditorHandler --> GraphCompiler

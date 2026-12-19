@@ -22,7 +22,7 @@ rectangle "Khoai LLM" {
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
-  usecase "Prepare instruction corpus and vocabulary" as Prepare
+  usecase "Prepare generated or instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
   usecase "Train or resume model" as Train
   usecase "Export matching Q4_0 model" as Export
@@ -53,6 +53,11 @@ Trainer --> GenerateSeeds
 Trainer --> SlotDatasetCase
 Trainer --> Prepare
 Prepare ..> ProfileConfig : <<include>>
+SlotDatasetCase ..> Prepare : supplies train and validation JSONL
+note right of Prepare
+  Default: generated train and validation splits with cmd-s.
+  Explicit input: legacy instruction JSONL.
+end note
 Train ..> ProfileConfig : <<include>>
 note right of ProfileConfig
   Compact command models: cmd-s (25.7M parameters)

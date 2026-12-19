@@ -1,4 +1,4 @@
-"""Prepare generic instruction/context JSONL for BPE, pretraining and SFT."""
+"""Prepare instruction or graph-query JSONL for BPE, pretraining and SFT."""
 import argparse
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ from tokenizer.train_bpe import train_tokenizer
 from tokenizer.export_vocab import export_vocab_to_bin
 
 
-def load_records(paths: list[Path]) -> list[dict[str, str]]:
+def load_records(paths: list[Path]) -> list[dict]:
     records = []
     for path in paths:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -22,10 +22,26 @@ def load_records(paths: list[Path]) -> list[dict[str, str]]:
             record = json.loads(line)
             if not isinstance(record, dict):
                 raise ValueError(f"{path}:{number}: expected an object")
-            values = {key: record.get(key, "") for key in ("system", "context", "user", "assistant")}
+            if "query" in record or "target" in record:
+                # The generated slot dataset uses nullable context and keeps
+                # graph metadata alongside the query and target text.
+                values = {
+                    "system": record.get("system", ""),
+                    "context": "" if record.get("context") is None else record["context"],
+                    "user": record.get("query"),
+                    "assistant": record.get("target"),
+                }
+                if (not isinstance(record.get("id"), str)
+                        or not (record.get("node_id") is None or isinstance(record["node_id"], str))
+                        or not (record.get("chain_node_ids") is None
+                                or (isinstance(record["chain_node_ids"], list)
+                                    and all(isinstance(node, str) for node in record["chain_node_ids"])))):
+                    raise ValueError(f"{path}:{number}: invalid graph record metadata")
+            else:
+                values = {key: record.get(key, "") for key in ("system", "context", "user", "assistant")}
             if not all(isinstance(value, str) for value in values.values()) or not values["user"] or not values["assistant"]:
-                raise ValueError(f"{path}:{number}: expected nonempty user/assistant strings")
-            records.append(values)
+                raise ValueError(f"{path}:{number}: expected nonempty user/assistant or query/target strings")
+            records.append({**record, **values})
     if not records:
         raise ValueError("no instruction records found")
     return records
@@ -51,9 +67,16 @@ def encode_sft_sample(tokenizer: Tokenizer, record: dict[str, str], max_seq_len:
     return x, y
 
 
-def build_dataset(paths: list[Path], profile: str, keep_tokenizer: bool) -> None:
+def build_dataset(paths: list[Path], profile: str, keep_tokenizer: bool,
+                  preserve_splits: bool = False) -> None:
     config = KhoaiConfig.from_profile(profile)
-    records = load_records(paths)
+    if preserve_splits:
+        if len(paths) != 2:
+            raise ValueError("preserve_splits requires train and validation JSONL paths")
+        train_records, val_records = load_records([paths[0]]), load_records([paths[1]])
+        records = train_records + val_records
+    else:
+        records = load_records(paths)
     PROCESSED_PATH.mkdir(parents=True, exist_ok=True)
     MODEL_PATH.mkdir(parents=True, exist_ok=True)
     corpus = PROCESSED_PATH / "_tokenizer_corpus.txt"
@@ -70,20 +93,37 @@ def build_dataset(paths: list[Path], profile: str, keep_tokenizer: bool) -> None
     pad_id = tokenizer.token_to_id("<|pad|>")
     if pad_id is None:
         raise ValueError("tokenizer lacks <|pad|>")
-    ids = []
-    for record in records:
-        ids.extend(tokenizer.encode(prompt_for(record) + record["assistant"] + "<|eos|>\n").ids)
-    if len(ids) < 2:
-        raise ValueError("corpus is too small")
-    split = max(1, min(len(ids) - 1, int(len(ids) * 0.9)))
-    np.asarray(ids[:split], dtype=np.uint16).tofile(PROCESSED_PATH / "train.bin")
-    np.asarray(ids[split:], dtype=np.uint16).tofile(PROCESSED_PATH / "val.bin")
-    rows = [encode_sft_sample(tokenizer, record, config.max_seq_len, pad_id) for record in records]
-    np.asarray([x for x, _ in rows], dtype=np.uint16).tofile(PROCESSED_PATH / "sft_x.bin")
-    np.asarray([y for _, y in rows], dtype=np.int32).tofile(PROCESSED_PATH / "sft_y.bin")
+    def encode_stream(source: list[dict]) -> list[int]:
+        ids = []
+        for record in source:
+            ids.extend(tokenizer.encode(prompt_for(record) + record["assistant"] + "<|eos|>\n").ids)
+        return ids
+
+    if preserve_splits:
+        train_ids, val_ids = encode_stream(train_records), encode_stream(val_records)
+    else:
+        ids = encode_stream(records)
+        if len(ids) < 2:
+            raise ValueError("corpus is too small")
+        split = max(1, min(len(ids) - 1, int(len(ids) * 0.9)))
+        train_ids, val_ids = ids[:split], ids[split:]
+    np.asarray(train_ids, dtype=np.uint16).tofile(PROCESSED_PATH / "train.bin")
+    np.asarray(val_ids, dtype=np.uint16).tofile(PROCESSED_PATH / "val.bin")
+    sft_x = np.memmap(PROCESSED_PATH / "sft_x.bin", mode="w+", dtype=np.uint16,
+                      shape=(len(records), config.max_seq_len))
+    sft_y = np.memmap(PROCESSED_PATH / "sft_y.bin", mode="w+", dtype=np.int32,
+                      shape=(len(records), config.max_seq_len))
+    for index, record in enumerate(records):
+        sft_x[index], sft_y[index] = encode_sft_sample(tokenizer, record, config.max_seq_len, pad_id)
+    sft_x.flush()
+    sft_y.flush()
     config.save_metadata(PROCESSED_PATH / "config.json", profile)
     corpus.unlink(missing_ok=True)
-    print(f"prepared {len(records)} instruction records")
+    if preserve_splits:
+        print(f"prepared {len(records)} records (train: {len(train_records)}, val: {len(val_records)})")
+    else:
+        print(f"prepared {len(records)} instruction records")
+    print(f"tokens: train {len(train_ids)}, val {len(val_ids)}; SFT samples: {len(records)}")
 
 
 if __name__ == "__main__":
@@ -92,5 +132,7 @@ if __name__ == "__main__":
     parser.add_argument("inputs", nargs="+", type=Path, help="instruction JSONL files")
     parser.add_argument("--profile", default="dev", choices=KhoaiConfig.PROFILES)
     parser.add_argument("--keep-tokenizer", action="store_true")
+    parser.add_argument("--preserve-splits", action="store_true",
+                        help="use the first input for train.bin and the second for val.bin")
     args = parser.parse_args()
-    build_dataset(args.inputs, args.profile, args.keep_tokenizer)
+    build_dataset(args.inputs, args.profile, args.keep_tokenizer, args.preserve_splits)

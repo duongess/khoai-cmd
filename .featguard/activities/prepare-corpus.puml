@@ -1,10 +1,17 @@
 @startuml
 title Prepare corpus and matching vocabulary
 start
-:Run prepare_data.sh with selected profile (dev by default; cmd-s and cmd-m available);
-:Resolve and validate selected profile;
-:Read instruction JSONL records;
-:Validate string fields and nonempty user and assistant;
+:Run prepare_data.sh with cmd-s by default or a selected profile;
+if (Explicit legacy instruction input?) then (yes)
+  :Read one or more instruction JSONL files;
+  :Validate user and assistant strings;
+  :Plan a 90/10 token stream split;
+else (no)
+  :Read generated train.jsonl and val.jsonl separately;
+  :Validate query, target, nullable context, and graph metadata;
+  :Preserve the source train and validation split;
+endif
+:Normalize records to prompt and answer text;
 :Build prompt with context, query, and response markers;
 if (Keep existing tokenizer and file exists?) then (yes)
   :Load existing Metaspace BPE;
@@ -15,10 +22,11 @@ endif
 :Reject tokenizer count different from profile;
 :Export KVOC vocab.bin in token ID order;
 :Verify KVOC header against profile;
-:Encode pretraining stream;
+:Encode pretraining streams;
 :Write uint16 train.bin and val.bin;
-:Encode bounded SFT samples with prompt and padding targets masked to -100;
+:Encode every bounded SFT sample with prompt and padding targets masked to -100;
 :Write uint16 sft_x.bin and int32 sft_y.bin;
 :Persist resolved profile config.json;
+:Print record, token, and SFT sample counts;
 stop
 @enduml

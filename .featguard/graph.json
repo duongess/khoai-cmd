@@ -118,7 +118,7 @@
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",
-      "description": "Instruction JSONL preparation resolves a profile, trains an exact-size Metaspace BPE vocabulary with reserved entries for small corpora, exports matching KVOC, writes pretraining and SFT arrays, and persists resolved config metadata.",
+      "description": "Prepares the generated graph-query train and validation JSONL splits by default, accepts legacy instruction JSONL through explicit input, resolves the selected profile, trains an exact-size Metaspace BPE vocabulary, exports matching KVOC, writes pretraining and SFT arrays, and persists resolved config metadata.",
       "files": [
         "trainer/data/prepare_corpus.py",
         "trainer/tokenizer/train_bpe.py",
@@ -131,14 +131,15 @@
         "error-reporting"
       ],
       "invariants": [
-        "Each JSONL record is an object with nonempty string user and assistant fields; system and context are optional strings.",
+        "Legacy instruction JSONL records have nonempty string user and assistant fields with optional string system and context; generated graph-query records have nonempty string query and target fields, nullable context, and valid id, node_id, and chain_node_ids metadata.",
+        "Generated train.jsonl and val.jsonl retain their existing split in train.bin and val.bin; every input record contributes one SFT row, including records with target 'none'.",
         "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response.",
         "KVOC export writes little-endian magic and count followed by float32 merge score, uint16 UTF-8 byte length, and token bytes in ID order.",
         "The tokenizer and KVOC vocabulary contain exactly the active profile's vocab_size entries; unused entries are reserved control tokens when a small corpus produces fewer BPE entries.",
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
         "Preparation writes data/processed/config.json from the selected profile after successful array generation and rejects a kept tokenizer with the wrong vocabulary size.",
-        "The executable prepare_data.sh stage reads instruction JSONL and defaults to the dev profile while forwarding tokenizer options and accepting legacy cmd, cmd-s, and cmd-m."
+        "The executable prepare_data.sh stage defaults to generated train and validation JSONL with the cmd-s profile; --input retains legacy instruction JSONL support, --profile selects any supported profile, and --keep-tokenizer preserves an exact-size tokenizer."
       ]
     },
     "curated-workflow-graph": {
