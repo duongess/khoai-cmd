@@ -198,7 +198,7 @@
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "Directed command graph with bilingual summaries, semantic typed slots, domain metadata, and weighted procedural relationships. The git-status summary includes changed-file listing language that folds to unaccented Vietnamese retrieval terms.",
+      "description": "Directed command graph with bilingual summaries, semantic typed slots, domain metadata, and weighted procedural relationships. The git-status summary includes changed-file listing language that folds to unaccented Vietnamese retrieval terms. The graph includes additional distinct tldr-derived CLI examples with typed slots while preserving all prior nodes and edges.",
       "files": [
         "data/graph.json",
         "scripts/migrate_graph_slots.py"
