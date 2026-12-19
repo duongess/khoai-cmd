@@ -2,18 +2,17 @@
 title Query through the C ABI
 start
 :Create engine and load matching model and vocabulary;
-:Optionally load KGRP v1 or v2 graph;
+:Optionally load KGRP v1, v2, or v3 graph;
 :Set system prompt and validate query and output capacity;
 :Evaluate or retain cached system prefix;
 :Encode full user query and response marker;
 if (Graph loaded?) then (yes)
-  :Index label, content, aliases, and tags unless disabled;
-  :Read runtime soft weights and score floors;
+  :Read runtime retrieval settings;
   if (Legacy mode requested?) then (yes)
-    :Use hard score, domain, and intent gates;
+    :Use legacy BM25 and hard filters;
   else (no)
-    :Rank with BM25 plus domain and intent bonuses;
-    :Keep scores above absolute or relative floor;
+    :Use v3 tool-aware field scoring when available;
+    :Gate intent bonus and scale other tools;
   endif
   :Traverse accepted nodes within configured limits;
   :Insert complete reference labels that fit in context;

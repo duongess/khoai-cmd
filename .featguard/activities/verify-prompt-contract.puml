@@ -1,0 +1,14 @@
+@startuml
+title Verify proposed prompt contract bytes
+start
+:Read the same positive, none, and CWD UTF-8 fixtures;
+repeat
+  :Render fixture fields with the C++ contract test;
+  :Compare C++ bytes with golden expected bytes;
+  :Render fixture fields with the Python contract test;
+  :Compare Python bytes with golden expected bytes;
+  :Compare Python bytes with C++ stdout bytes;
+repeat while (More fixtures?) is (yes)
+:Report prompt byte parity without changing production renderers;
+stop
+@enduml

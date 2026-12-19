@@ -1,27 +1,21 @@
 @startuml
 title Inspect graph retrieval candidates without a model
 start
-:Read graph, top-k, query or batch file, and retrieval flags;
-:Load and validate KGRP v1 or v2;
-:Select metadata-aware or label-and-content index;
-if (Index seeds supplied?) then (yes)
-  :Read seed manifest and validate IDs and node mappings;
-  :Remove named slot placeholders from seed text;
-  if (Concat mode?) then (yes)
-    :Append each node's seeds to its document text;
-  else (per-seed)
-    :Index each seed as a separate BM25 document;
-    :Map max weighted seed score back to its node;
-  endif
+:Read graph, query or batch, top-k, and score flags;
+:Load and validate KGRP v1, v2, or v3;
+if (KGRP v3 and legacy mode absent?) then (yes)
+  :Use embedded seeds or a validated override;
+  :Fold query and detect whole-word tool mentions with aliases;
+  :Expand query through compiled bilingual synonyms;
+  :Score tool, label plus summary, and seeds independently;
+  :Normalize each channel by its query top score;
+  :Cap seed contribution and gate intent bonus on lexical or tool evidence;
+  :Scale other tools by configured factor without hard removal;
+else (legacy)
+  :Use legacy BM25 and optional hard filters;
 endif
-:Fold query and compute node BM25 scores;
-if (Soft mode?) then (yes)
-  :Add fixed-default domain and intent bonuses;
-  :Apply absolute and relative score floors;
-else (no)
-  :Apply legacy score, domain, and intent filters;
-endif
-:Rank candidates and select top-k accepted node IDs;
-:Emit full candidate JSON or compact evaluation result;
+:Rank candidates and apply configured score floor;
+:Return selected IDs and v3 template, slots, summary, and scores;
+:Emit compact evaluation JSON when requested;
 stop
 @enduml

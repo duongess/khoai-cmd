@@ -61,8 +61,20 @@ add_executable(test_rope tests/test_rope.cpp)
 target_include_directories(test_rope PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core/include)
 target_link_libraries(test_rope PRIVATE khoaillm)
 add_test(NAME test_rope COMMAND test_rope)
+add_executable(test_prompt_contract tests/test_prompt_contract.cpp)
+target_compile_options(test_prompt_contract PRIVATE -Wall -Wextra)
+foreach(case positive none cwd)
+    add_test(NAME prompt_contract_cpp_${case} COMMAND test_prompt_contract
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/prompt_contract_${case}.fixture)
+endforeach()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME graph_v3 COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_graph_v3.py $<TARGET_FILE:khoai_query>)
+    add_test(NAME prompt_contract_python COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_prompt_contract.py
+        $<TARGET_FILE:test_prompt_contract>
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
     add_test(NAME compile_graph COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/trainer/data/graph_editor/graph_tool.py compile
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/graph.json ${CMAKE_CURRENT_BINARY_DIR}/test.kgraph)

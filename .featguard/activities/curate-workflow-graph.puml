@@ -14,7 +14,7 @@ repeat
   :Append nodes and edges without duplicate IDs or endpoint pairs;
   :Validate fields, template slots, weights, IDs, and endpoints;
 repeat while (More seeds remain?) is (yes)
-:Validate curated JSON and compile to KGRP;
+:Validate curated JSON and compile to KGRP v3;
 :Inspect compiled counts;
 stop
 @enduml

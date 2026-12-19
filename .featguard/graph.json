@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. The CLI supports model-free diagnostics, and the retrieval JSON and tables are tracked outputs.",
+      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. CMake registers prompt contract and KGRP v3 retrieval tests, and Git tracks the bilingual synonym lexicon.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -26,16 +26,15 @@
         "AVX2/FMA is enabled on capable x86 builds by default, NEON is used on AArch64, and OpenMP is linked when available.",
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
-        "Sample JSONL and graph assets are not ignored by Git.",
-        "The curated raw seed corpus, offline SFT instructions JSONL, data/graph.json, generated seed manifests, and retrieval evaluation JSON and Markdown tables are not ignored by Git; compiled data/graph.kgraph remains ignored.",
+        "Sample JSONL, graph assets, and data/lexicon/synonyms.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
-        "The khoai_query target can include the internal retriever header for retrieve-only diagnostics without changing the installed C ABI."
+        "CMake registers proposed prompt contract parity and KGRP v3 retrieval tests without changing the C ABI."
       ]
     },
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The C ABI retains its signatures, model and prompt behavior, and uses metadata-aware soft graph retrieval with validation-tuned defaults. Environment variables can override the four soft parameters or restore legacy retrieval.",
+      "description": "The C ABI retains its signatures, model and prompt behavior, and now consumes the runtime retriever's KGRP v3 tool-aware soft ranking when a v3 graph is loaded. Environment variables can override existing soft parameters or restore legacy retrieval.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -51,7 +50,7 @@
         "The public C ABI version, signatures, and data layouts are unchanged; engine creation uses a 420 MiB arena when arena_bytes is zero.",
         "A model and vocabulary have matching vocabulary size, queries are synchronous, and caller-owned output is NUL-terminated.",
         "System prompt updates and reset invalidate cached prefix state; BOS is omitted by default and optional through KHOAI_ADD_BOS.",
-        "The default retrieval path uses validation-tuned soft ranking with metadata indexing; KHOAI_W_DOMAIN, KHOAI_W_INTENT, KHOAI_ABS_FLOOR, and KHOAI_SCORE_RATIO override parameters, while KHOAI_RAG_LEGACY and KHOAI_NO_GRAPH_METADATA restore previous retrieval behavior.",
+        "The default retrieval path uses the runtime soft ranking with metadata indexing; KHOAI_W_DOMAIN, KHOAI_W_INTENT, KHOAI_ABS_FLOOR, and KHOAI_SCORE_RATIO override parameters, while KHOAI_RAG_LEGACY and KHOAI_NO_GRAPH_METADATA restore previous retrieval behavior.",
         "Query context retains complete compact reference lines that fit before the full query and response marker; no qualifying nodes use the SFT query template without context.",
         "Generation stops on EOS, stop IDs, limits, or invalid logits; optional debug modes report token and retrieval details without altering visible output."
       ]
@@ -59,7 +58,7 @@
     "ci-verification": {
       "id": "ci-verification",
       "name": "CI and binary parity verification",
-      "description": "GitHub Actions builds and tests both Emend configurations, verifies binary formats and active-profile artifact headers, runs a modified cmd profile pipeline test through Poetry, and runs the temporary end-to-end demo.",
+      "description": "GitHub Actions builds and tests both Emend configurations, verifies current KGRP v3 graph layout alongside KHOA and KVOC, runs the modified cmd profile pipeline test through Poetry, and runs the temporary end-to-end demo.",
       "files": [
         ".github/workflows/ci.yml",
         "scripts/verify_parity.py",
@@ -78,9 +77,9 @@
       "invariants": [
         "Push and pull request CI runs on Ubuntu with Python 3.12 and Poetry.",
         "CI runs CTest for Emend-disabled and Emend-enabled native builds and verifies the enabled build defines KHOAI_HAS_CURL.",
-        "The parity script verifies KHOA header, Q4 block, KVOC vocabulary, KGRP CSR layout, and public C ABI version against exported artifacts.",
+        "The parity script verifies KHOA header, Q4 block, KVOC vocabulary, KGRP v3 node and CSR layout, and public C ABI version against exported artifacts.",
         "When config, model, and vocab paths are supplied, parity verification rejects headers that differ from the active profile metadata.",
-        "CI invokes parity and the modified cmd profile pipeline test through poetry run, using the built native library.",
+        "CI invokes parity and the modified cmd profile pipeline test through Poetry, using the built native library.",
         "CI obtains the demo interpreter from sys.executable so a relative Poetry environment path is never treated as repository-relative.",
         "CI executes the 30-step temporary-workspace demo."
       ]
@@ -230,10 +229,11 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "The graph tool validates curated or legacy JSON, compiles directed graphs to KGRP v2 with alias and tag strings, and inspects both KGRP v1 and v2. Existing curated metadata supplies multilingual alias text when explicit aliases are absent.",
+      "description": "Validates curated or legacy graph JSON and compiles KGRP v3 with aliases, tags, tool, summary, template, slots, optional embedded index seeds, and optional bilingual synonym lexicon. Inspection reads KGRP v1, v2, and v3. The standard compile wrapper embeds the tracked index seeds and lexicon.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
-        "scripts/compile_graph.sh"
+        "scripts/compile_graph.sh",
+        "data/lexicon/synonyms.json"
       ],
       "dependsOn": [
         "runtime-retrieval",
@@ -241,13 +241,12 @@
       ],
       "invariants": [
         "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
-        "Curated nodes contain the eight base fields or those fields plus domain, summary_vi, and summary_en; an optional aliases list of nonempty strings is accepted without changing current graph JSON.",
-        "Eight-field curated nodes use distinct lowercase slot name strings; metadata-bearing curated nodes use typed slot objects with exactly name, type, and required. Named template placeholders match slots exactly.",
-        "The compiler writes KGRP v2 with a 56-byte little-endian header, 24-byte nodes, 64-bit CSR offsets, 12-byte edges, and NUL-terminated UTF-8 strings; alias and tag arrays are serialized as JSON text in the string table.",
-        "Explicit aliases are indexed when supplied; otherwise summary_vi and summary_en become aliases. Existing tags are serialized. Legacy content and type remain unchanged.",
-        "Every directed edge endpoint exists; weights are finite and nonnegative; each adjacency is sorted by descending weight.",
-        "Inspection accepts KGRP v1 and v2 and rejects invalid magic, version, bounds, CSR offsets, missing string terminators, and out-of-range targets.",
-        "compile_graph.sh compiles data/graph.json to data/graph.kgraph by default and inspects the result."
+        "Curated eight-field and metadata-bearing eleven-field nodes retain template and typed slot validation; legacy graph JSON remains accepted.",
+        "The compiler writes KGRP v3 with a 56-byte little-endian header, 44-byte nodes, 64-bit CSR offsets, 12-byte edges, and NUL-terminated UTF-8 strings.",
+        "V3 stores tool, summary, template, JSON slots, and per-node seed texts; source seed IDs are unique, map to graph nodes, and cannot contain separator control bytes.",
+        "The first v3 string is the compiled synonym mapping; data/lexicon/synonyms.json has at least 40 bilingual entries. The standard wrapper compiles index seeds and lexicon into data/graph.kgraph.",
+        "Inspection accepts KGRP v1, v2, and v3 and rejects invalid magic, version, bounds, CSR offsets, missing string terminators, and out-of-range targets.",
+        "Every directed edge endpoint exists; weights are finite and nonnegative; each adjacency is sorted by descending weight."
       ]
     },
     "graph-editor": {
@@ -296,14 +295,15 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests cover Q4 decoding, transformer behavior, legacy and soft graph retrieval, and diagnostics. Python graph tests cover curated metadata and alias serialization in KGRP v2 as well as validation failures.",
+      "description": "Native and Python tests cover directed traversal, legacy ranking diagnostics, graph schema validation, and KGRP v3 metadata, embedded seeds, aliases, tool penalties, intent gating, synonym expansion, and v1/v2 reader compatibility.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
         "tests/test_matmul.cpp",
         "tests/test_rope.cpp",
         "tests/test_graph_slots.py",
-        "tests/test_expand_graph_from_tldr.py"
+        "tests/test_expand_graph_from_tldr.py",
+        "tests/test_graph_v3.py"
       ],
       "dependsOn": [
         "runtime-retrieval",
@@ -317,9 +317,9 @@
       "invariants": [
         "The sample graph contains three nodes and two directed edges from git-status.",
         "Legacy retrieval tests cover next_step traversal, max_hops, high minimum score, BM25 parity, and hard filter reasons.",
-        "Soft retrieval tests cover accepted ranking and intent bonus; Python graph tests verify aliases and tags survive KGRP v2 compilation and inspection.",
+        "V3 tests verify compiled tool, template, slots, summary, and seed fields; exact tool aliases and word boundaries; cross-tool score scaling; intent gating; synonym expansion; and v1/v2 readability.",
         "The Q4 and transformer tests retain known numerical and cache checks.",
-        "CMake compiles the fixture graph before native retrieval tests when Python is available.",
+        "CMake compiles the sample graph before native retrieval tests when Python is available.",
         "Python graph tests reject slot mismatches, duplicate IDs, unresolved edge endpoints, and invalid metadata."
       ]
     },
@@ -342,7 +342,7 @@
     "project-guidance": {
       "id": "project-guidance",
       "name": "Project guidance and binary format documentation",
-      "description": "Repository instructions explain template use, build, inference, graph schema and migration, tldr graph expansion and attribution, training, reporting, and exact on-disk binary layouts.",
+      "description": "README and binary documentation explain the offline project workflow, current KGRP v3 compilation with index seeds and bilingual synonyms, the retrieval evaluation command, and exact KHOA, KVOC, and KGRP layouts while preserving the repository workflow instructions.",
       "files": [
         "README.md",
         "LICENSE",
@@ -353,12 +353,12 @@
       "invariants": [
         "The library contains no application-specific prompts or knowledge; downstream projects provide those concerns.",
         "The documented CLI requires a matching model and vocabulary, a compiled graph, and a query.",
-        "Binary documentation preserves the numeric KHOA v1, KVOC, and KGRP v1 magic values and their little-endian byte layouts.",
+        "Binary documentation preserves numeric KHOA v1, KVOC, and KGRP v1 magic values and little-endian layouts and documents KGRP v2 and v3 compatibility.",
         "Repository coding sessions inspect context before edits and synchronize feature records and UML before finalize_check.",
         "The README gives a chronological offline application workflow from initialization through distillation, graph compilation, corpus preparation, training, and C++ inference while preserving C ABI and binary format references.",
         "The README documents curated eight-field graph nodes, template slot validation, migration, and the legacy graph input shape.",
         "The README documents local tldr graph expansion and credits the tldr-pages team and contributors under CC BY 4.0.",
-        "AGENTS.md directs agents to current system UML filenames and requires explicit user confirmation before edits that change existing behavior, public contracts, invariants, or Use Case or Activity flows."
+        "AGENTS.md requires explicit user confirmation before edits that change existing behavior, public contracts, invariants, or Use Case or Activity flows."
       ]
     },
     "project-scaffolding": {
@@ -384,6 +384,31 @@
         "C++, Python ctypes, and Go cgo examples load matching model, vocabulary, and graph artifacts and call the public C ABI."
       ]
     },
+    "prompt-contract-verification": {
+      "id": "prompt-contract-verification",
+      "name": "Proposed prompt contract and byte parity verification",
+      "description": "Documents a future prompt layout with context, template, query, response, and EOS sections. Shared UTF-8 fixtures and standalone Python and C++ renderers verify expected bytes and cross-language parity without changing the production corpus builder or inference engine.",
+      "files": [
+        "docs/prompt_contract.md",
+        "tests/test_prompt_contract.py",
+        "tests/test_prompt_contract.cpp",
+        "tests/fixtures/prompt_contract_positive.fixture",
+        "tests/fixtures/prompt_contract_none.fixture",
+        "tests/fixtures/prompt_contract_cwd.fixture"
+      ],
+      "dependsOn": [
+        "build-tooling",
+        "corpus-tokenizer",
+        "c-api-engine"
+      ],
+      "invariants": [
+        "The proposed text contract concatenates an optional system line, optional context section, required template and query sections, and response target plus EOS with no implicit separators.",
+        "The existing seven special-token IDs remain unchanged; the proposed template marker is reserved for a later adoption.",
+        "The positive, none, and CWD fixtures encode golden UTF-8 bytes, including the system newline and literal none target.",
+        "Python and C++ test renderers read the same fixtures, each match golden bytes, and Python compares native stdout with its own bytes.",
+        "The parity tests do not change production corpus generation, C ABI inference, or model artifacts."
+      ]
+    },
     "q4-kernels": {
       "id": "q4-kernels",
       "name": "Q4 tensor format and kernels",
@@ -404,7 +429,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "Runs normal generation through the C ABI or model-free retrieve-only diagnostics. Retrieve-only supports metadata ablations, fixed soft parameters, optional seed indexing modes and weights, and compact evaluation batches.",
+      "description": "Runs normal generation through the C ABI or model-free retrieve-only diagnostics. KGRP v3 retrieve-only defaults to tool-aware BM25F-style scoring, exposes v3 node metadata in JSON, and supports seed and score controls while preserving explicit legacy diagnostics and v1/v2 behavior.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -414,10 +439,10 @@
       ],
       "invariants": [
         "Generation keeps the existing model, vocabulary, graph, query, optional prompt, output, and environment behavior.",
-        "Retrieve-only without seed flags keeps the existing candidate JSON and legacy minimum-score, domain, and intent filter behavior.",
-        "--soft uses fixed defaults 0, 3, 2, and 0.2 unless explicitly overridden; --no-graph-metadata restores the label-and-content index.",
-        "--index-seeds enables seed indexing; --seed-mode selects concat or per-seed and --w-seed sets a finite nonnegative weight. Both modes are off without --index-seeds.",
-        "The seed manifest must contain unique seed_id values and valid node_id and text strings mapped to graph nodes. --eval-batch-file emits compact selected IDs and gold BM25 for each supplied query and gold ID list.",
+        "Retrieve-only with v1 or v2 keeps legacy default ranking and candidate JSON; --legacy explicitly selects legacy diagnostics on v3.",
+        "V3 retrieve-only defaults to soft BM25F-style ranking with embedded seeds; --no-seeds disables them, and --index-seeds validates and overrides them.",
+        "Tool, body, and seed boosts, seed cap, other-tool factor, intent and domain weights, and score floors accept finite nonnegative values; other-tool factor is at most one and defaults to 0.3.",
+        "Retrieve-only JSON exposes selected id, score, template, slots, and summary, plus tool mentions and detailed candidates; compact evaluation batches retain selected IDs and gold score.",
         "Retrieve-only never creates a model engine."
       ]
     },
@@ -446,22 +471,45 @@
         "The hidden-node set is reproducible from SHA256(node_id) modulo 5. Results and full tables are saved under data/processed, and test-node tables are printed last. Evaluation never loads a model."
       ]
     },
+    "retrieval-v3-evaluation": {
+      "id": "retrieval-v3-evaluation",
+      "name": "Validation-tuned KGRP v3 retrieval evaluation",
+      "description": "Reconstructs held-out seed provenance without changing training data, tunes tool-aware BM25F retrieval only on validation nodes under a hidden-seed R@5 constraint, and reports held-out test recall, five hidden-node draws, tool mentions, seed-language shares, and git-status ranks.",
+      "files": [
+        "scripts/eval_retrieval_v3.py",
+        "data/processed/retrieval_eval_v3.json"
+      ],
+      "dependsOn": [
+        "query-cli",
+        "runtime-retrieval",
+        "cmd-s-slot-dataset",
+        "graph-compiler"
+      ],
+      "invariants": [
+        "Only records with evaluation seed IDs are scored; every index-seed record, including noisy variants, is excluded and source IDs and noisy clean_query provenance are verified.",
+        "Validation and test node IDs are disjoint. Candidate weights are selected from validation only by R@1 then R@5, subject to mean hidden-seed R@5 being within three percentage points of the seedless validation baseline.",
+        "Five deterministic hidden-node draws remove all indexed seeds for selected nodes; test numbers are computed after selection and reported once.",
+        "Recall at 1, 5, 10, 20, and 50 is reported overall and by tool mention, language, noise, and source seed kind. The report includes the share of evaluation seed queries naming a graph tool, per-language seed mention shares by node, and git-status rank for the named query under each reported configuration.",
+        "The evaluator writes a JSON report under data/processed, never loads or trains a model, and never edits training data or seed manifests."
+      ]
+    },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "Reads KGRP v1 and v2, indexes graph text and optional metadata, and supports fixed-default soft retrieval. Optional seed indexing adds concat or per-seed BM25 without loading a model or changing the C ABI.",
+      "description": "Reads KGRP v1, v2, and v3. KGRP v3 indexes tool, label plus summary, and embedded or external seed fields with separate BM25 length normalization and per-query channel normalization. It expands bilingual synonyms, detects whole-word diacritics-folded tool mentions, gates intent bonuses on lexical or tool evidence, and scales other tools by a configurable factor while retaining the legacy diagnostic path.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
       ],
       "dependsOn": null,
       "invariants": [
-        "KGRP v1 and v2 layouts, mapped-record validation, and directed graph traversal remain unchanged.",
-        "Vietnamese UTF-8 folds to lowercase ASCII terms. Without seed indexing, the default document index contains label, content, aliases, and tags for v2; disabling metadata restores label and content only.",
-        "Soft ranking defaults to w_domain=0, w_intent=3, abs_floor=2, and ratio=0.2 and remains runtime configurable; accepted scores meet max(abs_floor, ratio*top_score).",
-        "Seed indexing is off by default. Concat appends each node's cleaned seeds to its BM25 document. Per-seed mode indexes each cleaned seed as its own BM25 document and assigns max(node document score, w_seed times best seed score) to the node.",
-        "Named {slot} placeholders are removed before seed indexing. Seed IDs must map to existing graph nodes, and w_seed is finite and nonnegative.",
-        "Legacy BM25 diagnostics and hard filters remain available. Retrieval context emits complete reference lines and preserves existing traversal limits."
+        "KGRP v1 and v2 remain readable; v3 uses a 56-byte header and 44-byte nodes with tool, summary, template, slots, and seed offsets.",
+        "Vietnamese Unicode text, including decomposed marks, folds to lowercase ASCII terms before scoring and whole-word tool detection.",
+        "V3 soft scoring uses separate tool, label-plus-summary, and seed fields, each with its own document length normalization and boost; each channel is normalized by its top query score.",
+        "The seed contribution is capped so nodes without indexed seeds retain their lexical ranking. Embedded v3 seeds are on by default; validated external seed manifests can override them and --no-seeds can disable them.",
+        "A small tool alias table includes k8s to kubectl. Queries mentioning a graph tool scale other tools' scores by a configurable factor whose default is 0.3 without hard filtering them.",
+        "An intent bonus requires a non-intent lexical match from an enabled field or a tool mention; a zero-weight field alone cannot qualify.",
+        "Legacy BM25 diagnostics and hard filters remain available. Retrieval context emits complete reference lines and preserves traversal limits."
       ]
     },
     "runtime-tokenizer": {

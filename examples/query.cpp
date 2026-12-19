@@ -115,7 +115,9 @@ int retrieve_only(int argc, char** argv) {
     bool domain_filter = true;
     bool intent_filter = true;
     bool soft = false;
+    bool scoring_mode_explicit = false;
     bool index_metadata = true;
+    bool no_seeds = false;
     khoai::SeedIndexMode seed_mode = khoai::SeedIndexMode::concat;
     std::optional<std::string> seed_path;
     double seed_weight = 1.0;
@@ -139,8 +141,10 @@ int retrieve_only(int argc, char** argv) {
             eval_batch = true;
             batch_file = argv[++i];
         }
-        else if (arg == "--soft") soft = true;
+        else if (arg == "--soft") { soft = true; scoring_mode_explicit = true; }
+        else if (arg == "--legacy") { soft = false; scoring_mode_explicit = true; }
         else if (arg == "--no-graph-metadata") index_metadata = false;
+        else if (arg == "--no-seeds") no_seeds = true;
         else if (arg == "--index-seeds" && i + 1 < argc) seed_path = argv[++i];
         else if (arg == "--seed-mode" && i + 1 < argc) {
             seed_options_supplied = true;
@@ -159,19 +163,26 @@ int retrieve_only(int argc, char** argv) {
             }
         }
         else if ((arg == "--w-domain" || arg == "--w-intent" || arg == "--abs-floor" ||
-                  arg == "--ratio") && i + 1 < argc) {
+                  arg == "--ratio" || arg == "--w-tool" || arg == "--w-text" ||
+                  arg == "--w-field-seed" || arg == "--seed-cap" ||
+                  arg == "--other-tool-factor") && i + 1 < argc) {
             const char* value = argv[++i];
             char* end = nullptr;
             const double parsed = std::strtod(value, &end);
             if (end == value || *end || !std::isfinite(parsed) || parsed < 0 ||
-                (arg == "--ratio" && parsed > 1)) {
+                ((arg == "--ratio" || arg == "--other-tool-factor") && parsed > 1)) {
                 std::cerr << "invalid soft retrieval parameter\n";
                 return 2;
             }
             if (arg == "--w-domain") soft_config.w_domain = parsed;
             else if (arg == "--w-intent") soft_config.w_intent = parsed;
             else if (arg == "--abs-floor") soft_config.abs_floor = parsed;
-            else soft_config.ratio = parsed;
+            else if (arg == "--ratio") soft_config.ratio = parsed;
+            else if (arg == "--w-tool") soft_config.w_tool = parsed;
+            else if (arg == "--w-text") soft_config.w_text = parsed;
+            else if (arg == "--w-field-seed") soft_config.w_seed = parsed;
+            else if (arg == "--seed-cap") soft_config.seed_cap = parsed;
+            else soft_config.other_tool_factor = parsed;
         }
         else if (arg == "--no-domain-filter") domain_filter = false;
         else if (arg == "--no-intent-filter") intent_filter = false;
@@ -202,6 +213,7 @@ int retrieve_only(int argc, char** argv) {
     }
     if (!json || positional.size() != (batch_jsonl ? 1u : 2u)) {
         std::cerr << "usage: khoai_query --retrieve-only --top-k 5 --json "
+                     "[--soft|--legacy] [--no-seeds] [--other-tool-factor 0..1] "
                      "[--min-score N] [--no-domain-filter] [--no-intent-filter] GRAPH.kgraph QUERY\n";
         return 2;
     }
@@ -224,7 +236,11 @@ int retrieve_only(int argc, char** argv) {
         std::cerr << "failed to load graph\n";
         return 1;
     }
+    if (!scoring_mode_explicit && graph.graph_version() >= 3) soft = true;
     graph.set_index_metadata(index_metadata);
+    if (no_seeds && !graph.set_seed_documents({}, khoai::SeedIndexMode::none, 0)) {
+        std::cerr << "failed to disable embedded seeds\n"; return 1;
+    }
     if (seed_path) {
         auto seeds = read_seeds(*seed_path);
         if (!seeds || !graph.set_seed_documents(*seeds, seed_mode, seed_weight)) {
@@ -242,7 +258,8 @@ int retrieve_only(int argc, char** argv) {
               << ",\"threshold\":" << report.threshold
               << ",\"soft\":" << (soft ? "true" : "false")
               << ",\"index_metadata\":" << (index_metadata ? "true" : "false")
-              << ",\"seed_mode\":\"" << (!seed_path ? "none" :
+              << ",\"graph_version\":" << graph.graph_version()
+              << ",\"seed_mode\":\"" << (!seed_path ? (no_seeds || graph.graph_version() < 3 ? "none" : "embedded") :
                     seed_mode == khoai::SeedIndexMode::concat ? "concat" : "per-seed") << "\""
               << ",\"w_seed\":" << (seed_path ? seed_weight : 0.0)
               << ",\"domain_filter\":" << (domain_filter ? "true" : "false")
@@ -252,6 +269,11 @@ int retrieve_only(int argc, char** argv) {
         if (i) std::cout << ',';
         json_string(report.folded_query_tokens[i]);
     }
+    std::cout << "],\"mentioned_tools\":[";
+    for (std::size_t i = 0; i < report.mentioned_tools.size(); ++i) {
+        if (i) std::cout << ',';
+        json_string(report.mentioned_tools[i]);
+    }
     std::cout << "],\"selected_ids\":[";
     std::size_t emitted = 0;
     for (const auto& candidate : report.candidates) {
@@ -259,6 +281,21 @@ int retrieve_only(int argc, char** argv) {
         if (emitted == top_k) break;
         if (emitted++) std::cout << ',';
         json_string(candidate.id);
+    }
+    if (!eval_batch) {
+        std::cout << "],\"selected\":[";
+        std::size_t selected_count = 0;
+        for (const auto& candidate : report.candidates) {
+            if (candidate.reason != "accepted" || selected_count == top_k) continue;
+            if (selected_count++) std::cout << ',';
+            std::cout << "{\"id\":";
+            json_string(candidate.id);
+            std::cout << ",\"score\":" << candidate.score << ",\"template\":";
+            json_string(candidate.command_template);
+            std::cout << ",\"slots\":" << candidate.slots << ",\"summary\":";
+            json_string(candidate.summary);
+            std::cout << '}';
+        }
     }
     if (eval_batch) {
         double gold_bm25 = -1;
@@ -284,7 +321,12 @@ int retrieve_only(int argc, char** argv) {
             std::cout << ",\"score\":" << candidate.score << ",\"bm25\":" << candidate.bm25
                       << ",\"domain_match\":" << (candidate.domain_match ? "true" : "false")
                       << ",\"intent_match\":" << (candidate.intent_match ? "true" : "false")
-                      << ",\"reason\":";
+                      << ",\"tool_mention\":" << (candidate.tool_mention ? "true" : "false")
+                      << ",\"template\":";
+            json_string(candidate.command_template);
+            std::cout << ",\"slots\":" << candidate.slots << ",\"summary\":";
+            json_string(candidate.summary);
+            std::cout << ",\"reason\":";
             json_string(candidate.reason);
             std::cout << '}';
         }

@@ -3,20 +3,22 @@ title Run reference query CLI
 start
 :Choose generation or retrieve-only mode;
 if (Retrieve-only?) then (yes)
-  :Parse graph, query or batch file, and top-k;
-  :Parse legacy filters, fixed-default soft parameters, and metadata switch;
-  if (Index seeds supplied?) then (yes)
-    :Parse seed mode and weight and validate seed manifest;
+  :Parse graph, query or batch file, top-k, and ranking flags;
+  :Load KGRP v1, v2, or v3 without a model;
+  if (V3 and legacy mode not requested?) then (yes)
+    :Use tool-aware field scoring and embedded seeds by default;
+    :Apply optional seed override or no-seeds ablation;
+  else (legacy)
+    :Use legacy retrieval diagnostics;
   endif
-  :Load graph without a model;
-  :Emit full candidate JSON or compact evaluation JSON per query;
+  :Emit selected metadata and candidate JSON or compact evaluation JSON;
   stop
 endif
 :Resolve model, vocabulary, graph, and query paths;
 :Apply optional CWD and explicit system prompt;
 :Create engine, load matching artifacts, and reset session;
 :Apply generation and retrieval environment settings;
-:Run one query with default soft retrieval;
+:Run one query with runtime soft retrieval;
 :Print response or error and peak RSS;
 :Free engine;
 stop

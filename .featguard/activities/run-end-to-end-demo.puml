@@ -7,7 +7,7 @@ start
 :Prepare bilingual JSONL corpus, exact-size KVOC vocabulary, and config.json;
 :Train selected profile SFT model for 30 steps by default;
 :Copy Q4 model.bin and matching vocab.bin;
-:Compile sample JSON graph to graph.kgraph;
+:Compile sample JSON graph to KGRP v3 graph.kgraph;
 :Inspect compiled KGRP graph;
 :Run khoai_query with generated artifacts;
 :Print query output and remove temporary workspace;

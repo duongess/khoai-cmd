@@ -1,0 +1,6 @@
+system=Follow the user's request.
+context=CWD: /home/demo/project-0 | Files: pyproject.toml,poetry.lock
+template=objdump -d ./app
+query=Xem instruction assembly đã biên dịch cho chương trình.
+target=objdump -d ./app
+expected=Follow the user's request.\n<|context|>CWD: /home/demo/project-0 | Files: pyproject.toml,poetry.lock<|template|>objdump -d ./app<|query|>Xem instruction assembly đã biên dịch cho chương trình.<|response|>objdump -d ./app<|eos|>

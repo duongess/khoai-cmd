@@ -1,0 +1,6 @@
+system=
+context=
+template=find {path} -maxdepth 1 -size {value_500k} -size {value_10m}
+query=Giới hạn find ở một tầng của ./beta0 rồi lọc theo hai mốc beta1, release2.
+target=find ./beta0 -maxdepth 1 -size beta1 -size release2
+expected=<|template|>find {path} -maxdepth 1 -size {value_500k} -size {value_10m}<|query|>Giới hạn find ở một tầng của ./beta0 rồi lọc theo hai mốc beta1, release2.<|response|>find ./beta0 -maxdepth 1 -size beta1 -size release2<|eos|>

@@ -1,15 +1,16 @@
 @startuml
-title Validate, compile, and inspect directed graph
+title Validate, compile, and inspect KGRP v3
 start
-:Read curated or legacy JSON nodes and edges;
-:Validate IDs, slots, optional aliases, tags, and edges;
+:Read curated or legacy JSON nodes and directed edges;
+:Validate IDs, templates, slots, aliases, tags, and edges;
 if (Validate only?) then (yes)
   :Report node and edge counts;
 else (no)
-  :Use explicit aliases or bilingual summaries;
-  :Serialize aliases and tags in KGRP v2 string table;
-  :Write 24-byte nodes, CSR, directed edges, and header;
-  :Inspect KGRP v1 or v2 bounds, strings, CSR, and targets;
+  :Optionally validate index seed IDs and node mappings;
+  :Optionally fold and compile bilingual synonym entries;
+  :Serialize tool, summary, template, slots, aliases, tags, and seeds;
+  :Write 44-byte KGRP v3 nodes, CSR, edges, strings, and 56-byte header;
+  :Inspect KGRP v1, v2, or v3 bounds, strings, CSR, and targets;
 endif
 stop
 @enduml

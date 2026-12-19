@@ -89,6 +89,7 @@ std::string RagRetriever::normalize_vi_ascii(std::string_view input) {
             len = 4;
         }
 
+        if (cp >= 0x0300 && cp <= 0x036f) { i += len; continue; }
         char folded = fold_vietnamese_codepoint(cp);
         if (std::isalnum(static_cast<unsigned char>(folded))) {
             out.push_back(folded);
@@ -115,6 +116,7 @@ void RagRetriever::close_graph() noexcept {
     header_ = nullptr;
     nodes_ = nullptr;
     nodes_v2_ = nullptr;
+    nodes_v3_ = nullptr;
     csr_ = nullptr;
     edges_ = nullptr;
     doc_lengths_.clear();
@@ -125,6 +127,9 @@ void RagRetriever::close_graph() noexcept {
     seed_mode_ = SeedIndexMode::none;
     seed_avg_length_ = 0;
     avg_length_ = 0;
+    for (auto& field : fields_) field = {};
+    tool_names_.clear();
+    synonyms_.clear();
 }
 std::string_view RagRetriever::graph_string(uint32_t offset) const noexcept {
     if (!header_ || offset >= header_->strings_size) return {};
@@ -134,6 +139,10 @@ std::string_view RagRetriever::graph_string(uint32_t offset) const noexcept {
     return {start, static_cast<std::size_t>(static_cast<const char*>(end) - start)};
 }
 GraphNode RagRetriever::node(uint32_t index) const noexcept {
+    if (nodes_v3_) {
+        const auto& n = nodes_v3_[index];
+        return {n.id, n.label, n.content, n.type};
+    }
     if (nodes_v2_) {
         const auto& n = nodes_v2_[index];
         return {n.id, n.label, n.content, n.type};
@@ -154,9 +163,10 @@ bool RagRetriever::load_graph(const std::string& path) {
     if (mapping_ == MAP_FAILED) { mapping_ = nullptr; mapping_size_ = 0; return false; }
     header_ = static_cast<const GraphHeader*>(mapping_);
     const uint64_t size = mapping_size_;
-    if (header_->magic != graph_magic || (header_->version != 1 && header_->version != 2) ||
+    if (header_->magic != graph_magic || (header_->version != 1 && header_->version != 2 && header_->version != 3) ||
         !in_bounds(header_->nodes_offset, uint64_t(header_->node_count) *
-                   (header_->version == 1 ? sizeof(GraphNode) : sizeof(GraphNodeV2)), size) ||
+                   (header_->version == 1 ? sizeof(GraphNode) :
+                    header_->version == 2 ? sizeof(GraphNodeV2) : sizeof(GraphNodeV3)), size) ||
         !in_bounds(header_->csr_offset, (uint64_t(header_->node_count) + 1) * sizeof(uint64_t), size) ||
         !in_bounds(header_->edges_offset, uint64_t(header_->edge_count) * sizeof(GraphEdge), size) ||
         !in_bounds(header_->strings_offset, header_->strings_size, size)) {
@@ -164,7 +174,8 @@ bool RagRetriever::load_graph(const std::string& path) {
     }
     const auto* base = static_cast<const uint8_t*>(mapping_);
     if (header_->version == 1) nodes_ = reinterpret_cast<const GraphNode*>(base + header_->nodes_offset);
-    else nodes_v2_ = reinterpret_cast<const GraphNodeV2*>(base + header_->nodes_offset);
+    else if (header_->version == 2) nodes_v2_ = reinterpret_cast<const GraphNodeV2*>(base + header_->nodes_offset);
+    else nodes_v3_ = reinterpret_cast<const GraphNodeV3*>(base + header_->nodes_offset);
     csr_ = reinterpret_cast<const uint64_t*>(base + header_->csr_offset);
     edges_ = reinterpret_cast<const GraphEdge*>(base + header_->edges_offset);
     if (csr_[0] != 0 || csr_[header_->node_count] != header_->edge_count) {
@@ -176,7 +187,14 @@ bool RagRetriever::load_graph(const std::string& path) {
             graph_string(n.id).empty() || graph_string(n.label).empty() ||
             graph_string(n.content).empty() || graph_string(n.type).empty() ||
             (nodes_v2_ && (graph_string(nodes_v2_[i].aliases).empty() ||
-                           graph_string(nodes_v2_[i].tags).empty()))) {
+                           graph_string(nodes_v2_[i].tags).empty())) ||
+            (nodes_v3_ && (graph_string(nodes_v3_[i].aliases).empty() ||
+                           graph_string(nodes_v3_[i].tags).empty() ||
+                           graph_string(nodes_v3_[i].tool).empty() ||
+                           graph_string(nodes_v3_[i].summary).empty() ||
+                           graph_string(nodes_v3_[i].command_template).empty() ||
+                           graph_string(nodes_v3_[i].slots).empty() ||
+                           graph_string(nodes_v3_[i].seeds).empty()))) {
             close_graph(); return false;
         }
     }
@@ -185,6 +203,46 @@ bool RagRetriever::load_graph(const std::string& path) {
             !std::isfinite(edges_[i].weight) || edges_[i].weight < 0) {
             close_graph(); return false;
         }
+    }
+    if (nodes_v3_) {
+        const auto lexicon = graph_string(0);
+        if (lexicon.empty()) { close_graph(); return false; }
+        std::istringstream lines{std::string(lexicon)};
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (line == "-") continue;
+            const auto tab = line.find('\t');
+            if (tab == std::string::npos) { close_graph(); return false; }
+            const std::string canonical = line.substr(0, tab);
+            std::size_t begin = tab + 1;
+            while (begin <= line.size()) {
+                const auto end = line.find('|', begin);
+                const auto variant = line.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+                if (canonical.empty() || variant.empty()) { close_graph(); return false; }
+                synonyms_.emplace_back(variant, canonical);
+                if (end == std::string::npos) break;
+                begin = end + 1;
+            }
+        }
+        for (uint32_t i = 0; i < header_->node_count; ++i) {
+            const auto& n = nodes_v3_[i];
+            const std::string tool(graph_string(n.tool));
+            if (std::find(tool_names_.begin(), tool_names_.end(), tool) == tool_names_.end())
+                tool_names_.push_back(tool);
+            const auto encoded = graph_string(n.seeds);
+            if (encoded == "\x1f") continue;
+            std::size_t begin = 0;
+            while (begin < encoded.size()) {
+                const auto end = encoded.find('\x1e', begin);
+                const auto seed = encoded.substr(begin, end == std::string_view::npos ?
+                                                 std::string_view::npos : end - begin);
+                if (seed.empty()) { close_graph(); return false; }
+                seed_documents_.emplace_back(i, std::string(seed));
+                if (end == std::string_view::npos) break;
+                begin = end + 1;
+            }
+        }
+        seed_mode_ = SeedIndexMode::per_seed;
     }
     build_index();
     return true;
@@ -238,6 +296,11 @@ void RagRetriever::build_index() {
             text += graph_string(nodes_v2_[i].aliases);
             text += ' ';
             text += graph_string(nodes_v2_[i].tags);
+        } else if (index_metadata_ && nodes_v3_) {
+            text += ' ';
+            text += graph_string(nodes_v3_[i].aliases);
+            text += ' ';
+            text += graph_string(nodes_v3_[i].tags);
         }
         if (seed_mode_ == SeedIndexMode::concat) text += concat_seeds[i];
         auto terms = tokenize_normalized(normalize_vi_ascii(text));
@@ -262,11 +325,41 @@ void RagRetriever::build_index() {
         }
         seed_avg_length_ = seed_lengths_.empty() ? 0 : double(seed_total) / seed_lengths_.size();
     }
+    for (auto& field : fields_) field = {};
+    auto add_field_document = [&](std::size_t channel, const std::string& text, uint32_t document) {
+        auto& field = fields_[channel];
+        auto terms = tokenize_normalized(normalize_vi_ascii(text));
+        field.lengths.push_back(static_cast<uint32_t>(terms.size()));
+        field.average_length += double(terms.size());
+        std::unordered_map<std::string, uint32_t> frequency;
+        for (const auto& term : terms) ++frequency[term];
+        for (const auto& [term, count] : frequency) field.postings[term].push_back({document, count});
+    };
+    for (uint32_t i = 0; i < header_->node_count; ++i) {
+        const auto n = node(i);
+        std::string tool = nodes_v3_ ? std::string(graph_string(nodes_v3_[i].tool)) :
+                           std::string(graph_string(n.id));
+        std::string body(graph_string(n.label));
+        body += ' ';
+        body += nodes_v3_ ? graph_string(nodes_v3_[i].summary) : graph_string(n.content);
+        add_field_document(0, tool, i);
+        add_field_document(1, body, i);
+    }
+    if (seed_mode_ == SeedIndexMode::per_seed || seed_mode_ == SeedIndexMode::concat) {
+        for (uint32_t i = 0; i < seed_documents_.size(); ++i)
+            add_field_document(2, seed_documents_[i].second, i);
+    }
+    for (auto& field : fields_) {
+        field.documents = field.lengths.size();
+        if (field.documents) field.average_length /= double(field.documents);
+    }
 }
 
 RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, float min_score,
                                                       bool domain_filter, bool intent_filter) const {
-    RetrievalDiagnostics report{min_score, 0.0, tokenize_normalized(normalize_vi_ascii(query)), {}};
+    RetrievalDiagnostics report{};
+    report.min_score = min_score;
+    report.folded_query_tokens = tokenize_normalized(normalize_vi_ascii(query));
     if (!header_ || doc_lengths_.empty()) return report;
     const auto& terms = report.folded_query_tokens;
     static const std::unordered_set<std::string> generic = {
@@ -349,7 +442,19 @@ RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, 
             reason = "intent_filter";
         else if (!intent_filter) reason = "accepted";
         else reason = intent_match ? "accepted" : "intent_filter";
-        report.candidates.push_back({id, score, std::move(reason), domain_match, intent_match, score});
+        CandidateDiagnostic candidate{};
+        candidate.id = id;
+        candidate.score = score;
+        candidate.reason = std::move(reason);
+        candidate.domain_match = domain_match;
+        candidate.intent_match = intent_match;
+        candidate.bm25 = score;
+        if (nodes_v3_) {
+            candidate.command_template = graph_string(nodes_v3_[i].command_template);
+            candidate.slots = graph_string(nodes_v3_[i].slots);
+            candidate.summary = graph_string(nodes_v3_[i].summary);
+        }
+        report.candidates.push_back(std::move(candidate));
     }
     return report;
 }
@@ -357,9 +462,116 @@ RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, 
 RetrievalDiagnostics RagRetriever::diagnose_soft(const std::string& query,
                                                  const RetrievalConfig& config) const {
     auto report = diagnose_retrieval(query, 0, false, false);
+    if (!header_ || header_->node_count == 0) return report;
+    const auto normalized_phrase = [](std::string_view value) {
+        std::istringstream source(normalize_vi_ascii(value));
+        std::string word;
+        std::string result;
+        while (source >> word) {
+            if (!result.empty()) result += ' ';
+            result += word;
+        }
+        return result;
+    };
+    const std::string normalized = " " + normalized_phrase(query) + " ";
+    const auto phrase_present = [&](const std::string& phrase) {
+        return normalized.find(" " + normalized_phrase(phrase) + " ") != std::string::npos;
+    };
+    static const std::vector<std::pair<std::string, std::string>> tool_aliases = {
+        {"k8s", "kubectl"}, {"kube", "kubectl"}, {"k8", "kubectl"},
+        {"docker compose", "docker-compose"}, {"dc", "docker-compose"}
+    };
+    for (const auto& tool : tool_names_) {
+        bool mentioned = phrase_present(tool);
+        for (const auto& [alias, canonical] : tool_aliases)
+            if (canonical == tool && phrase_present(alias)) mentioned = true;
+        if (mentioned) report.mentioned_tools.push_back(tool);
+    }
+    std::vector<std::string> expanded = report.folded_query_tokens;
+    for (const auto& [variant, canonical] : synonyms_) {
+        if (normalized.find(" " + variant + " ") == std::string::npos) continue;
+        auto added = tokenize_normalized(canonical);
+        for (const auto& term : added)
+            if (std::find(expanded.begin(), expanded.end(), term) == expanded.end())
+                expanded.push_back(term);
+    }
+    static const std::unordered_set<std::string> action_terms = {
+        "list", "show", "liet", "ke", "hien", "thi", "find", "search", "tim",
+        "check", "inspect", "kiem", "tra", "xem", "change", "modify", "thay",
+        "doi", "copy", "sao", "chep", "move", "chuyen", "delete", "remove",
+        "xoa", "create", "tao", "install", "cai", "dat", "update", "upgrade",
+        "download", "upload", "tai", "run", "execute", "chay", "thuc", "stop",
+        "dung", "restart", "sort", "sap", "count", "dem", "test", "verify"
+    };
+    static const std::unordered_set<std::string> stop_terms = {
+        "the", "and", "for", "with", "from", "this", "that", "cua", "cac", "trong",
+        "cho", "toi", "minh", "mot", "nhung", "bang", "voi", "nay", "dang"
+    };
+    std::vector<bool> non_intent_match(header_->node_count, false);
+    for (const auto& term : expanded) {
+        if (action_terms.contains(term) || stop_terms.contains(term)) continue;
+        for (std::size_t channel = 0; channel < fields_.size(); ++channel) {
+            if ((channel == 0 && config.w_tool == 0) ||
+                (channel == 1 && config.w_text == 0) ||
+                (channel == 2 && (config.w_seed == 0 || config.seed_cap == 0 || seed_weight_ == 0)))
+                continue;
+            const auto found = fields_[channel].postings.find(term);
+            if (found == fields_[channel].postings.end()) continue;
+            for (const auto& posting : found->second) {
+                const uint32_t i = channel == 2 ? seed_documents_[posting.document].first : posting.document;
+                non_intent_match[i] = true;
+            }
+        }
+    }
+    std::array<std::vector<double>, 3> channel_scores;
+    for (std::size_t channel = 0; channel < fields_.size(); ++channel) {
+        const auto& field = fields_[channel];
+        std::vector<double> document_scores(field.documents, 0.0);
+        for (const auto& term : expanded) {
+            const auto found = field.postings.find(term);
+            if (found == field.postings.end()) continue;
+            const double count = double(field.documents);
+            const double df = double(found->second.size());
+            const double idf = std::log((count - df + 0.5) / (df + 0.5) + 1.0);
+            for (const auto& posting : found->second) {
+                const double length = field.average_length > 0 ?
+                    double(field.lengths[posting.document]) / field.average_length : 0.0;
+                document_scores[posting.document] += idf * (double(posting.frequency) * 2.5) /
+                    (double(posting.frequency) + 1.5 * (0.25 + 0.75 * length));
+            }
+        }
+        auto& nodes = channel_scores[channel];
+        nodes.assign(header_->node_count, 0.0);
+        for (uint32_t i = 0; i < document_scores.size(); ++i) {
+            const uint32_t node_index = channel == 2 ? seed_documents_[i].first : i;
+            nodes[node_index] = std::max(nodes[node_index], document_scores[i]);
+        }
+        const double top = *std::max_element(nodes.begin(), nodes.end());
+        if (top > 0) for (double& value : nodes) value /= top;
+    }
+    std::unordered_map<std::string, uint32_t> positions;
+    for (uint32_t i = 0; i < header_->node_count; ++i)
+        positions.emplace(graph_string(node(i).id), i);
     for (auto& candidate : report.candidates) {
-        candidate.score = candidate.bm25 + config.w_domain * candidate.domain_match +
-                          config.w_intent * candidate.intent_match;
+        const uint32_t i = positions.at(candidate.id);
+        candidate.bm25 = config.w_tool * channel_scores[0][i] +
+                         config.w_text * channel_scores[1][i] +
+                         std::min(config.seed_cap,
+                                  config.w_seed * seed_weight_ * channel_scores[2][i]);
+        const std::string tool = nodes_v3_ ? std::string(graph_string(nodes_v3_[i].tool)) : "";
+        candidate.tool_mention = std::find(report.mentioned_tools.begin(), report.mentioned_tools.end(),
+                                           tool) != report.mentioned_tools.end();
+        if (nodes_v3_) {
+            candidate.command_template = graph_string(nodes_v3_[i].command_template);
+            candidate.slots = graph_string(nodes_v3_[i].slots);
+            candidate.summary = graph_string(nodes_v3_[i].summary);
+        }
+        candidate.score = candidate.bm25 + config.w_domain * candidate.domain_match;
+        if (candidate.intent_match && ((non_intent_match[i] && candidate.bm25 > 0) ||
+                                       candidate.tool_mention))
+            candidate.score += config.w_intent;
+        if (!report.mentioned_tools.empty() && !candidate.tool_mention)
+            candidate.score *= config.other_tool_factor;
     }
     std::sort(report.candidates.begin(), report.candidates.end(), [](const auto& a, const auto& b) {
         return a.score > b.score || (a.score == b.score && a.id < b.id);
@@ -368,7 +580,8 @@ RetrievalDiagnostics RagRetriever::diagnose_soft(const std::string& query,
     report.threshold = std::max(config.abs_floor, config.ratio * report.top_score);
     report.min_score = static_cast<float>(config.abs_floor);
     for (auto& candidate : report.candidates)
-        candidate.reason = candidate.score >= report.threshold ?
+        candidate.reason = (candidate.score >= report.threshold ||
+                            (!report.mentioned_tools.empty() && candidate.bm25 > 0)) ?
             "accepted" : "below_min_score";
     return report;
 }

@@ -43,10 +43,12 @@ rectangle "Khoai LLM" {
   usecase "Integrate C++, Python, or Go app" as Integrate
   usecase "Run sample end-to-end demo" as Demo
   usecase "Verify binary format parity" as Parity
+  usecase "Verify proposed prompt bytes" as VerifyPrompt
   usecase "Run CI verification" as VerifyCI
   usecase "Inspect query and RAG diagnostics" as Diagnose
   usecase "Inspect retrieval candidates without a model" as RetrieveOnly
   usecase "Evaluate retrieval recall" as EvalRetrieval
+  usecase "Tune and evaluate KGRP v3 retrieval" as EvalV3
   usecase "Add working directory context" as CwdContext
   usecase "Stop repeated command lines" as StopRepeats
 }
@@ -90,8 +92,9 @@ Trainer --> EdgeSFT
 note right of Compile
   Accepts eight-field curated nodes or eleven-field
   nodes with typed slots and multilingual metadata.
-  Writes KGRP v2 with aliases and tags;
-  legacy KGRP v1 remains readable.
+  Writes KGRP v3 with tool, summary, template,
+  slots, index seeds, and bilingual synonyms.
+  KGRP v1 and v2 remain readable.
 end note
 note right of CLI
   The wrapper uses an empty system prompt by default.
@@ -106,18 +109,25 @@ App --> Query
 User --> CLI
 User --> Diagnose
 note right of RetrieveOnly
-  Supports legacy filters, fixed-default soft ranking,
-  metadata ablations, and optional seed indexing
-  in concat or per-seed mode without a model.
+  KGRP v3 defaults to tool-aware field scoring.
+  Legacy filters and explicit seed overrides remain.
+  JSON includes template, slots, and summary.
 end note
 User --> RetrieveOnly
 Trainer --> EvalRetrieval
+Trainer --> EvalV3
 EvalRetrieval ..> SplitSeeds : reports hidden seed subset
 EvalRetrieval ..> RetrieveOnly : <<include>>
+EvalV3 ..> RetrieveOnly : <<include>>
 note right of EvalRetrieval
   Keep soft defaults fixed; tune only seed weight
   on validation nodes. Report all eligible splits,
   metadata ablations, and fully hidden nodes.
+end note
+note right of EvalV3
+  Select settings on validation nodes only.
+  Protect hidden-seed R@5, then report test recall once
+  with five hidden-node draws.
 end note
 RetrieveOnly ..> Retrieve : <<include>>
 Diagnose ..> Query : <<include>>
@@ -141,6 +151,7 @@ Downstream --> Install
 Downstream --> Integrate
 Dev --> Demo
 Dev --> Parity
+Dev --> VerifyPrompt
 CI --> VerifyCI
 Integrate ..> Install : <<include>>
 Demo ..> Build : <<include>>
@@ -150,5 +161,6 @@ Demo ..> Compile : <<include>>
 Demo ..> CLI : <<include>>
 VerifyCI ..> Build : <<include>>
 VerifyCI ..> Parity : <<include>>
+VerifyCI ..> VerifyPrompt : <<include>>
 VerifyCI ..> Demo : <<include>>
 @enduml

@@ -1,4 +1,4 @@
-# Binary formats (version 1)
+# Binary formats
 
 All multibyte integers and floating point values are little endian. Record sizes
 below are packed, with no padding. The numeric magic constants are authoritative:
@@ -54,14 +54,14 @@ UTF-8 byte length, then exactly that many token bytes. The seven special IDs
 are `pad=0`, `bos=1`, `eos=2`, `unk=3`, `context=4`, `query=5`, and `response=6`.
 The tokenizer uses U+2581 Metaspace markers for spaces.
 
-## Graph file: KGRP v1
+## Graph file: KGRP v1, v2, and v3
 
 The graph starts with a 56-byte `GraphHeader`:
 
 | Offset | Size | Field | Format |
 | ---: | ---: | --- | --- |
 | 0 | 4 | `magic` | `0x5052474B` (KGRP) |
-| 4 | 4 | `version` | `1` |
+| 4 | 4 | `version` | `1`, `2`, or `3` |
 | 8 | 4 | `node_count` | unsigned 32-bit |
 | 12 | 4 | `edge_count` | unsigned 32-bit |
 | 16 | 8 | `nodes_offset` | byte offset from file start |
@@ -83,3 +83,25 @@ Each 12-byte `GraphEdge` has a 4-byte unsigned target **node index** at offset
 0, a 4-byte unsigned edge-type string offset at 4, and a 4-byte float32 weight
 at 8. Weights must be finite and nonnegative. The string table contains
 NUL-terminated UTF-8 strings; all node and edge strings must be nonempty.
+
+KGRP v2 keeps the 56-byte header, CSR, and edge layout. Its 24-byte node adds
+unsigned 32-bit offsets for JSON alias and tag arrays at bytes 16 and 20.
+
+KGRP v3 also keeps the 56-byte header, CSR, and edge layout. Its 44-byte node
+contains eleven unsigned 32-bit string offsets in this order:
+
+| Offset | Field |
+| ---: | --- |
+| 0, 4, 8, 12 | `id`, `label`, `content`, `type` |
+| 16, 20 | JSON `aliases`, JSON `tags` |
+| 24, 28 | `tool`, `summary` |
+| 32, 36 | `template`, JSON `slots` |
+| 40 | embedded index seed texts |
+
+The first v3 string-table entry, at relative offset zero, is the compiled
+synonym lexicon: `canonical<TAB>variant|variant...` lines, or `-` when no lexicon
+is supplied. The seed field uses ASCII record separator (byte `1E`) between
+single-line UTF-8 seed texts. A single unit separator (byte `1F`) marks an
+empty seed list. The compiler rejects these control bytes in source seed text.
+Every node string offset refers to a NUL-terminated entry in the same table.
+The runtime reads all three KGRP versions; v3 is the compiler's current output.

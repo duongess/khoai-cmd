@@ -54,6 +54,7 @@ package "C++ inference core" {
     +retrieve_context(query, config, selected, strict)
     +diagnose_retrieval(query, min_score, domain_filter, intent_filter)
     +diagnose_soft(query, config)
+    +tool-aware field scoring
     +set_index_metadata(enabled)
     +set_seed_documents(seeds, mode, weight)
   }
@@ -69,6 +70,8 @@ package "C++ inference core" {
     +bm25
     +domain_match
     +intent_match
+    +tool_mention
+    +template, slots, summary
   }
   class RetrievalDiagnostics {
     +min_score
@@ -91,6 +94,11 @@ package "C++ inference core" {
     +w_intent
     +abs_floor
     +ratio
+    +w_tool
+    +w_text
+    +w_seed
+    +seed_cap
+    +other_tool_factor
     +soft
   }
   class ModelHeader <<packed 64 bytes>>
@@ -101,6 +109,7 @@ package "C++ inference core" {
   class GraphHeader <<packed 56 bytes>>
   class GraphNode <<packed 16 bytes, KGRP v1>>
   class GraphNodeV2 <<packed 24 bytes, KGRP v2>>
+  class GraphNodeV3 <<packed 44 bytes, KGRP v3>>
   class GraphEdge <<packed 12 bytes>>
   class "Q4 kernels" as Q4Kernels {
     +matmul_q4_0()
@@ -174,7 +183,7 @@ package "Python training and tools" {
   }
   class "Graph compiler" as GraphCompiler {
     +validate_json_graph()
-    +compile_graph()
+    +compile_graph(source, output, seeds, lexicon)
     +inspect_graph()
   }
   class "Graph slot migrator" as GraphSlotMigrator {
@@ -234,8 +243,25 @@ package "Template and verification" {
     +evaluate(train, validation, test, hidden_nodes)
     +print_tables(report)
   }
+  class RetrievalEvaluatorV3 <<Python>> {
+    +validation_grid()
+    +hidden_draws()
+    +report_test_once()
+  }
   class ParityVerifier <<Python>> {
     +verify_artifacts()
+  }
+  class PromptContractFixture {
+    +system
+    +context
+    +template
+    +query
+    +target
+    +expected
+  }
+  class PromptContractParity <<Python and C++ tests>> {
+    +render(fixture)
+    +compare_bytes()
   }
   class CIPipeline <<GitHub Actions>>
   class PkgConfigMetadata <<khoaillm.pc>>
@@ -261,6 +287,7 @@ LayerWeights --> Q4Matrix
 RagRetriever --> GraphHeader
 RagRetriever --> GraphNode
 RagRetriever --> GraphNodeV2
+RagRetriever --> GraphNodeV3
 RagRetriever --> GraphEdge
 RagRetriever --> SeedDocument : optionally indexes
 RagRetriever --> SeedIndexMode
@@ -269,6 +296,7 @@ RagRetriever --> RetrievedNode : reports selected matches
 RagRetriever --> RetrievalDiagnostics : reports every candidate
 RetrievalDiagnostics *-- CandidateDiagnostic
 RetrievalEvaluator --> khoai_query : invokes retrieve-only JSON
+RetrievalEvaluatorV3 --> khoai_query : tunes and evaluates v3
 KhoaiConfig --> ModelHeader : exports compatible header
 KhoaiLM *-- TransformerBlock
 KhoaiLM --> KhoaiConfig
@@ -303,7 +331,8 @@ GraphSlotMigrator --> GraphCompiler : validates migrated JSON
 TldrGraphExpander --> CuratedGraphNode : appends deduplicated commands
 TldrGraphExpander --> CuratedGraphEdge : links same-tool nodes
 TldrGraphExpander --> GraphCompiler : validates expanded JSON
-GraphCompiler --> GraphHeader : exports KGRP v2
+GraphCompiler --> GraphHeader : exports KGRP v3
+GraphCompiler --> GraphNodeV3 : serializes metadata and seeds
 TrainingDriver ..> PyReporter
 GraphEditorHandler ..> PyReporter
 ProjectInitializer --> PkgConfigMetadata : preserves library target
@@ -316,6 +345,7 @@ GoIntegration --> PkgConfigMetadata
 DemoPipeline --> TrainingDriver
 DemoPipeline --> GraphCompiler
 DemoPipeline --> khoai_query
+PromptContractParity --> PromptContractFixture
 ParityVerifier --> KhoaiConfig
 ParityVerifier --> Q4Exporter
 ParityVerifier --> GraphCompiler

@@ -5,10 +5,12 @@ import math
 from pathlib import Path
 import re
 import struct
+import unicodedata
 
 HEADER = struct.Struct("<IIIIQQQQQ")
 NODE = struct.Struct("<IIII")
 NODE_V2 = struct.Struct("<IIIIII")
+NODE_V3 = struct.Struct("<IIIIIIIIIII")
 EDGE = struct.Struct("<IIf")
 U64 = struct.Struct("<Q")
 MAGIC = 0x5052474B
@@ -99,9 +101,45 @@ def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, i
     return nodes, edges, ids, positions
 
 
-def compile_graph(source: Path, output: Path) -> None:
+def fold_terms(text: str) -> str:
+    text = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
+def compile_graph(source: Path, output: Path, seeds_path: Path | None = None,
+                  lexicon_path: Path | None = None) -> None:
     graph = json.loads(source.read_text(encoding="utf-8"))
     nodes, edges, _, positions = validate_json_graph(graph)
+    seeds_by_node = {node_id: [] for node_id in positions}
+    if seeds_path is not None:
+        seen_seed_ids = set()
+        for number, line in enumerate(seeds_path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            seed = json.loads(line)
+            node_id, seed_id, text = (seed.get(key) for key in ("node_id", "seed_id", "text"))
+            if node_id not in positions or not isinstance(seed_id, str) or not seed_id or \
+               seed_id in seen_seed_ids or not isinstance(text, str) or not text or \
+               any(char in text for char in "\0\x1e\x1f\n\r"):
+                raise ValueError(f"{seeds_path}:{number}: invalid seed")
+            seen_seed_ids.add(seed_id)
+            seeds_by_node[node_id].append(re.sub(r"\{[A-Za-z_][A-Za-z_0-9]*\}", " ", text))
+    synonym_lines = []
+    if lexicon_path is not None:
+        entries = json.loads(lexicon_path.read_text(encoding="utf-8"))
+        if not isinstance(entries, list):
+            raise ValueError("synonym lexicon must be an array")
+        for entry in entries:
+            if not isinstance(entry, dict) or set(entry) != {"canonical", "variants"} or \
+               not isinstance(entry["canonical"], str) or \
+               not isinstance(entry["variants"], list) or not entry["variants"]:
+                raise ValueError("invalid synonym entry")
+            canonical = fold_terms(entry["canonical"])
+            variants = [fold_terms(item) for item in entry["variants"] if isinstance(item, str)]
+            if not canonical or any(not value for value in variants) or len(variants) != len(entry["variants"]):
+                raise ValueError("invalid synonym terms")
+            synonym_lines.append(canonical + "\t" + "|".join(variants))
     strings = bytearray()
     offsets = {}
 
@@ -115,6 +153,8 @@ def compile_graph(source: Path, output: Path) -> None:
             strings.extend(text.encode("utf-8") + b"\0")
         return offsets[text]
 
+    add("\n".join(synonym_lines) if synonym_lines else "-")
+
     node_data = bytearray()
     for node in nodes:
         if "summary" in node:
@@ -125,10 +165,16 @@ def compile_graph(source: Path, output: Path) -> None:
             node_type = node.get("node_type", "document")
         aliases = node.get("aliases", [node[key] for key in ("summary_vi", "summary_en") if key in node])
         tags = node.get("tags", [])
-        node_data.extend(NODE_V2.pack(add(str(node.get("id", node.get("node_id")))), add(node["label"]),
+        node_id = str(node.get("id", node.get("node_id")))
+        node_data.extend(NODE_V3.pack(add(node_id), add(node["label"]),
                                       add(content), add(node_type),
                                       add(json.dumps(aliases, ensure_ascii=False)),
-                                      add(json.dumps(tags, ensure_ascii=False))))
+                                      add(json.dumps(tags, ensure_ascii=False)),
+                                      add(node.get("tool", node_id.split("-", 1)[0])),
+                                      add(node.get("summary", node["content"] if "content" in node else node["label"])),
+                                      add(node.get("template", node.get("command", node["content"] if "content" in node else node["label"]))),
+                                      add(json.dumps(node.get("slots", []), ensure_ascii=False)),
+                                      add("\x1e".join(seeds_by_node[node_id]) if seeds_by_node[node_id] else "\x1f")))
     adjacency = [[] for _ in nodes]
     for edge in edges:
         src = positions[str(edge.get("source", edge.get("from")))]
@@ -148,7 +194,7 @@ def compile_graph(source: Path, output: Path) -> None:
     csr_offset = node_offset + len(node_data)
     edge_offset = csr_offset + len(csr)
     string_offset = edge_offset + len(edge_data)
-    header = HEADER.pack(MAGIC, 2, len(nodes), len(edges), node_offset, csr_offset,
+    header = HEADER.pack(MAGIC, 3, len(nodes), len(edges), node_offset, csr_offset,
                          edge_offset, string_offset, len(strings))
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(header + node_data + csr + edge_data + strings)
@@ -159,8 +205,8 @@ def inspect_graph(path: Path) -> dict:
     if len(data) < HEADER.size:
         raise ValueError("truncated header")
     magic, version, n, m, no, co, eo, so, size = HEADER.unpack_from(data)
-    node_struct = NODE if version == 1 else NODE_V2
-    if magic != MAGIC or version not in (1, 2) or no + n * node_struct.size > len(data) or \
+    node_struct = NODE if version == 1 else NODE_V2 if version == 2 else NODE_V3
+    if magic != MAGIC or version not in (1, 2, 3) or no + n * node_struct.size > len(data) or \
        co + (n + 1) * U64.size > len(data) or eo + m * EDGE.size > len(data) or \
        so + size > len(data):
         raise ValueError("invalid graph")
@@ -177,9 +223,13 @@ def inspect_graph(path: Path) -> dict:
         node_id, label, content, node_type = fields[:4]
         item = {"node_id": text(node_id), "label": text(label),
                 "content": text(content), "node_type": text(node_type)}
-        if version == 2:
+        if version >= 2:
             item["aliases"] = json.loads(text(fields[4]))
             item["tags"] = json.loads(text(fields[5]))
+        if version == 3:
+            item.update(tool=text(fields[6]), summary=text(fields[7]), template=text(fields[8]),
+                        slots=json.loads(text(fields[9])),
+                        seeds=[] if text(fields[10]) == "\x1f" else text(fields[10]).split("\x1e"))
         nodes.append(item)
     csr = [U64.unpack_from(data, co + i * U64.size)[0] for i in range(n + 1)]
     if csr[0] != 0 or csr[-1] != m or csr != sorted(csr):
@@ -192,7 +242,7 @@ def inspect_graph(path: Path) -> dict:
                 raise ValueError("invalid target")
             edges.append({"from": nodes[src]["node_id"], "to": nodes[dst]["node_id"],
                           "edge_type": text(edge_type), "weight": weight})
-    return {"nodes": nodes, "edges": edges}
+    return {"version": version, "nodes": nodes, "edges": edges}
 
 
 def main() -> None:
@@ -201,13 +251,15 @@ def main() -> None:
     compiler = sub.add_parser("compile")
     compiler.add_argument("source", type=Path)
     compiler.add_argument("output", type=Path)
+    compiler.add_argument("--seeds", type=Path)
+    compiler.add_argument("--lexicon", type=Path)
     inspector = sub.add_parser("inspect")
     inspector.add_argument("graph", type=Path)
     validator = sub.add_parser("validate")
     validator.add_argument("source", type=Path)
     args = parser.parse_args()
     if args.command == "compile":
-        compile_graph(args.source, args.output)
+        compile_graph(args.source, args.output, args.seeds, args.lexicon)
     elif args.command == "validate":
         nodes, edges, _, _ = validate_json_graph(json.loads(args.source.read_text(encoding="utf-8")))
         print(f"valid graph: {len(nodes)} nodes, {len(edges)} edges")

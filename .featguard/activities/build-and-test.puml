@@ -14,10 +14,12 @@ else (no)
 endif
 :Build versioned shared khoaillm library and khoai_query CLI;
 :Run Q4 matrix and transformer cache tests;
+:Run native proposed prompt contract fixture tests;
 :Test graph diagnostic scores, rejection parity, and filter ablations;
 if (Python interpreter found?) then (yes)
   :Compile sample JSON to KGRP;
-  :Run directed graph retrieval tests;
+  :Run directed graph retrieval and KGRP v3 tests;
+  :Compare Python and C++ prompt fixture bytes;
 endif
 :Install shared library, C header, and khoaillm.pc;
 stop

@@ -60,7 +60,9 @@ scripts/run_graph_editor.sh
 scripts/compile_graph.sh
 ```
 
-`compile_graph.sh` compiles `data/graph.json` to `data/graph.kgraph` and immediately inspects the binary. Curated JSON nodes have exactly `id`, `tool`, `label`, `command`, `summary`, `tags`, `template`, and `slots`. `template` is a command string with lowercase `{slot_name}` placeholders; `slots` lists each distinct placeholder once, or `[]` when the template is static. Directed edges have `source`, `target`, `edge_type`, and `weight`. Node IDs must be unique, every edge endpoint must exist, template placeholders must match `slots` exactly, and weights must be finite and nonnegative. Run `python3 scripts/migrate_graph_slots.py` to add default templates and slots to an older curated graph, then `python3 trainer/data/graph_editor/graph_tool.py validate data/graph.json` to check it without writing a binary. The compiler also accepts the legacy `node_id`, `node_type`, `label`, `content` and `from`, `to` shape used by sample graphs. The compiled KGRP v1 graph is the artifact consumed by inference. For custom paths, use `scripts/compile_graph.sh --input PATH --output PATH`.
+`compile_graph.sh` compiles `data/graph.json`, `data/seeds/index_seeds.jsonl`, and `data/lexicon/synonyms.json` into `data/graph.kgraph` and immediately inspects the binary. Curated JSON nodes have exactly `id`, `tool`, `label`, `command`, `summary`, `tags`, `template`, and `slots`. `template` is a command string with lowercase `{slot_name}` placeholders; `slots` lists each distinct placeholder once, or `[]` when the template is static. Directed edges have `source`, `target`, `edge_type`, and `weight`. Node IDs must be unique, every edge endpoint must exist, template placeholders must match `slots` exactly, and weights must be finite and nonnegative. Run `python3 scripts/migrate_graph_slots.py` to add default templates and slots to an older curated graph, then `python3 trainer/data/graph_editor/graph_tool.py validate data/graph.json` to check it without writing a binary. The compiler also accepts the legacy `node_id`, `node_type`, `label`, `content` and `from`, `to` shape used by sample graphs. The compiled KGRP v3 graph contains seeds and node metadata; the reader still accepts v1 and v2. For custom paths, use `scripts/compile_graph.sh --input PATH --output PATH` and optionally `--seeds PATH --lexicon PATH`.
+
+Run `python3 scripts/eval_retrieval_v3.py` after building `khoai_query` to tune retrieval on validation nodes and write `data/processed/retrieval_eval_v3.json`. It applies the hidden-seed constraint before reporting test recall and five hidden-node draws. `khoai_query --retrieve-only --json GRAPH QUERY` uses BM25F-style scoring for v3 and returns selected IDs, scores, templates, slots, and summaries; `--no-seeds` measures the seedless path and `--legacy` selects the older diagnostic scorer.
 
 Run `python3 scripts/expand_graph_from_tldr.py --pages /tmp/tldr/pages --target-nodes 1100` to add local tldr command examples across eight domains. The script preserves existing nodes, deduplicates commands, links related entries, validates the result, and prints domain counts. Expanded examples adapt [tldr-pages](https://github.com/tldr-pages/tldr) content by the tldr-pages team and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); their placeholders, labels, and summaries are modified for this graph.
 
@@ -97,7 +99,7 @@ Use the C ABI declared in [`include/khoai_llm.h`](include/khoai_llm.h). C++, Pyt
 
 ## Technical reference
 
-KHOA v1 model files begin with a 64-byte little-endian header, followed by float32 normalization vectors and Q4_0 matrices with 18-byte blocks of 32 values. KVOC stores the token count, then scores, lengths, and UTF-8 token bytes. KGRP v1 stores directed graph nodes and edges with CSR offsets. See [`docs/BINARY_FORMAT.md`](docs/BINARY_FORMAT.md) for exact fields, magic values, and validation rules.
+KHOA v1 model files begin with a 64-byte little-endian header, followed by float32 normalization vectors and Q4_0 matrices with 18-byte blocks of 32 values. KVOC stores the token count, then scores, lengths, and UTF-8 token bytes. KGRP v3 stores directed graph nodes, embedded index seeds, metadata, and edges with CSR offsets. See [`docs/BINARY_FORMAT.md`](docs/BINARY_FORMAT.md) for exact fields, magic values, and validation rules.
 
 ## C ABI
 
@@ -117,7 +119,7 @@ python3 trainer/data/graph_editor/graph_tool.py inspect data/graph.kgraph
 scripts/run_graph_editor.sh
 ```
 
-The `.kgraph` KGRP v1 file has a 56-byte little-endian header, fixed node records, a 64-bit CSR offset array, fixed directed edge records, and a NUL-terminated UTF-8 string table. The C++ reader validates bounds before mapping records. BM25 ranks node labels and content after Vietnamese UTF-8 folding, filters by `min_score`, then expands from the top seeds with a bounded weighted traversal. The traversal serializes node IDs, types, labels, content, and directed relationships into prompt context.
+The `.kgraph` KGRP v3 file has a 56-byte little-endian header, 44-byte node records, a 64-bit CSR offset array, fixed directed edge records, and a NUL-terminated UTF-8 string table. The C++ reader validates bounds before mapping records. Soft retrieval scores tool, label plus summary, and seed fields independently with BM25-style length normalization and per-query channel normalization. Whole-word tool mentions and bilingual synonym expansion refine ranking; other tools receive a configurable score multiplier instead of a hard filter. The legacy BM25 diagnostic path remains available. The bounded weighted traversal still supplies graph context to inference.
 
 ## Training and export
 

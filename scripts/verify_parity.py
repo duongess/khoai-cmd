@@ -79,12 +79,15 @@ def main() -> None:
         compiled = graph.read_bytes()
         magic, version, nodes, edges, node_at, csr_at, edge_at, string_at, string_size = \
             struct.unpack_from("<IIIIQQQQQ", compiled)
-        assert (magic, version, nodes, edges, node_at) == (0x5052474B, 1, 6, 5, 56)
-        assert csr_at == node_at + nodes * 16
+        assert (magic, version, nodes, edges, node_at) == (0x5052474B, 3, 6, 5, 56)
+        assert csr_at == node_at + nodes * 44
         assert edge_at == csr_at + (nodes + 1) * 8
         assert string_at == edge_at + edges * 12
         assert len(compiled) == string_at + string_size
-        assert len(inspect_graph(graph)["edges"]) == edges
+        inspected = inspect_graph(graph)
+        assert inspected["version"] == 3 and len(inspected["edges"]) == edges
+        assert all("template" in node and "slots" in node and "summary" in node
+                   for node in inspected["nodes"])
     if args.config:
         verify_artifacts(args.profile, args.config, args.model, args.vocab)
     print("Binary format and C ABI parity checks passed")

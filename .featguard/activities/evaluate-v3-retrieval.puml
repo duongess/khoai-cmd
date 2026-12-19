@@ -1,0 +1,22 @@
+@startuml
+title Tune and evaluate KGRP v3 retrieval
+start
+:Read index and evaluation seed manifests;
+:Reconstruct source record IDs and verify noisy provenance;
+:Keep only evaluation seed records and separate validation and test nodes;
+:Measure graph-tool mentions and per-language seed mention shares;
+:Build five reproducible hidden-node subsets;
+:Measure seedless validation R@5 on hidden subsets;
+repeat
+  :Score one field-boost configuration on validation nodes;
+  :Remove hidden-node seeds in each validation draw;
+  :Require mean hidden-seed R@5 within three points of baseline;
+repeat while (More validation configurations?) is (yes)
+:Choose eligible configuration by validation R@1 then R@5;
+:Score test nodes once for baseline, default, and selected configurations;
+:Run five hidden-node test draws and calculate mean and standard deviation;
+:Report overall and grouped R@1, R@5, R@10, R@20, and R@50;
+:Print git-status rank under each reported configuration;
+:Write JSON report without changing training data or model;
+stop
+@enduml
