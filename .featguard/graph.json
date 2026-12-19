@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. The query CLI also builds against the internal graph retriever for model-free diagnostics.",
+      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. The CLI supports model-free diagnostics, and the retrieval JSON and tables are tracked outputs.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -27,7 +27,7 @@
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
-        "The curated raw seed corpus, offline SFT instructions JSONL, data/graph.json, and generated index_seeds.jsonl and eval_seeds.jsonl manifests are not ignored by Git; compiled data/graph.kgraph remains ignored.",
+        "The curated raw seed corpus, offline SFT instructions JSONL, data/graph.json, generated seed manifests, and retrieval evaluation JSON and Markdown tables are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
         "The khoai_query target can include the internal retriever header for retrieve-only diagnostics without changing the installed C ABI."
       ]
@@ -404,7 +404,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The reference CLI supports model-free single-query or batch retrieve-only diagnostics with legacy ablations, soft ranking parameter flags, and a switch to disable graph metadata indexing. Normal generation uses the C ABI soft retrieval defaults.",
+      "description": "Runs normal generation through the C ABI or model-free retrieve-only diagnostics. Retrieve-only supports metadata ablations, fixed soft parameters, optional seed indexing modes and weights, and compact evaluation batches.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -413,21 +413,22 @@
         "c-api-engine"
       ],
       "invariants": [
-        "Generation requires MODEL.bin, VOCAB.bin, GRAPH.kgraph, and QUERY; SYSTEM_PROMPT is optional, and query.sh defaults to an empty system prompt.",
-        "The CLI resets the session, uses a 16384-byte response buffer, prints a response on success and peak RSS to stderr, and returns nonzero on failure.",
-        "Retrieve-only creates no model engine, outputs every candidate with score, BM25, domain and intent matches, reason, folded query tokens, threshold, and top accepted IDs.",
-        "The legacy retrieve-only default retains min_score 16 or KHOAI_MIN_SCORE and hard domain and intent filters; --min-score, --no-domain-filter, and --no-intent-filter reproduce A through D ablations.",
-        "--soft with --w-domain, --w-intent, --abs-floor, and --ratio applies soft ranking; --no-graph-metadata restores the label-and-content index. --batch-file streams independent query JSON lines through one loaded graph.",
-        "KHOAI_ARENA_MB and generation environment overrides remain supported; KHOAI_CONTEXT_NODES=0 disables retrieval."
+        "Generation keeps the existing model, vocabulary, graph, query, optional prompt, output, and environment behavior.",
+        "Retrieve-only without seed flags keeps the existing candidate JSON and legacy minimum-score, domain, and intent filter behavior.",
+        "--soft uses fixed defaults 0, 3, 2, and 0.2 unless explicitly overridden; --no-graph-metadata restores the label-and-content index.",
+        "--index-seeds enables seed indexing; --seed-mode selects concat or per-seed and --w-seed sets a finite nonnegative weight. Both modes are off without --index-seeds.",
+        "The seed manifest must contain unique seed_id values and valid node_id and text strings mapped to graph nodes. --eval-batch-file emits compact selected IDs and gold BM25 for each supplied query and gold ID list.",
+        "Retrieve-only never creates a model engine."
       ]
     },
     "retrieval-evaluation": {
       "id": "retrieval-evaluation",
       "name": "Graph retrieval evaluation",
-      "description": "Runs model-free A legacy, D pure BM25, and validation-tuned soft retrieval on eligible positive test records. Reports recall through rank 50, zero BM25 scores, grouped and held-out-seed results, and legacy failure reasons.",
+      "description": "Reconstructs deterministic seed provenance in memory for all train, validation, and test_auto records, evaluates fixed soft retrieval, D metadata ablations, optional concat and per-seed indexes, and a simulated all-seeds-hidden node subset.",
       "files": [
         "scripts/eval_retrieval.py",
-        "data/processed/retrieval_eval.json"
+        "data/processed/retrieval_eval.json",
+        "data/processed/retrieval_eval_tables.md"
       ],
       "dependsOn": [
         "query-cli",
@@ -436,32 +437,31 @@
         "curated-workflow-graph"
       ],
       "invariants": [
-        "The parameter grid is evaluated only on positive validation-node records; evaluation asserts validation and test node IDs are disjoint before tuning.",
-        "Only positive records with a string node_id outside ood/chat are evaluated. Ordinary and chain gold is the primary node_id; vague gold is any node in node_ids when present.",
-        "Recall at 1, 5, 10, 20, and 50 and zero-BM25 counts are reported overall and by lang, is_noisy, and scenario for each configuration.",
-        "A uses the legacy label-and-content index, default hard filters, and default minimum score. D uses the same index with minimum zero and both hard filters disabled. Soft uses metadata indexing and validation-selected weights and relative threshold.",
-        "Held-out-seed metrics use test records whose deterministic source seed_id belongs to eval_seeds.jsonl; no seeds are indexed. Legacy test records are matched to regenerated provenance in memory without rewriting training or test JSONL.",
-        "A reports mutually exclusive failure counts and thirty lowest-scoring misses with rejection reasons; all results are written to data/processed/retrieval_eval.json and printed as tables.",
-        "Retrieve-only evaluation never loads a model."
+        "Only records from train, val, and test_auto whose reconstructed seed_id is in eval_seeds.jsonl are evaluated; every record whose seed_id is in index_seeds.jsonl is excluded, including noisy variants. No training data or model is changed.",
+        "Each existing record ID must match deterministic builder provenance, and noisy clean_query must match its source record before evaluation.",
+        "Recall at 1, 5, 10, 20, and 50 and zero-score counts are reported overall and by language, noise, and scenario for every configuration and each split.",
+        "Ordinary, chain, and negative-pair records use query source node_id as gold; vague records accept any source seed node_ids.",
+        "Soft weights and floors are fixed at 0, 3, 2, and 0.2. Only w_seed is selected on validation-node records, by R@1 then R@5, before test-node evaluation.",
+        "D and soft are measured with and without graph metadata. Soft without seeds, concat, per-seed, and no seeds with metadata off are measured on all eligible records and on nodes with all their seeds removed from a temporary index.",
+        "The hidden-node set is reproducible from SHA256(node_id) modulo 5. Results and full tables are saved under data/processed, and test-node tables are printed last. Evaluation never loads a model."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever reads legacy KGRP v1 and metadata-bearing KGRP v2, indexes label and content with optional aliases and tags, ranks with BM25, and supports validation-tuned soft domain and intent bonuses with a relative threshold. Legacy hard-filter diagnostics remain available for reproducible ablations.",
+      "description": "Reads KGRP v1 and v2, indexes graph text and optional metadata, and supports fixed-default soft retrieval. Optional seed indexing adds concat or per-seed BM25 without loading a model or changing the C ABI.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
       ],
       "dependsOn": null,
       "invariants": [
-        "KGRP v1 retains a packed 56-byte header, 16-byte nodes, 64-bit CSR offsets, 12-byte directed edges, and NUL-terminated strings; KGRP v2 retains the header, CSR, edges, and string table and uses 24-byte nodes with aliases and tags offsets.",
-        "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
-        "Vietnamese UTF-8 text folds to lowercase ASCII terms. The default index includes label, content, aliases, and tags for v2; disabling graph metadata restores the legacy label-and-content BM25 index.",
-        "Soft ranking uses final_score = BM25 + w_domain*domain_match + w_intent*intent_match and accepts candidates with final_score \u003e= max(abs_floor, ratio*top_score). Default weights and thresholds are selected on validation nodes only and remain runtime configurable.",
-        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference traverses only accepted soft-score nodes.",
-        "Legacy diagnose_retrieval preserves raw BM25 order, hard score/domain/intent rejection reasons, and zero-score rejection for A and D ablations.",
-        "Retrieved context emits complete Nút đồ thị lines using stored IDs and content; selected metadata reports ID, label, and final score."
+        "KGRP v1 and v2 layouts, mapped-record validation, and directed graph traversal remain unchanged.",
+        "Vietnamese UTF-8 folds to lowercase ASCII terms. Without seed indexing, the default document index contains label, content, aliases, and tags for v2; disabling metadata restores label and content only.",
+        "Soft ranking defaults to w_domain=0, w_intent=3, abs_floor=2, and ratio=0.2 and remains runtime configurable; accepted scores meet max(abs_floor, ratio*top_score).",
+        "Seed indexing is off by default. Concat appends each node's cleaned seeds to its BM25 document. Per-seed mode indexes each cleaned seed as its own BM25 document and assigns max(node document score, w_seed times best seed score) to the node.",
+        "Named {slot} placeholders are removed before seed indexing. Seed IDs must map to existing graph nodes, and w_seed is finite and nonnegative.",
+        "Legacy BM25 diagnostics and hard filters remain available. Retrieval context emits complete reference lines and preserves existing traversal limits."
       ]
     },
     "runtime-tokenizer": {

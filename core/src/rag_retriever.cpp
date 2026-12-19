@@ -5,6 +5,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <queue>
+#include <regex>
 #include <sstream>
 #include <unordered_set>
 #include <sys/mman.h>
@@ -118,6 +119,11 @@ void RagRetriever::close_graph() noexcept {
     edges_ = nullptr;
     doc_lengths_.clear();
     postings_.clear();
+    seed_documents_.clear();
+    seed_lengths_.clear();
+    seed_postings_.clear();
+    seed_mode_ = SeedIndexMode::none;
+    seed_avg_length_ = 0;
     avg_length_ = 0;
 }
 std::string_view RagRetriever::graph_string(uint32_t offset) const noexcept {
@@ -188,9 +194,39 @@ void RagRetriever::set_index_metadata(bool enabled) {
     index_metadata_ = enabled;
     if (header_) build_index();
 }
+bool RagRetriever::set_seed_documents(const std::vector<SeedDocument>& seeds,
+                                      SeedIndexMode mode, double weight) {
+    if (!header_ || !std::isfinite(weight) || weight < 0) return false;
+    std::unordered_map<std::string, uint32_t> node_ids;
+    for (uint32_t i = 0; i < header_->node_count; ++i)
+        node_ids.emplace(graph_string(node(i).id), i);
+    std::vector<std::pair<uint32_t, std::string>> documents;
+    documents.reserve(seeds.size());
+    static const std::regex placeholder(R"(\{[a-zA-Z_][a-zA-Z_0-9]*\})");
+    for (const auto& seed : seeds) {
+        const auto found = node_ids.find(seed.node_id);
+        if (found == node_ids.end() || seed.text.empty()) return false;
+        documents.emplace_back(found->second, std::regex_replace(seed.text, placeholder, " "));
+    }
+    seed_documents_ = std::move(documents);
+    seed_mode_ = mode;
+    seed_weight_ = weight;
+    build_index();
+    return true;
+}
 void RagRetriever::build_index() {
     postings_.clear();
+    seed_postings_.clear();
+    seed_lengths_.clear();
+    seed_avg_length_ = 0;
     doc_lengths_.resize(header_->node_count);
+    std::vector<std::string> concat_seeds(header_->node_count);
+    if (seed_mode_ == SeedIndexMode::concat) {
+        for (const auto& [node_index, seed] : seed_documents_) {
+            concat_seeds[node_index] += ' ';
+            concat_seeds[node_index] += seed;
+        }
+    }
     std::size_t total = 0;
     for (uint32_t i = 0; i < header_->node_count; ++i) {
         const auto n = node(i);
@@ -203,6 +239,7 @@ void RagRetriever::build_index() {
             text += ' ';
             text += graph_string(nodes_v2_[i].tags);
         }
+        if (seed_mode_ == SeedIndexMode::concat) text += concat_seeds[i];
         auto terms = tokenize_normalized(normalize_vi_ascii(text));
         doc_lengths_[i] = static_cast<uint32_t>(terms.size());
         total += terms.size();
@@ -211,6 +248,20 @@ void RagRetriever::build_index() {
         for (const auto& [term, count] : frequencies) postings_[term].push_back({i, count});
     }
     avg_length_ = doc_lengths_.empty() ? 0 : double(total) / doc_lengths_.size();
+    if (seed_mode_ == SeedIndexMode::per_seed) {
+        seed_lengths_.reserve(seed_documents_.size());
+        std::size_t seed_total = 0;
+        for (uint32_t i = 0; i < seed_documents_.size(); ++i) {
+            auto terms = tokenize_normalized(normalize_vi_ascii(seed_documents_[i].second));
+            seed_lengths_.push_back(static_cast<uint32_t>(terms.size()));
+            seed_total += terms.size();
+            std::unordered_map<std::string, uint32_t> frequencies;
+            for (const auto& term : terms) ++frequencies[term];
+            for (const auto& [term, count] : frequencies)
+                seed_postings_[term].push_back({i, count});
+        }
+        seed_avg_length_ = seed_lengths_.empty() ? 0 : double(seed_total) / seed_lengths_.size();
+    }
 }
 
 RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, float min_score,
@@ -245,6 +296,27 @@ RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, 
             const double length = avg_length_ > 0 ? double(doc_lengths_[posting.document]) / avg_length_ : 0;
             relevance[posting.document] += idf * (double(posting.frequency) * 2.5) /
                      (double(posting.frequency) + 1.5 * (0.25 + 0.75 * length));
+        }
+    }
+    if (seed_mode_ == SeedIndexMode::per_seed && !seed_lengths_.empty()) {
+        std::vector<double> seed_relevance(seed_lengths_.size(), 0.0);
+        const double seed_count = double(seed_lengths_.size());
+        for (const auto& term : terms) {
+            const auto found = seed_postings_.find(term);
+            if (found == seed_postings_.end()) continue;
+            const double df = double(found->second.size());
+            const double idf = std::log((seed_count - df + 0.5) / (df + 0.5) + 1.0);
+            for (const auto& posting : found->second) {
+                const double length = seed_avg_length_ > 0 ?
+                    double(seed_lengths_[posting.document]) / seed_avg_length_ : 0;
+                seed_relevance[posting.document] += idf * (double(posting.frequency) * 2.5) /
+                    (double(posting.frequency) + 1.5 * (0.25 + 0.75 * length));
+            }
+        }
+        for (uint32_t i = 0; i < seed_relevance.size(); ++i) {
+            const auto node_index = seed_documents_[i].first;
+            relevance[node_index] = std::max(relevance[node_index],
+                                             seed_weight_ * seed_relevance[i]);
         }
     }
     std::vector<std::pair<double, uint32_t>> ranked;

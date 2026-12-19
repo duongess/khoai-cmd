@@ -76,6 +76,12 @@ struct RetrievalDiagnostics {
     double threshold = 0;
 };
 
+enum class SeedIndexMode { none, concat, per_seed };
+struct SeedDocument {
+    std::string node_id;
+    std::string text;
+};
+
 class RagRetriever {
 public:
     RagRetriever() = default;
@@ -91,6 +97,8 @@ public:
                                             bool intent_filter = true) const;
     RetrievalDiagnostics diagnose_soft(const std::string& query, const RetrievalConfig& config) const;
     void set_index_metadata(bool enabled);
+    bool set_seed_documents(const std::vector<SeedDocument>& seeds, SeedIndexMode mode,
+                            double weight = 1.0);
     std::size_t node_count() const noexcept { return header_ ? header_->node_count : 0; }
 
 private:
@@ -110,6 +118,12 @@ private:
     std::vector<uint32_t> doc_lengths_;
     std::unordered_map<std::string, std::vector<Posting>> postings_;
     double avg_length_ = 0;
+    std::vector<std::pair<uint32_t, std::string>> seed_documents_;
+    std::vector<uint32_t> seed_lengths_;
+    std::unordered_map<std::string, std::vector<Posting>> seed_postings_;
+    double seed_avg_length_ = 0;
+    double seed_weight_ = 1.0;
+    SeedIndexMode seed_mode_ = SeedIndexMode::none;
     bool index_metadata_ = true;
     void build_index();
 };

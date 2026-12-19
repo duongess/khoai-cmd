@@ -106,16 +106,18 @@ App --> Query
 User --> CLI
 User --> Diagnose
 note right of RetrieveOnly
-  Supports legacy filters, soft ranking parameters,
-  and metadata indexing switches without a model.
+  Supports legacy filters, fixed-default soft ranking,
+  metadata ablations, and optional seed indexing
+  in concat or per-seed mode without a model.
 end note
 User --> RetrieveOnly
 Trainer --> EvalRetrieval
 EvalRetrieval ..> SplitSeeds : reports hidden seed subset
 EvalRetrieval ..> RetrieveOnly : <<include>>
 note right of EvalRetrieval
-  Tune soft defaults on validation nodes only.
-  Report test recall through rank 50 and hidden seeds.
+  Keep soft defaults fixed; tune only seed weight
+  on validation nodes. Report all eligible splits,
+  metadata ablations, and fully hidden nodes.
 end note
 RetrieveOnly ..> Retrieve : <<include>>
 Diagnose ..> Query : <<include>>

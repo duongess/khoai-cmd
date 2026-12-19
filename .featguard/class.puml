@@ -28,7 +28,7 @@ package "C ABI and CLI" {
   class khoai_query <<CLI>> {
     +system prompt, generation, and retrieval overrides
     +optional CWD context and arena size
-    +retrieve_only(graph, query, top_k, json, filters, soft)
+    +retrieve_only(graph, query, top_k, json, filters, soft, index_seeds, seed_mode, w_seed)
     +batch_file(path)
   }
 }
@@ -55,6 +55,7 @@ package "C++ inference core" {
     +diagnose_retrieval(query, min_score, domain_filter, intent_filter)
     +diagnose_soft(query, config)
     +set_index_metadata(enabled)
+    +set_seed_documents(seeds, mode, weight)
   }
   class RetrievedNode {
     +id
@@ -75,6 +76,15 @@ package "C++ inference core" {
     +threshold
     +folded_query_tokens
     +candidates
+  }
+  class SeedDocument {
+    +node_id
+    +text
+  }
+  enum SeedIndexMode {
+    none
+    concat
+    per_seed
   }
   class RetrievalConfig {
     +w_domain
@@ -219,9 +229,9 @@ package "Template and verification" {
   }
   class DemoPipeline <<Bash>>
   class RetrievalEvaluator <<Python>> {
-    +positives(path)
-    +tune(validation, graph, query_cli)
-    +evaluate(test, graph, query_cli)
+    +load_records(eval_seeds, index_seeds)
+    +tune_seed_weight(validation, graph, query_cli)
+    +evaluate(train, validation, test, hidden_nodes)
     +print_tables(report)
   }
   class ParityVerifier <<Python>> {
@@ -252,6 +262,8 @@ RagRetriever --> GraphHeader
 RagRetriever --> GraphNode
 RagRetriever --> GraphNodeV2
 RagRetriever --> GraphEdge
+RagRetriever --> SeedDocument : optionally indexes
+RagRetriever --> SeedIndexMode
 RagRetriever --> RetrievalConfig
 RagRetriever --> RetrievedNode : reports selected matches
 RagRetriever --> RetrievalDiagnostics : reports every candidate

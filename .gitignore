@@ -306,3 +306,4 @@ data/seeds/*
 data/processed/*
 !data/processed/*.json
 !data/processed/*.jsonl
+!data/processed/retrieval_eval_tables.md

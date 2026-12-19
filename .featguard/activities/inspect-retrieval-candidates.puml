@@ -1,18 +1,27 @@
 @startuml
 title Inspect graph retrieval candidates without a model
 start
-:Read graph, top-k, single query or batch file;
-:Read legacy filters or soft score parameters;
-:Select metadata-aware or legacy index;
+:Read graph, top-k, query or batch file, and retrieval flags;
 :Load and validate KGRP v1 or v2;
-:Fold query and compute BM25 for every node;
+:Select metadata-aware or label-and-content index;
+if (Index seeds supplied?) then (yes)
+  :Read seed manifest and validate IDs and node mappings;
+  :Remove named slot placeholders from seed text;
+  if (Concat mode?) then (yes)
+    :Append each node's seeds to its document text;
+  else (per-seed)
+    :Index each seed as a separate BM25 document;
+    :Map max weighted seed score back to its node;
+  endif
+endif
+:Fold query and compute node BM25 scores;
 if (Soft mode?) then (yes)
-  :Add domain and intent bonuses;
-  :Apply maximum of absolute and relative score floors;
+  :Add fixed-default domain and intent bonuses;
+  :Apply absolute and relative score floors;
 else (no)
   :Apply legacy score, domain, and intent filters;
 endif
-:Rank candidates and select top-k accepted IDs;
-:Emit JSON scores, BM25, matches, reasons, and tokens;
+:Rank candidates and select top-k accepted node IDs;
+:Emit full candidate JSON or compact evaluation result;
 stop
 @enduml

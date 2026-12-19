@@ -1,5 +1,6 @@
 #include "khoai_llm.h"
 #include "rag_retriever.hpp"
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdint>
@@ -11,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <sys/resource.h>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -37,6 +39,76 @@ void json_string(std::string_view value) {
     std::cout << '"';
 }
 
+std::optional<std::string> json_field(std::string_view line, std::string_view name) {
+    const std::string key = "\"" + std::string(name) + "\"";
+    auto position = line.find(key);
+    if (position == std::string_view::npos) return std::nullopt;
+    position = line.find(':', position + key.size());
+    if (position == std::string_view::npos) return std::nullopt;
+    position = line.find_first_not_of(" \t", position + 1);
+    if (position == std::string_view::npos || line[position++] != '"') return std::nullopt;
+    std::string value;
+    while (position < line.size()) {
+        char c = line[position++];
+        if (c == '"') return value;
+        if (c != '\\') { value += c; continue; }
+        if (position == line.size()) return std::nullopt;
+        c = line[position++];
+        switch (c) {
+            case '"': case '\\': case '/': value += c; break;
+            case 'b': value += '\b'; break;
+            case 'f': value += '\f'; break;
+            case 'n': value += '\n'; break;
+            case 'r': value += '\r'; break;
+            case 't': value += '\t'; break;
+            case 'u': {
+                if (position + 4 > line.size()) return std::nullopt;
+                uint32_t codepoint = 0;
+                for (int i = 0; i < 4; ++i) {
+                    const char digit = line[position++];
+                    codepoint <<= 4;
+                    if (digit >= '0' && digit <= '9') codepoint += digit - '0';
+                    else if (digit >= 'a' && digit <= 'f') codepoint += digit - 'a' + 10;
+                    else if (digit >= 'A' && digit <= 'F') codepoint += digit - 'A' + 10;
+                    else return std::nullopt;
+                }
+                if (codepoint >= 0xd800 && codepoint <= 0xdfff) return std::nullopt;
+                if (codepoint < 0x80) value += char(codepoint);
+                else if (codepoint < 0x800) {
+                    value += char(0xc0 | (codepoint >> 6));
+                    value += char(0x80 | (codepoint & 0x3f));
+                } else {
+                    value += char(0xe0 | (codepoint >> 12));
+                    value += char(0x80 | ((codepoint >> 6) & 0x3f));
+                    value += char(0x80 | (codepoint & 0x3f));
+                }
+                break;
+            }
+            default: return std::nullopt;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::vector<khoai::SeedDocument>> read_seeds(const std::string& path) {
+    std::ifstream input(path);
+    if (!input) return std::nullopt;
+    std::vector<khoai::SeedDocument> documents;
+    std::unordered_set<std::string> seed_ids;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.empty()) continue;
+        auto seed_id = json_field(line, "seed_id");
+        auto node_id = json_field(line, "node_id");
+        auto text = json_field(line, "text");
+        if (!seed_id || seed_id->empty() || !seed_ids.insert(*seed_id).second ||
+            !node_id || node_id->empty() || !text || text->empty()) return std::nullopt;
+        documents.push_back({std::move(*node_id), std::move(*text)});
+    }
+    if (!input.eof()) return std::nullopt;
+    return documents;
+}
+
 int retrieve_only(int argc, char** argv) {
     std::size_t top_k = 5;
     bool json = false;
@@ -44,7 +116,12 @@ int retrieve_only(int argc, char** argv) {
     bool intent_filter = true;
     bool soft = false;
     bool index_metadata = true;
+    khoai::SeedIndexMode seed_mode = khoai::SeedIndexMode::concat;
+    std::optional<std::string> seed_path;
+    double seed_weight = 1.0;
+    bool seed_options_supplied = false;
     bool batch_jsonl = false;
+    bool eval_batch = false;
     std::optional<std::string> batch_file;
     khoai::RetrievalConfig soft_config;
     std::optional<float> min_score_override;
@@ -57,8 +134,30 @@ int retrieve_only(int argc, char** argv) {
             batch_jsonl = true;
             batch_file = argv[++i];
         }
+        else if (arg == "--eval-batch-file" && i + 1 < argc) {
+            batch_jsonl = true;
+            eval_batch = true;
+            batch_file = argv[++i];
+        }
         else if (arg == "--soft") soft = true;
         else if (arg == "--no-graph-metadata") index_metadata = false;
+        else if (arg == "--index-seeds" && i + 1 < argc) seed_path = argv[++i];
+        else if (arg == "--seed-mode" && i + 1 < argc) {
+            seed_options_supplied = true;
+            const std::string_view mode(argv[++i]);
+            if (mode == "concat") seed_mode = khoai::SeedIndexMode::concat;
+            else if (mode == "per-seed") seed_mode = khoai::SeedIndexMode::per_seed;
+            else { std::cerr << "invalid --seed-mode\n"; return 2; }
+        }
+        else if (arg == "--w-seed" && i + 1 < argc) {
+            seed_options_supplied = true;
+            char* end = nullptr;
+            const char* value = argv[++i];
+            seed_weight = std::strtod(value, &end);
+            if (end == value || *end || !std::isfinite(seed_weight) || seed_weight < 0) {
+                std::cerr << "invalid --w-seed\n"; return 2;
+            }
+        }
         else if ((arg == "--w-domain" || arg == "--w-intent" || arg == "--abs-floor" ||
                   arg == "--ratio") && i + 1 < argc) {
             const char* value = argv[++i];
@@ -106,6 +205,10 @@ int retrieve_only(int argc, char** argv) {
                      "[--min-score N] [--no-domain-filter] [--no-intent-filter] GRAPH.kgraph QUERY\n";
         return 2;
     }
+    if (!seed_path && seed_options_supplied) {
+        std::cerr << "--seed-mode and --w-seed require --index-seeds\n";
+        return 2;
+    }
     float min_score = 16.0f;
     if (const char* value = min_score_override ? nullptr : std::getenv("KHOAI_MIN_SCORE")) {
         char* end = nullptr;
@@ -122,7 +225,14 @@ int retrieve_only(int argc, char** argv) {
         return 1;
     }
     graph.set_index_metadata(index_metadata);
-    const auto emit = [&](std::string_view query) {
+    if (seed_path) {
+        auto seeds = read_seeds(*seed_path);
+        if (!seeds || !graph.set_seed_documents(*seeds, seed_mode, seed_weight)) {
+            std::cerr << "invalid seed index\n";
+            return 1;
+        }
+    }
+    const auto emit = [&](std::string_view query, std::string_view gold = {}) {
     const auto report = soft ? graph.diagnose_soft(std::string(query), soft_config) :
         graph.diagnose_retrieval(std::string(query), min_score, domain_filter, intent_filter);
     std::cout << std::setprecision(10) << "{\"query\":";
@@ -132,6 +242,9 @@ int retrieve_only(int argc, char** argv) {
               << ",\"threshold\":" << report.threshold
               << ",\"soft\":" << (soft ? "true" : "false")
               << ",\"index_metadata\":" << (index_metadata ? "true" : "false")
+              << ",\"seed_mode\":\"" << (!seed_path ? "none" :
+                    seed_mode == khoai::SeedIndexMode::concat ? "concat" : "per-seed") << "\""
+              << ",\"w_seed\":" << (seed_path ? seed_weight : 0.0)
               << ",\"domain_filter\":" << (domain_filter ? "true" : "false")
               << ",\"intent_filter\":" << (intent_filter ? "true" : "false")
               << ",\"folded_query_tokens\":[";
@@ -147,20 +260,37 @@ int retrieve_only(int argc, char** argv) {
         if (emitted++) std::cout << ',';
         json_string(candidate.id);
     }
-    std::cout << "],\"candidates\":[";
-    for (std::size_t i = 0; i < report.candidates.size(); ++i) {
-        const auto& candidate = report.candidates[i];
-        if (i) std::cout << ',';
-        std::cout << "{\"id\":";
-        json_string(candidate.id);
-        std::cout << ",\"score\":" << candidate.score << ",\"bm25\":" << candidate.bm25
-                  << ",\"domain_match\":" << (candidate.domain_match ? "true" : "false")
-                  << ",\"intent_match\":" << (candidate.intent_match ? "true" : "false")
-                  << ",\"reason\":";
-        json_string(candidate.reason);
-        std::cout << '}';
+    if (eval_batch) {
+        double gold_bm25 = -1;
+        for (const auto& candidate : report.candidates) {
+            std::size_t begin = 0;
+            while (begin < gold.size()) {
+                const auto end = gold.find(',', begin);
+                if (candidate.id == gold.substr(begin, end == std::string_view::npos ?
+                        gold.size() - begin : end - begin))
+                    gold_bm25 = std::max(gold_bm25, candidate.bm25);
+                if (end == std::string_view::npos) break;
+                begin = end + 1;
+            }
+        }
+        std::cout << "],\"gold_bm25\":" << gold_bm25;
+    } else {
+        std::cout << "],\"candidates\":[";
+        for (std::size_t i = 0; i < report.candidates.size(); ++i) {
+            const auto& candidate = report.candidates[i];
+            if (i) std::cout << ',';
+            std::cout << "{\"id\":";
+            json_string(candidate.id);
+            std::cout << ",\"score\":" << candidate.score << ",\"bm25\":" << candidate.bm25
+                      << ",\"domain_match\":" << (candidate.domain_match ? "true" : "false")
+                      << ",\"intent_match\":" << (candidate.intent_match ? "true" : "false")
+                      << ",\"reason\":";
+            json_string(candidate.reason);
+            std::cout << '}';
+        }
+        std::cout << ']';
     }
-    std::cout << "]}\n";
+    std::cout << "}\n";
     };
     if (batch_jsonl) {
         std::string query;
@@ -170,7 +300,17 @@ int retrieve_only(int argc, char** argv) {
             if (!input) { std::cerr << "failed to open batch file\n"; return 1; }
         }
         auto& source = batch_file ? static_cast<std::istream&>(input) : std::cin;
-        while (std::getline(source, query)) emit(query);
+        while (std::getline(source, query)) {
+            if (eval_batch) {
+                const auto gold = json_field(query, "gold");
+                const auto eval_query = json_field(query, "query");
+                if (!gold || gold->empty() || !eval_query) {
+                    std::cerr << "invalid evaluation batch row\n";
+                    return 2;
+                }
+                emit(*eval_query, *gold);
+            } else emit(query);
+        }
     } else emit(positional[1]);
     return 0;
 }

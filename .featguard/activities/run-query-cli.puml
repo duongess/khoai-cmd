@@ -4,10 +4,12 @@ start
 :Choose generation or retrieve-only mode;
 if (Retrieve-only?) then (yes)
   :Parse graph, query or batch file, and top-k;
-  :Parse legacy ablations or soft parameters;
-  :Optionally disable alias and tag indexing;
+  :Parse legacy filters, fixed-default soft parameters, and metadata switch;
+  if (Index seeds supplied?) then (yes)
+    :Parse seed mode and weight and validate seed manifest;
+  endif
   :Load graph without a model;
-  :Emit candidate JSON per query;
+  :Emit full candidate JSON or compact evaluation JSON per query;
   stop
 endif
 :Resolve model, vocabulary, graph, and query paths;

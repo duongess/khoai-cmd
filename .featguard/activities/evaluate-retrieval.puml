@@ -1,20 +1,26 @@
 @startuml
 title Evaluate graph retrieval recall
 start
-:Read validation and test positive records;
+:Read index and evaluation seed manifests;
+:Regenerate builder records in memory and match every stored record ID;
+:Verify noisy clean_query provenance;
+:Keep all train, validation, and test records with evaluation seed IDs;
+:Exclude every record with an index seed ID;
 :Assert validation and test node IDs are disjoint;
-:Run small soft-parameter grid on validation nodes only;
-:Choose defaults by validation recall at one then five;
-:Recreate source seed IDs in memory and find held-out eval seeds;
+:Keep soft defaults fixed at 0, 3, 2, and 0.2;
+:Choose per-seed weight using validation-node R@1 then R@5;
+:Select reproducible fully hidden nodes by SHA256(node_id) modulo 5;
+:Create temporary index without any seed from hidden nodes;
 repeat
-  :Run model-free A legacy, D BM25, and soft retrieve-only batches;
-  :Use node_id gold; for vague, accept any node_ids;
-  :For chains, count primary node_id only;
-  :Record hits at 1, 5, 10, 20, 50 and zero BM25;
-repeat while (More test records?) is (yes)
-:Aggregate overall and by language, noise, and scenario;
-:Aggregate the held-out-seed subset separately;
-:Classify A failures and retain 30 worst misses;
-:Write repository JSON report and print tables;
+  :Run D with and without graph metadata;
+  :Run soft without seeds with and without graph metadata;
+  :Run concat and per-seed indexes;
+  :Use source node_id as gold or any vague source node_ids;
+  :Count hits at 1, 5, 10, 20, and 50 and zero scores;
+  :Repeat seeded modes with hidden-node seeds removed;
+  :Aggregate overall and by language, noise, and scenario;
+repeat while (More train, validation, or test records?) is (yes)
+:Write JSON report and complete tables;
+:Print train and validation tables, then test tables once;
 stop
 @enduml
