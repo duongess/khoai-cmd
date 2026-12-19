@@ -9,7 +9,25 @@ import json
 from pathlib import Path
 import re
 
-from gen_seeds import accept_items, load_graph, normalized, quotas_for, write_jsonl
+from gen_seeds import accept_items, load_graph, normalized, quotas_for, write_json_atomic, write_jsonl
+
+
+def curate_responses(responses: list, changes: dict, node_id: str) -> list:
+    replacements = changes.get("replace", {})
+    if not isinstance(replacements, dict) or set(changes) - {"replace"}:
+        raise ValueError(f"invalid curation for {node_id}")
+    matched = Counter()
+    for response in responses:
+        if not isinstance(response, dict) or not isinstance(response.get("queries"), list):
+            continue
+        for item in response["queries"]:
+            if isinstance(item, dict) and item.get("text") in replacements:
+                old = item["text"]
+                item["text"] = replacements[old]
+                matched[old] += 1
+    if any(matched[old] != 1 for old in replacements):
+        raise ValueError(f"curation text missing or repeated for {node_id}")
+    return responses
 
 
 def review_sample(rows: list[dict], nodes: dict, count: int = 30) -> str:
@@ -53,6 +71,10 @@ def review_sample(rows: list[dict], nodes: dict, count: int = 30) -> str:
 
 def export(graph: Path, out_dir: Path) -> dict:
     nodes, _ = load_graph(graph)
+    curated_path = Path(__file__).with_name("seed_curations.json")
+    curated = json.loads(curated_path.read_text(encoding="utf-8")) if curated_path.exists() else {}
+    if not isinstance(curated, dict) or curated.keys() - nodes.keys():
+        raise ValueError("curation must map known node IDs to changes")
     cache_dir = out_dir / ".cache"
     files = sorted(cache_dir.glob("*.json"))
     graph_tools = {node["tool"].casefold() for node in nodes.values()}
@@ -73,9 +95,10 @@ def export(graph: Path, out_dir: Path) -> dict:
             malformed.append({"file": path.name, "reason": "invalid_cache_schema"})
             continue
         node = nodes[node_id]
+        responses = curate_responses(saved["responses"], curated.get(node_id, {}), node_id)
         try:
             valid, invalid, _ = accept_items(
-                saved["responses"], quotas_for(node), node_id=node_id, node_ids=None,
+                responses, quotas_for(node), node_id=node_id, node_ids=None,
                 slots={slot["name"] for slot in node["slots"]}, tool=node["tool"],
                 graph_tools=graph_tools, template=node["template"],
                 required_slots={slot["name"] for slot in node["slots"] if slot["required"]})
@@ -99,8 +122,16 @@ def export(graph: Path, out_dir: Path) -> dict:
     named = sum(bool(re.search(r"(?<!\w)" + re.escape(nodes[row["node_id"]]["tool"]) + r"(?!\w)",
                                row["text"], re.IGNORECASE)) for row in unique)
     hidden_share = 1 - named / len(unique) if unique else None
+    actual = Counter((row["node_id"], row["kind"], row["lang"]) for row in unique)
+    quota_gaps = [{"node_id": node_id, "kind": kind, "lang": lang,
+                   "missing": expected - actual[node_id, kind, lang]}
+                  for node_id, node in nodes.items()
+                  for kind, languages in quotas_for(node).items()
+                  for lang, expected in languages.items()
+                  if actual[node_id, kind, lang] < expected]
     write_jsonl(out_dir / "queries.jsonl", unique)
     write_jsonl(out_dir / "rejected.jsonl", rejected)
+    write_json_atomic(out_dir / "quota_gaps.json", {"gaps": quota_gaps})
     (out_dir / "review_sample.md").write_text(review_sample(unique, nodes), encoding="utf-8")
     return {
         "cache_files_processed": len(files),
@@ -109,6 +140,8 @@ def export(graph: Path, out_dir: Path) -> dict:
         "rejected_by_reason": dict(sorted(Counter(row["reason"] for row in rejected).items())),
         "missing_node_files": sorted(nodes.keys() - present),
         "malformed_node_files": malformed,
+        "quota_gap_nodes": len({gap["node_id"] for gap in quota_gaps}),
+        "quota_gap_entries": sum(gap["missing"] for gap in quota_gaps),
         # This is prompt guidance, not a rejection rule in gen_seeds.py.
         "tool_name_hidden_share": round(hidden_share, 4) if hidden_share is not None else None,
         "tool_name_hidden_target_met": .60 <= hidden_share <= .70 if hidden_share is not None else None,

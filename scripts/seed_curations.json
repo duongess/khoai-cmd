@@ -1,0 +1,25 @@
+{
+  "android-adb": {
+    "replace": {
+      "Điện thoại cắm USB, dùng adb xem app device online.": "Điện thoại cắm USB, dùng adb kiểm tra device trước khi test app.",
+      "Emulator báo offline, xem app device trong adb.": "Emulator báo offline, cần kiểm tra device qua adb trước lúc test app.",
+      "Xem app trên máy": "Device test kết nối?"
+    }
+  },
+  "cpp-debuggers-lldb-debug": {
+    "replace": {
+      "Mở app Clang": "Mở app bằng LLDB"
+    }
+  },
+  "cwd-rust-cargo": {
+    "replace": {
+      "Build project đã sửa": "Check project bằng cargo"
+    }
+  },
+  "docker-compose": {
+    "replace": {
+      "Dựng stack Compose": "Dựng lại stack nền",
+      "Chạy service nền": "Khởi chạy Compose nền"
+    }
+  }
+}
