@@ -11,7 +11,8 @@ endif
 :Canonicalize opaque slot names and fixed tldr literals;
 :Validate semantic slot types and group nodes by exact template;
 :Assign node groups to train, validation, and test;
-:Allocate scenario, language, and node quotas;
+:Reserve a configurable train-only copy drill share of the total budget;
+:Allocate graph scenario, language, and node quotas from the remaining budget;
 repeat
   :Select node, seed or fallback, and stable seed_id;
   :Render query and fill or list slots;
@@ -20,11 +21,13 @@ repeat
 repeat while (More records?) is (yes)
 :Apply protected query noise;
 :Reject generic or type-invalid fills;
-:Validate records, hashes, and split isolation;
+:Validate graph records, hashes, and split isolation;
+:Generate and validate pool A train-only copy drills;
+:Keep all drills out of automatic test;
 if (Dry run?) then (yes)
   :Print report without writing;
 else (no)
-  :Write train, validation, and test JSONL with seed_id;
+  :Write train, validation, and test JSONL under processed_v2 with seed_id;
 endif
 stop
 @enduml

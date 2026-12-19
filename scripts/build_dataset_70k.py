@@ -806,7 +806,7 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
 
 def print_report(records: dict, report: dict) -> None:
     all_rows = [r for rows in records.values() for r in rows]
-    node_counts = Counter(r["node_id"] for r in all_rows if r["node_id"] is not None)
+    node_counts = Counter(r["node_id"] for r in all_rows if r["node_id"] not in (None, "synthetic-copy"))
     grams = defaultdict(list)
     for row in all_rows:
         words = row["query"].split()
@@ -826,17 +826,41 @@ def print_report(records: dict, report: dict) -> None:
         "downgraded_hard_negatives": report["downgraded_hard_negatives"],
         "chain_split_fallback": report["chain_split_fallback"],
         "eval_split": dict(Counter("noisy" if r["is_noisy"] else "clean" for r in records["test"])),
+        "copy_drills": dict(Counter(r["pair_type"] for r in records["train"] if r["scenario"] == "copy_drill")),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+def generate_with_drills(nodes: dict, edges: list, seeds: dict, total: int, seed: int,
+                         copy_drill_share: float = .15) -> tuple[dict, dict]:
+    """Reserve part of the total budget for train-only synthetic copy drills."""
+    if not math.isfinite(copy_drill_share) or not 0 <= copy_drill_share < 1:
+        raise ValueError("copy drill share must be in [0, 1)")
+    drill_count = round(total * copy_drill_share)
+    graph_count = total - drill_count
+    records, report = generate(nodes, edges, seeds, graph_count, seed)
+    if drill_count:
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from gen_copy_drills import generate_drills
+        splits = split_nodes(nodes, random.Random(seed))
+        drills = generate_drills(drill_count, "A", nodes, splits, seed)
+        records["train"].extend(drills)
+    report["copy_drills"] = drill_count
+    if sum(map(len, records.values())) != total:
+        raise ValueError("copy drill allocation changed the requested total")
+    return records, report
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--graph", type=Path, default=Path("data/graph.json"))
     parser.add_argument("--seeds", type=Path, default=Path("data/seeds/queries.jsonl"))
-    parser.add_argument("--out-dir", type=Path, default=Path("data/processed"))
+    parser.add_argument("--out-dir", type=Path, default=Path("data/processed_v2"))
     parser.add_argument("--total", type=int, default=70000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--copy-drill-share", type=float, default=.15)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--split-seeds-only", action="store_true")
     args = parser.parse_args(argv)
@@ -847,7 +871,9 @@ def main(argv: list[str] | None = None) -> int:
                                              args.seeds.parent / "eval_seeds.jsonl")))
             return 0
         seeds = load_seeds(args.seeds if args.seeds.exists() else None, nodes)
-        records, report = generate(nodes, edges, seeds, min(args.total, 2000) if args.dry_run else args.total, args.seed)
+        records, report = generate_with_drills(nodes, edges, seeds,
+                                               min(args.total, 2000) if args.dry_run else args.total,
+                                               args.seed, args.copy_drill_share)
         if report["fallback_nodes"]:
             print("WARNING: fallback queries used for nodes: " + ", ".join(report["fallback_nodes"]), file=sys.stderr)
         print_report(records, report)

@@ -239,10 +239,16 @@ package "Python training and tools" {
     +split_seed_file(source, index, eval)
     +seed_id(row)
     +generate(nodes, edges, seeds, total, seed)
+    +generate_with_drills(nodes, edges, seeds, total, seed, share)
     +validate_record(row)
     +canonicalize_node(node)
     +semantic_type(name, original)
     +valid_slot_value(kind, value)
+  }
+  class "Copy drill generator" as CopyDrillGenerator {
+    +make_pools(nodes, splits, seed)
+    +generate_drills(count, pool, nodes, splits, seed)
+    +validate_drill(row, seen, real_templates)
   }
   class "Diacritic augmentation script" as DiacriticAugmentor {
     +strip_diacritics(text)
@@ -349,6 +355,9 @@ CopyBaselineEvaluator --> KhoaiLM : scores and greedily decodes
 DatasetAudit --> SlotDataset : reads generated records
 DatasetAudit --> CuratedGraphNode : reads slot metadata
 SlotDataset --> CuratedGraphNode : reads validated templates
+SlotDataset --> CopyDrillGenerator : adds train-only drills
+CopyDrillGenerator --> CuratedGraphNode : reads train-split vocabulary
+CopyBaselineEvaluator --> CopyDrillGenerator : evaluates pool B
 SlotDataset --> Corpus : supplies train and validation JSONL
 SlotDataset ..> khoai_query : follows CWD and CHAIN conventions
 DiacriticAugmentor ..> Corpus : produces optional JSONL input

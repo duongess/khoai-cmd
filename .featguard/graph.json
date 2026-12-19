@@ -87,10 +87,11 @@
     "cmd-s-copy-baseline": {
       "id": "cmd-s-copy-baseline",
       "name": "Cmd-s copy baseline evaluation",
-      "description": "Evaluates the current cmd-s checkpoint on graph validation or automatic test JSONL with training-equivalent prompts, supervised token cross-entropy by copy source and train-token frequency, and greedy exact match by scenario, pair type, and tool presence.",
+      "description": "Evaluates the unchanged current cmd-s checkpoint on the default held-out split or any graph-record JSONL, including pool B copy drills. Reports exact match and supervised token cross entropy by copy source, train-token frequency, scenario, pair type, slot count, template length, and train-tool presence, and prints the complete scenario by pair-type loss table as Markdown.",
       "files": [
         "scripts/eval_copy_baseline.py",
-        "data/processed_v2/baseline.json"
+        "data/processed_v2/baseline.json",
+        "data/processed_v2/baseline_copy.json"
       ],
       "dependsOn": [
         "cmd-s-slot-dataset",
@@ -100,37 +101,50 @@
       "invariants": [
         "Evaluation loads the current cmd-s checkpoint and tokenizer without training or modifying them.",
         "Prompts and SFT targets use prompt_for and encode_sft_sample without a beginning-of-sequence token.",
-        "The evaluator reports mutually exclusive supervised-token cross-entropy buckets, template token frequency buckets, and greedy exact match for overall, scenario, pair type, and train-tool presence groups.",
-        "Evaluation reads current train.jsonl to derive token frequencies and tool presence, and writes the report only under data/processed_v2."
+        "The evaluator reports mutually exclusive supervised-token cross-entropy buckets, template-literal token counts and loss by training-frequency bucket, and greedy exact match for overall, scenario, pair type, scenario-by-pair-type, slot count, template length, and train-tool presence groups.",
+        "Each train-tool presence group reports record count, distinct held-out nodes, and distinct templates.",
+        "The evaluator accepts --file for an arbitrary graph-record JSONL and prints all observed scenario-by-pair-type exact-match and token-loss groups in Markdown.",
+        "Evaluation reads the original current-checkpoint train.jsonl to derive token frequencies and tool presence, and writes the report only under data/processed_v2.",
+        "Greedy exact match uses teacher-forced prompt logits for its first token and stops decoding an answer as soon as its decoded prefix cannot match the expected target."
       ]
     },
     "cmd-s-slot-dataset": {
       "id": "cmd-s-slot-dataset",
       "name": "Graph-grounded cmd-s slot-filling dataset builder",
-      "description": "Builds deterministic graph-grounded training splits with semantic slot types, typed pools, a validator gate, and normalized tldr literals and placeholder names; seed provenance and split isolation remain enforced.",
+      "description": "Builds deterministic graph-grounded splits and reserves a configurable share of the total record budget for train-only synthetic copy drills. Copy drills use disjoint train and held-out word pools, typed slot values, and strict template and record gates.",
       "files": [
         "scripts/build_dataset_70k.py",
+        "scripts/gen_copy_drills.py",
         "tests/test_build_dataset.py",
+        "tests/test_copy_drills.py",
         "data/seeds/index_seeds.jsonl",
         "data/seeds/eval_seeds.jsonl",
         "data/processed/train.jsonl",
         "data/processed/val.jsonl",
-        "data/processed/test_auto.jsonl"
+        "data/processed/test_auto.jsonl",
+        "data/processed_v2/train.jsonl",
+        "data/processed_v2/val.jsonl",
+        "data/processed_v2/test_auto.jsonl",
+        "data/processed_v2/val_copy.jsonl"
       ],
       "dependsOn": [
         "curated-workflow-graph",
         "query-cli"
       ],
       "invariants": [
-        "Input nodes declare id, tool, domain, tags, bilingual summaries, template, and typed slots; invalid nodes are reported.",
-        "A normal run writes the requested record total across train.jsonl, val.jsonl, and test_auto.jsonl; dry-run writes no files; split-seeds-only writes only the two seed manifests.",
-        "Each generated record includes a deterministic seed_id identifying the chosen source seed or a generated fallback; paired vague and CWD records retain the source seed_id.",
-        "The seed manifests partition each node's source seeds deterministically into about 70 percent index and 30 percent evaluation seeds; seed IDs do not overlap, and seeds are not yet added to the retrieval index.",
-        "Identical-template node groups share a train, validation, or test split and query, chain, and candidate nodes never cross boundaries.",
-        "Positive targets contain parseable filled commands; missing arguments use listed placeholders; negative targets equal none.",
-        "Noise changes only query text while preserving protected values and clean_query; final records have stable hashes and unique query/context/template triples.",
-        "Every filled slot value matches its semantic type validator and no filled slot value matches the generic word-number pool.",
-        "Opaque value_ slots and numeric-suffix slot names are normalized; copied tldr example literals become fixed template text unless they are explicitly typed slots."
+        "Input graph nodes declare id, tool, domain, tags, bilingual summaries, template, and typed slots; invalid nodes are reported.",
+        "A normal run writes the requested total across train.jsonl, val.jsonl, and test_auto.jsonl under the selected output directory; the default output directory is data/processed_v2. Dry-run writes no files; split-seeds-only writes only seed manifests.",
+        "The default copy drill share is 0.15 of the total budget. The graph scenarios receive the remaining budget and copy drills appear only in train, never in test_auto.",
+        "Copy drill records use the graph record schema, node_id synthetic-copy, and scenario copy_drill. About 70 percent are positive and 30 percent are negative; about 20 percent of positive drills leave one typed slot missing.",
+        "Pool A supplies train drills and disjoint pool B supplies val_copy. Real shell words in both pools are drawn only from train-split graph nodes; train drills contain no vocabulary exclusive to validation or test graph node templates.",
+        "Copy drill templates contain a pseudo tool, zero to two subcommands, one to four flags, zero to three typed placeholders, and one to twelve shlex tokens. No drill template duplicates another or has token-set Jaccard similarity above 0.8 to a real graph template.",
+        "Positive drill slot values come only from typed port, path, filename, branch, name, and number generators, occur verbatim in the query and filled target, and leave listed angle placeholders for missing arguments. Negative drill targets equal none and distinguish same-tool wrong actions or slot names from different-tool queries.",
+        "Each graph record includes a deterministic seed_id; paired vague and CWD graph records retain source provenance. Seed manifests partition source seeds per node into about 70 percent index and 30 percent evaluation seeds with no overlap.",
+        "Identical graph-template node groups share a train, validation, or test split; graph query, chain, and candidate nodes never cross boundaries.",
+        "Graph positive targets contain parseable filled commands; missing arguments use listed placeholders; graph negative targets equal none.",
+        "Noise changes only graph query text while preserving protected values and clean_query; final records have stable hashes and unique query/context/template triples.",
+        "Every filled graph slot value matches its semantic type validator and no filled graph slot value matches the generic word-number pool.",
+        "Opaque value_ slots and numeric-suffix slot names are normalized; copied tldr example literals become fixed template text unless explicitly typed."
       ]
     },
     "corpus-tokenizer": {

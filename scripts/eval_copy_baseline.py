@@ -10,6 +10,7 @@ from difflib import SequenceMatcher
 import json
 from pathlib import Path
 import re
+import shlex
 import sys
 
 import torch
@@ -85,6 +86,9 @@ def token_bucket(record: dict, token_id: int, index: int, eos_id: int,
 
 def finish(stats: dict) -> dict:
     out = {"records": stats["records"], "exact_match": stats["exact"] / stats["records"] if stats["records"] else None}
+    out["exact_matches"] = stats["exact"]
+    out["distinct_nodes"] = len(stats["nodes"])
+    out["distinct_templates"] = len(stats["templates"])
     out["cross_entropy"] = {key: {"tokens": stats["ce"][key][1],
         "mean": stats["ce"][key][0] / stats["ce"][key][1] if stats["ce"][key][1] else None}
         for key in CE_BUCKETS}
@@ -96,13 +100,16 @@ def finish(stats: dict) -> dict:
 
 def new_stats() -> dict:
     return {"records": 0, "exact": 0, "ce": defaultdict(lambda: [0.0, 0]),
-            "freq": defaultdict(lambda: [0.0, 0]), "types": defaultdict(set)}
+            "freq": defaultdict(lambda: [0.0, 0]), "types": defaultdict(set),
+            "nodes": set(), "templates": set()}
 
 
-def add(stats: dict, exact: bool, losses: list[float], labels: list[str],
+def add(stats: dict, record: dict, exact: bool, losses: list[float], labels: list[str],
         ids: list[int], train_counts: Counter) -> None:
     stats["records"] += 1
     stats["exact"] += bool(exact)
+    stats["nodes"].add(record.get("node_id"))
+    stats["templates"].add(record["template"])
     for loss, label, token_id in zip(losses, labels, ids):
         stats["ce"][label][0] += loss
         stats["ce"][label][1] += 1
@@ -115,23 +122,31 @@ def add(stats: dict, exact: bool, losses: list[float], labels: list[str],
 
 @torch.inference_mode()
 def greedy(model: KhoaiLM, prompt_ids: list[int], tokenizer: Tokenizer,
-           max_seq_len: int, max_new_tokens: int) -> str:
+           max_seq_len: int, max_new_tokens: int, expected: str,
+           first_token_id: int) -> str:
     eos_id = tokenizer.token_to_id("<|eos|>")
     ids = list(prompt_ids)
     answer = []
-    for _ in range(min(max_new_tokens, max_seq_len - len(ids))):
-        logits, _ = model(torch.tensor(ids, dtype=torch.long, device=next(model.parameters()).device))
-        token_id = int(logits[0, -1].argmax())
+    for step in range(min(max_new_tokens, max_seq_len - len(ids))):
+        if step == 0:
+            token_id = first_token_id
+        else:
+            logits, _ = model(torch.tensor(ids, dtype=torch.long, device=next(model.parameters()).device))
+            token_id = int(logits[0, -1].argmax())
         if token_id == eos_id:
             break
         answer.append(token_id)
         ids.append(token_id)
+        # Decoding only appends text, so an impossible prefix cannot become an exact match.
+        if not expected.startswith(tokenizer.decode(answer, skip_special_tokens=False)):
+            break
     return tokenizer.decode(answer, skip_special_tokens=False)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", choices=("val", "test_auto"), default="val")
+    parser.add_argument("--file", type=Path, help="evaluate an arbitrary graph-record JSONL")
     parser.add_argument("--output", type=Path, default=ROOT / "data/processed_v2/baseline.json")
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
@@ -154,9 +169,11 @@ def main() -> None:
     for record in train:
         train_counts.update(tokenizer.encode(prompt_for(record) + record["assistant"] + "<|eos|>").ids)
         train_tools.add(record["template"].split()[0])
-    rows = load_records([PROCESSED_PATH / f"{args.split}.jsonl"])
+    input_file = args.file or PROCESSED_PATH / f"{args.split}.jsonl"
+    rows = load_records([input_file])
     overall = new_stats()
-    groups = {name: defaultdict(new_stats) for name in ("scenario", "pair_type", "tool_presence")}
+    groups = {name: defaultdict(new_stats) for name in
+              ("scenario", "pair_type", "tool_presence", "scenario_pair_type", "slot_count", "template_length")}
     for number, record in enumerate(rows, 1):
         x, y = encode_sft_sample(tokenizer, record, cfg.max_seq_len, pad_id)
         width = sum(value != pad_id for value in x)
@@ -174,26 +191,51 @@ def main() -> None:
         labels = [token_bucket(record, token_id, i, eos_id, offset, spans, query_ids)
                   for i, (token_id, offset) in enumerate(zip(answer_ids, answer_encoding.offsets))]
         prompt_ids = tokenizer.encode(prompt_for(record)).ids
-        prediction = greedy(model, prompt_ids, tokenizer, cfg.max_seq_len, args.max_new_tokens)
+        first_token_id = int(logits[0, len(prompt_ids) - 1].argmax())
+        prediction = greedy(model, prompt_ids, tokenizer, cfg.max_seq_len, args.max_new_tokens,
+                            record["assistant"], first_token_id)
         exact = prediction == record["assistant"]
-        add(overall, exact, losses, labels, answer_ids, train_counts)
+        add(overall, record, exact, losses, labels, answer_ids, train_counts)
         tool_presence = "tool_in_train" if record["template"].split()[0] in train_tools else "tool_not_in_train"
+        slot_count = len(set(PLACEHOLDER.findall(record["template"])))
+        template_length = len(shlex.split(record["template"]))
         for name, key in (("scenario", record.get("scenario", "unknown")),
                           ("pair_type", record.get("pair_type", "unknown")),
-                          ("tool_presence", tool_presence)):
-            add(groups[name][key], exact, losses, labels, answer_ids, train_counts)
+                          ("tool_presence", tool_presence),
+                          ("scenario_pair_type", (record.get("scenario", "unknown"), record.get("pair_type", "unknown"))),
+                          ("slot_count", str(slot_count)), ("template_length", str(template_length))):
+            add(groups[name][key], record, exact, losses, labels, answer_ids, train_counts)
         if number % 100 == 0:
             print(f"evaluated {number}/{len(rows)}", flush=True)
-    report = {"split": args.split, "records": len(rows), "checkpoint": str(MODEL_PATH / "khoai_cmd-s.pt"),
+    report = {"split": args.split if not args.file else input_file.stem, "file": str(input_file),
+              "records": len(rows), "checkpoint": str(MODEL_PATH / "khoai_cmd-s.pt"),
               "tokenizer": str(TOKENIZER_JSON_PATH), "bucket_priority": list(CE_BUCKETS),
               "train_token_frequency_basis": "tokenized training prompt plus target plus eos",
               "exact_match_rule": "decoded greedy response equals target exactly; no BOS",
               "overall": finish(overall),
-              **{name: {key: finish(value) for key, value in sorted(section.items())}
+              **{name: {" | ".join(key) if isinstance(key, tuple) else key: finish(value)
+                        for key, value in sorted(section.items())}
                  for name, section in groups.items()}}
+    report["template_literal_frequency_token_counts"] = {
+        bucket: overall["freq"][bucket][1] for bucket in FREQUENCY_BUCKETS}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    print("\n| Scenario | Pair type | Records | Exact matches | Exact match | "
+          + " | ".join(CE_BUCKETS) + " |")
+    print("|---|---|---:|---:|---:|" + "---:|" * len(CE_BUCKETS))
+    for key, stats in report["scenario_pair_type"].items():
+        scenario, pair_type = key.split(" | ", 1)
+        losses = [stats["cross_entropy"][bucket] for bucket in CE_BUCKETS]
+        cells = [f"{loss['mean']:.3f} ({loss['tokens']})" if loss["mean"] is not None else "— (0)"
+                 for loss in losses]
+        print(f"| {scenario} | {pair_type} | {stats['records']} | {stats['exact_matches']} | "
+              f"{stats['exact_match']:.3%} | " + " | ".join(cells) + " |")
+    print("\n| Train token frequency | Template literal token count | Distinct token types | Mean CE |")
+    print("|---|---:|---:|---:|")
+    for bucket, stats in report["overall"]["template_frequency"].items():
+        mean = f"{stats['mean_ce']:.3f}" if stats["mean_ce"] is not None else "—"
+        print(f"| {bucket} | {stats['tokens']} | {stats['distinct_val_token_types']} | {mean} |")
 
 
 if __name__ == "__main__":

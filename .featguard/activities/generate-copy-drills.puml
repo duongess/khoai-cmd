@@ -1,0 +1,24 @@
+@startuml
+title Generate isolated copy drills
+start
+:Read validated graph nodes and deterministic train-node split;
+:Collect shell vocabulary from train nodes only;
+:Create disjoint random and shell word pools A and B;
+:Choose train pool A or held-out pool B;
+:Allocate 70 percent positive and 30 percent negative records;
+repeat
+  :Create pseudo tool, subcommands, flags, and typed placeholders;
+  :Reject duplicate, malformed, or real-like templates;
+  if (Positive?) then (yes)
+    :Generate typed slot values and optionally list a missing argument;
+    :Mention each filled value verbatim in a varied-language query;
+    :Fill the target template;
+  else (no)
+    :Ask for a wrong action or slot name with the same tool, or a different tool;
+    :Set target to none;
+  endif
+  :Validate schema, shell parsing, value provenance, and template isolation;
+repeat while (More drills?) is (yes)
+:Return train-only drills or write pool B validation JSONL;
+stop
+@enduml
