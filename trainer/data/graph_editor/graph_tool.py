@@ -14,6 +14,10 @@ MAGIC = 0x5052474B
 SLOT_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_-]*)\}")
 SLOT_NAME_RE = re.compile(r"[a-z][a-z0-9_]*\Z")
 CURATED_NODE_FIELDS = frozenset(("id", "tool", "label", "command", "summary", "tags", "template", "slots"))
+CURATED_METADATA_FIELDS = frozenset(("domain", "summary_vi", "summary_en"))
+SLOT_FIELDS = frozenset(("name", "type", "required"))
+SLOT_TYPES = frozenset(("port", "int", "path", "filename", "branch", "container", "image",
+                        "host", "url", "package", "pattern", "user"))
 
 
 def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, int]]:
@@ -32,23 +36,37 @@ def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, i
             raise ValueError(f"node {index} needs an ID")
         ids.append(str(node_id))
         if any(key in node for key in ("summary", "command", "template", "slots")):
-            if set(node) != CURATED_NODE_FIELDS:
-                raise ValueError(f"curated node {node_id} must have exactly eight fields")
+            if set(node) not in (CURATED_NODE_FIELDS, CURATED_NODE_FIELDS | CURATED_METADATA_FIELDS):
+                raise ValueError(f"curated node {node_id} must have eight fields or eleven fields with metadata")
             for key in ("id", "tool", "label", "command", "summary", "template"):
+                if not isinstance(node[key], str) or not node[key] or "\0" in node[key]:
+                    raise ValueError(f"node {node_id} has invalid {key}")
+            for key in CURATED_METADATA_FIELDS & node.keys():
                 if not isinstance(node[key], str) or not node[key] or "\0" in node[key]:
                     raise ValueError(f"node {node_id} has invalid {key}")
             if not isinstance(node["tags"], list) or not node["tags"] or \
                any(not isinstance(tag, str) or not tag or "\0" in tag for tag in node["tags"]):
                 raise ValueError(f"node {node_id} has invalid tags")
             slots = node["slots"]
-            if not isinstance(slots, list) or any(not isinstance(slot, str) or
-                   SLOT_NAME_RE.fullmatch(slot) is None for slot in slots):
+            if not isinstance(slots, list):
                 raise ValueError(f"node {node_id} has invalid slots")
-            if len(slots) != len(set(slots)):
+            if CURATED_METADATA_FIELDS <= node.keys():
+                if any(not isinstance(slot, dict) or set(slot) != SLOT_FIELDS or
+                       not isinstance(slot.get("name"), str) or SLOT_NAME_RE.fullmatch(slot["name"]) is None or
+                       not isinstance(slot.get("type"), str) or slot["type"] not in SLOT_TYPES or
+                       not isinstance(slot.get("required"), bool)
+                       for slot in slots):
+                    raise ValueError(f"node {node_id} has invalid slots")
+                slot_names = [slot["name"] for slot in slots]
+            else:
+                if any(not isinstance(slot, str) or SLOT_NAME_RE.fullmatch(slot) is None for slot in slots):
+                    raise ValueError(f"node {node_id} has invalid slots")
+                slot_names = slots
+            if len(slot_names) != len(set(slot_names)):
                 raise ValueError(f"node {node_id} has duplicate slots")
             used = set(SLOT_RE.findall(node["template"]))
-            if used != set(slots):
-                raise ValueError(f"node {node_id} template slots differ: expected {sorted(used)}, got {slots}")
+            if used != set(slot_names):
+                raise ValueError(f"node {node_id} template slots differ: expected {sorted(used)}, got {slot_names}")
         else:
             for key in ("label", "content"):
                 if not isinstance(node.get(key), str) or not node[key] or "\0" in node[key]:

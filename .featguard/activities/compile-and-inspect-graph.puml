@@ -3,7 +3,9 @@ title Validate, compile, and inspect directed graph
 start
 :Read curated or legacy JSON nodes and edges;
 if (Curated node?) then (yes)
-  :Require exactly eight fields and nonempty command strings;
+  :Require eight base fields or eleven fields with metadata;
+  :Validate legacy name strings or typed slot objects;
+  :Require nonempty command and metadata strings;
   :Match named template placeholders to distinct slots;
 endif
 :Resolve node IDs and reject duplicates;

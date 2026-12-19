@@ -5,7 +5,7 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 model_path="${KHOAI_MODEL:-$repo_root/data/model/model.bin}"
 vocab_path="${KHOAI_VOCAB:-$repo_root/data/model/vocab.bin}"
 graph_path="${KHOAI_GRAPH:-$repo_root/data/graph.kgraph}"
-system_prompt=${KHOAI_SYSTEM_PROMPT-"Chỉ gợi ý lệnh, không tự thực thi. Trả lời ngắn bằng tiếng Việt."}
+system_prompt=${KHOAI_SYSTEM_PROMPT-}
 
 if [[ ${1:-} == --help ]]; then
   echo "Usage: scripts/query.sh QUERY [SYSTEM_PROMPT]"

@@ -62,6 +62,33 @@ class GraphSlotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_json_graph(uppercase)
 
+    def test_curated_metadata_compiles_without_changing_binary_content(self):
+        graph = migrate_graph(older_graph())
+        extended = copy.deepcopy(graph)
+        for node in extended["nodes"]:
+            node.update(domain="file", summary_vi=node["summary"], summary_en="List files")
+            node["slots"] = [{"name": name, "type": "path", "required": True}
+                             for name in node["slots"]]
+        self.assertEqual(len(validate_json_graph(extended)[0]), 2)
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "graph.json"
+            output = Path(directory) / "graph.kgraph"
+            source.write_text(json.dumps(extended), encoding="utf-8")
+            compile_graph(source, output)
+            extended_bytes = output.read_bytes()
+            source.write_text(json.dumps(graph), encoding="utf-8")
+            compile_graph(source, output)
+            self.assertEqual(output.read_bytes(), extended_bytes)
+        for key in ("domain", "summary_vi", "summary_en"):
+            broken = copy.deepcopy(extended)
+            broken["nodes"][0][key] = ""
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_json_graph(broken)
+        broken = copy.deepcopy(extended)
+        broken["nodes"][1]["slots"][0]["type"] = []
+        with self.assertRaises(ValueError):
+            validate_json_graph(broken)
+
     def test_shell_braces_remain_literal(self):
         graph = older_graph()
         graph["nodes"][0]["command"] = "awk '{sum += $2} END {print sum}' data.txt"

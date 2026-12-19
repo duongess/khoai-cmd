@@ -1,14 +1,14 @@
 @startuml
 title Curate command graph from raw seeds
 start
-:Read 230 raw seeds and the eight-field curated JSON schema;
+:Read 230 raw seeds and the eleven-field current graph schema;
 :Validate distinct seed IDs and source workflow content;
 :Load existing graph for incremental curation;
 repeat
   :Select the next batch of up to 60 seeds;
   :Create one command node per seed and split bundled actions;
   :Write bilingual labels, CLI examples, and Vietnamese summaries;
-  :Add command template and matching distinct slots;
+  :Add command template and matching distinct typed slots;
   :Explain how to verify missing container, pod, or PID targets;
   :Add directed next_step, fixes_error, alternative, and requires edges;
   :Append nodes and edges without duplicate IDs or endpoint pairs;

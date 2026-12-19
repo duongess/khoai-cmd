@@ -124,6 +124,9 @@ package "Python training and tools" {
     +tags
     +template
     +slots
+    +domain
+    +summary_vi
+    +summary_en
   }
   class CuratedGraphEdge {
     +source

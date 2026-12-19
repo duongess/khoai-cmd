@@ -145,7 +145,7 @@
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "A directed Graph-RAG command asset with all original raw-seed nodes plus local tldr command examples across eight domains, bilingual labels, Vietnamese summaries, CLI examples, parameterized templates, and weighted procedural relationships.",
+      "description": "A directed Graph RAG command asset with original raw seed nodes and local tldr command examples, bilingual labels, Vietnamese summaries, CLI examples, parameterized templates, typed slots, domain metadata, and weighted procedural relationships.",
       "files": [
         "data/graph.json",
         "scripts/migrate_graph_slots.py"
@@ -156,8 +156,8 @@
       ],
       "invariants": [
         "Every raw seed ID is represented by at least one node; bundled seeds may have additional granular action nodes, and the original curated nodes and edges are preserved during tldr expansion.",
-        "Each node has exactly id, tool, label, command, summary, tags, template, and slots fields; each edge has exactly source, target, edge_type, and weight fields.",
-        "Every template uses lowercase named placeholders listed exactly once in slots; static templates equal the command and have empty slots.",
+        "The current graph's nodes have exactly id, tool, label, command, summary, tags, template, slots, domain, summary_vi, and summary_en fields; legacy curated eight-field nodes remain valid compiler inputs. Each edge has exactly source, target, edge_type, and weight fields.",
+        "Current graph slots are objects with exactly name, type, and required fields; names match distinct lowercase named placeholders in the template. Static templates equal the command and have empty slots.",
         "Node IDs are unique lowercase ASCII kebab-case; commands are nonempty raw CLI examples and summaries are concise Vietnamese with diacritics.",
         "Edge types are only next_step, fixes_error, alternative, or requires; each directed endpoint references an existing node and each finite weight is between 0.5 and 1.0.",
         "No two edges share the same source and target node IDs.",
@@ -236,7 +236,7 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "The Python graph tool validates curated eight-field command nodes and legacy graph inputs, compiles directed JSON graphs into KGRP v1 CSR files, and inspects compiled files.",
+      "description": "The Python graph tool validates legacy graphs, eight-field curated command nodes, and eleven-field curated nodes with typed slots and multilingual metadata, then compiles directed JSON graphs into KGRP v1 CSR files and inspects compiled files.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
         "scripts/compile_graph.sh"
@@ -247,8 +247,9 @@
       ],
       "invariants": [
         "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
-        "Curated JSON nodes have exactly id, tool, label, command, summary, tags, template, and slots; every distinct lowercase named placeholder in template appears exactly once in slots and no unused slots are listed.",
-        "Curated JSON uses id, label, summary, and command to supply binary node fields; legacy node_id, content, node_type, from, and to inputs remain accepted.",
+        "Curated JSON nodes have exactly the eight base fields id, tool, label, command, summary, tags, template, and slots, or those fields plus domain, summary_vi, and summary_en. Metadata values are nonempty strings.",
+        "Eight-field curated nodes use distinct lowercase slot name strings. Eleven-field curated nodes use slot objects with exactly name, type, and required fields, an allowed type, and a Boolean required value. Every distinct lowercase named template placeholder appears exactly once and no unused slots are listed.",
+        "Curated JSON uses id, label, summary, and command to supply binary node fields; metadata is not serialized to KGRP; legacy node_id, content, node_type, from, and to inputs remain accepted.",
         "Every directed edge source and target references an existing node; weights are finite and nonnegative and adjacency is sorted by descending weight within each source node.",
         "The binary format uses a 56-byte little-endian header, 16-byte nodes, 64-bit CSR offsets, 12-byte edges, and a NUL-terminated UTF-8 string table.",
         "Inspection rejects invalid magic or version, truncated regions, invalid CSR offsets, missing string terminators, and out-of-range edge targets.",
@@ -301,7 +302,7 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests exercise Q4_0 decoding and multiplication, transformer cache and RoPE path, and directed graph compilation and retrieval. Python tests cover curated slot migration, tldr expansion, and graph validation while confirming legacy compatibility.",
+      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, and directed graph retrieval. Python tests verify legacy and curated graph compilation, including eleven-field typed slot metadata, migration, tldr expansion, and validation failures.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
@@ -325,7 +326,8 @@
         "The Q4 test checks packed low/high nibble decoding and matrix-vector output against known values.",
         "The transformer test uses a valid KHOA fixture to verify finite deterministic logits, prefix retention, reset, and invalid cache bounds.",
         "CMake runs graph compilation before both native graph retrieval test entries when Python is available.",
-        "Python tests reject mismatched or duplicate slots, duplicate node IDs, and unresolved edge endpoints, and verify migrated curated and legacy graphs compile.",
+        "Python tests reject mismatched or duplicate slots, duplicate node IDs, unresolved edge endpoints, and invalid eleven-field metadata, and verify migrated curated and legacy graphs compile.",
+        "Python tests verify that eleven-field metadata and typed slot details do not change KGRP v1 bytes compared with equivalent eight-field nodes.",
         "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion."
       ]
     },
@@ -410,7 +412,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The reference CLI loads matching artifacts, supplies the SFT-style system prompt, uses conservative one-node RAG by default, and supports optional CWD markers, retrieval score and node limits, arena size, repeat controls, diagnostics, and peak RSS reporting.",
+      "description": "The reference CLI loads matching artifacts, defaults to an empty system prompt matching generated cmd-s training records, uses conservative one-node RAG, and supports explicit prompts, CWD markers, retrieval overrides, arena size, repeat controls, diagnostics, and peak RSS reporting.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -423,7 +425,7 @@
         "The CLI resets the session before querying and uses a 16384-byte response buffer.",
         "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
         "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt.",
-        "The query.sh wrapper defaults to the corpus command-assistance system prompt; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
+        "The query.sh wrapper defaults to an empty system prompt to match generated cmd-s training prompts; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
         "The CLI uses greedy decoding and at most one retrieved context node by default with min_score 16.0; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, KHOAI_CONTEXT_NODES, and KHOAI_MIN_SCORE can override generation and retrieval limits, and KHOAI_CONTEXT_NODES=0 disables retrieval.",
         "KHOAI_ARENA_MB optionally selects an arena of 1 through 1920 MiB, while an unset value preserves khoai_engine_create(0) and its 420 MiB default.",
         "KHOAI_REPEAT_PENALTY optionally selects a finite value at least 1; unset keeps the 1.1 default.",

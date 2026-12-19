@@ -82,6 +82,15 @@ end note
 Trainer --> AugmentSFT
 AugmentSFT ..> CurateSFT : <<include>>
 Trainer --> EdgeSFT
+note right of Compile
+  Accepts eight-field curated nodes or eleven-field
+  nodes with typed slots and multilingual metadata.
+  Writes KGRP v1 without metadata.
+end note
+note right of CLI
+  The wrapper uses an empty system prompt by default.
+  Positional and environment prompts remain available.
+end note
 Author --> Compile
 Editor --> Edit
 App --> Load

@@ -6,7 +6,8 @@ start
 if (CWD context enabled and not opted out?) then (yes)
   :Prefix query with physical CWD and detected marker files;
 endif
-:Use corpus command-assistance prompt by default in wrapper;
+:Use an empty system prompt matching cmd-s training by default;
+:Apply explicit positional or environment prompt override;
 :Choose optional arena size or 420 MiB default;
 :Create engine with BOS off unless enabled by environment;
 :Load matching model and vocabulary;
