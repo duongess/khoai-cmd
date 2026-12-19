@@ -1,37 +1,21 @@
 @startuml
 title Run reference query CLI
 start
-:Select generation or retrieve-only mode;
-if (Retrieve-only mode?) then (yes)
-  :Parse top-k, JSON flag, graph path, query, and optional ablation flags;
-  :Load KGRP graph without creating a model engine;
-  :Compute folded tokens and BM25 scores;
-  :Classify every node by score and enabled filters;
-  :Print JSON candidates and top accepted IDs;
+:Choose generation or retrieve-only mode;
+if (Retrieve-only?) then (yes)
+  :Parse graph, query or batch file, and top-k;
+  :Parse legacy ablations or soft parameters;
+  :Optionally disable alias and tag indexing;
+  :Load graph without a model;
+  :Emit candidate JSON per query;
   stop
 endif
-:Query wrapper selects local model, vocabulary, and graph paths;
-:Read query and positional or environment system prompt;
-if (CWD context enabled and not opted out?) then (yes)
-  :Prefix query with physical CWD and detected marker files;
-endif
-:Use an empty system prompt matching cmd-s training by default;
-:Apply explicit positional or environment prompt override;
-:Choose optional arena size or 420 MiB default;
-:Create engine with BOS off unless enabled by environment;
-:Load matching model and vocabulary;
-:Load graph and set system prompt;
-:Reset session;
-:Use greedy decoding, one context node, and min_score 16 by default;
-:Apply optional generation, node count, and min_score environment overrides;
-:Apply optional repeat penalty and command line stop;
-:Run one query and optionally log RAG selection and final prompt;
-if (Query succeeded?) then (yes)
-  :Print response to stdout;
-else (no)
-  :Print failure to stderr;
-endif
-:Print peak RSS to stderr;
-:Free engine and exit;
+:Resolve model, vocabulary, graph, and query paths;
+:Apply optional CWD and explicit system prompt;
+:Create engine, load matching artifacts, and reset session;
+:Apply generation and retrieval environment settings;
+:Run one query with default soft retrieval;
+:Print response or error and peak RSS;
+:Free engine;
 stop
 @enduml

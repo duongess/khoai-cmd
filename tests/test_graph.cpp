@@ -7,6 +7,7 @@ int main(int argc, char** argv) {
     khoai::RagRetriever graph;
     if (!graph.load_graph(argv[1]) || graph.node_count() != 3) return 1;
     khoai::RetrievalConfig cfg;
+    cfg.soft = false;
     cfg.top_k = 1;
     cfg.max_hops = 1;
     cfg.max_nodes = 2;
@@ -49,5 +50,12 @@ int main(int argc, char** argv) {
                                           [](const auto& item) { return item.id == "docker-ps"; });
     if (pure_docker == pure_bm25.candidates.end() || pure_docker->reason != "accepted" ||
         pure_docker->score != docker->score) return 1;
+    cfg.soft = true;
+    cfg.abs_floor = 0;
+    cfg.ratio = 0.2;
+    const auto soft = graph.diagnose_soft("git status", cfg);
+    if (soft.candidates.front().id != "git-status" ||
+        soft.candidates.front().score <= soft.candidates.front().bm25 ||
+        soft.candidates.front().reason != "accepted") return 1;
     return 0;
 }

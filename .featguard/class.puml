@@ -28,7 +28,8 @@ package "C ABI and CLI" {
   class khoai_query <<CLI>> {
     +system prompt, generation, and retrieval overrides
     +optional CWD context and arena size
-    +retrieve_only(graph, query, top_k, json, filters)
+    +retrieve_only(graph, query, top_k, json, filters, soft)
+    +batch_file(path)
   }
 }
 package "C++ inference core" {
@@ -52,6 +53,8 @@ package "C++ inference core" {
     +load_graph(path)
     +retrieve_context(query, config, selected, strict)
     +diagnose_retrieval(query, min_score, domain_filter, intent_filter)
+    +diagnose_soft(query, config)
+    +set_index_metadata(enabled)
   }
   class RetrievedNode {
     +id
@@ -62,21 +65,32 @@ package "C++ inference core" {
     +id
     +score
     +reason
+    +bm25
+    +domain_match
+    +intent_match
   }
   class RetrievalDiagnostics {
     +min_score
     +top_score
+    +threshold
     +folded_query_tokens
     +candidates
   }
-  class RetrievalConfig
+  class RetrievalConfig {
+    +w_domain
+    +w_intent
+    +abs_floor
+    +ratio
+    +soft
+  }
   class ModelHeader <<packed 64 bytes>>
   class BlockQ4_0 <<packed 18 bytes>>
   class Q4Matrix
   class LayerWeights
   class RunState
   class GraphHeader <<packed 56 bytes>>
-  class GraphNode <<packed 16 bytes>>
+  class GraphNode <<packed 16 bytes, KGRP v1>>
+  class GraphNodeV2 <<packed 24 bytes, KGRP v2>>
   class GraphEdge <<packed 12 bytes>>
   class "Q4 kernels" as Q4Kernels {
     +matmul_q4_0()
@@ -140,6 +154,7 @@ package "Python training and tools" {
     +domain
     +summary_vi
     +summary_en
+    +optional aliases
   }
   class CuratedGraphEdge {
     +source
@@ -181,6 +196,8 @@ package "Python training and tools" {
   class "Slot dataset builder" as SlotDataset {
     +load_graph(path)
     +split_nodes(nodes)
+    +split_seed_file(source, index, eval)
+    +seed_id(row)
     +generate(nodes, edges, seeds, total, seed)
     +validate_record(row)
   }
@@ -202,8 +219,9 @@ package "Template and verification" {
   }
   class DemoPipeline <<Bash>>
   class RetrievalEvaluator <<Python>> {
-    +positive_records(path)
-    +evaluate(input, graph, query_cli)
+    +positives(path)
+    +tune(validation, graph, query_cli)
+    +evaluate(test, graph, query_cli)
     +print_tables(report)
   }
   class ParityVerifier <<Python>> {
@@ -232,6 +250,7 @@ Q4Matrix --> BlockQ4_0
 LayerWeights --> Q4Matrix
 RagRetriever --> GraphHeader
 RagRetriever --> GraphNode
+RagRetriever --> GraphNodeV2
 RagRetriever --> GraphEdge
 RagRetriever --> RetrievalConfig
 RagRetriever --> RetrievedNode : reports selected matches
@@ -272,7 +291,7 @@ GraphSlotMigrator --> GraphCompiler : validates migrated JSON
 TldrGraphExpander --> CuratedGraphNode : appends deduplicated commands
 TldrGraphExpander --> CuratedGraphEdge : links same-tool nodes
 TldrGraphExpander --> GraphCompiler : validates expanded JSON
-GraphCompiler --> GraphHeader : exports compatible graph
+GraphCompiler --> GraphHeader : exports KGRP v2
 TrainingDriver ..> PyReporter
 GraphEditorHandler ..> PyReporter
 ProjectInitializer --> PkgConfigMetadata : preserves library target

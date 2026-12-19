@@ -48,6 +48,26 @@ def test_same_seed_identical_output():
     a, _ = builder.generate(nodes, edges, {}, 1200, 42)
     b, _ = builder.generate(nodes, edges, {}, 1200, 42)
     assert a == b
+    assert all(isinstance(row["seed_id"], str) and row["seed_id"]
+               for row in flatten(a))
+
+
+def test_seed_split_is_deterministic_and_disjoint_per_node(tmp_path):
+    source = tmp_path / "queries.jsonl"
+    rows = [{"node_id": node, "lang": "en", "kind": "direct", "text": f"query {i}",
+             "node_ids": None, "error_text": None}
+            for node in ("first", "second") for i in range(10)]
+    source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    index, held = tmp_path / "index.jsonl", tmp_path / "eval.jsonl"
+    assert builder.split_seed_file(source, index, held) == {"index": 14, "eval": 6}
+    first = (index.read_bytes(), held.read_bytes())
+    assert builder.split_seed_file(source, index, held) == {"index": 14, "eval": 6}
+    assert first == (index.read_bytes(), held.read_bytes())
+    for path, expected in ((index, 7), (held, 3)):
+        result = [json.loads(line) for line in path.open()]
+        assert Counter(row["node_id"] for row in result) == {"first": expected, "second": expected}
+    assert not ({json.loads(line)["seed_id"] for line in index.open()} &
+                {json.loads(line)["seed_id"] for line in held.open()})
 
 
 def test_slot_verbatim_unicode_spaces_and_missing_slots():

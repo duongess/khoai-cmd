@@ -27,7 +27,7 @@
         "C++ Emend reporting is enabled only when requested and libcurl is found.",
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
-        "The curated raw seed corpus, offline SFT instructions JSONL, and data/graph.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
+        "The curated raw seed corpus, offline SFT instructions JSONL, data/graph.json, and generated index_seeds.jsonl and eval_seeds.jsonl manifests are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
         "The khoai_query target can include the internal retriever header for retrieve-only diagnostics without changing the installed C ABI."
       ]
@@ -35,7 +35,7 @@
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The public C ABI owns the arena, tokenizer, transformer, optional intent-filtered graph retrieval, SFT-aligned prompt assembly, and synchronous response generation with opt-in RAG prompt diagnostics and duplicate command line stopping.",
+      "description": "The C ABI retains its signatures, model and prompt behavior, and uses metadata-aware soft graph retrieval with validation-tuned defaults. Environment variables can override the four soft parameters or restore legacy retrieval.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -48,18 +48,12 @@
         "error-reporting"
       ],
       "invariants": [
-        "KHOAI_LLM_VERSION is 0.1.0 and khoai_version returns a library-owned static C string without changing existing ABI signatures or data layouts.",
-        "khoai_engine_create uses a 420 MiB arena when arena_bytes is zero; API operations return 0 on success and -1 on failure, except create returns null on failure.",
-        "A model and vocabulary must have the same vocabulary size; model loading occurs only once per engine.",
-        "Query requires a loaded model and caller-owned nonempty output buffer; output is NUL-terminated and insufficient capacity returns -1.",
-        "Queries are synchronous and one engine instance is used by one thread at a time.",
-        "A new system prompt or reset invalidates cached prefix state; subsequent queries retain only the evaluated system prefix.",
-        "Inference omits BOS by default to match SFT prompts; KHOAI_ADD_BOS=1 restores BOS insertion at engine creation without changing the C ABI.",
-        "Query context retains complete compact reference lines that fit after prefix and before the full user query and response marker; queries with no qualifying graph nodes use the SFT query template without context, and generation retains one position when a valid query fits.",
-        "Generation stops on EOS, configured stop IDs, token limit, sequence limit, or output limit; invalid logits fail explicitly rather than selecting pad.",
-        "Repeat penalty adjusts finite logits before greedy or sampled selection; KHOAI_STOP_REPEAT_LINES=1 removes an immediately duplicated CMD or CHAIN line and stops generation.",
-        "A null generation config uses greedy decoding, a default BM25 min_score of 16.0, and at most one retrieved context node.",
-        "KHOAI_QUERY_DEBUG=1 logs token counts, clipping, generated IDs, and stop reason; KHOAI_DEBUG_RAG=1 logs selected node IDs, scores, labels, and the final prompt to stderr; visible output hides control tokens and strips the initial Metaspace marker without partial pieces."
+        "The public C ABI version, signatures, and data layouts are unchanged; engine creation uses a 420 MiB arena when arena_bytes is zero.",
+        "A model and vocabulary have matching vocabulary size, queries are synchronous, and caller-owned output is NUL-terminated.",
+        "System prompt updates and reset invalidate cached prefix state; BOS is omitted by default and optional through KHOAI_ADD_BOS.",
+        "The default retrieval path uses validation-tuned soft ranking with metadata indexing; KHOAI_W_DOMAIN, KHOAI_W_INTENT, KHOAI_ABS_FLOOR, and KHOAI_SCORE_RATIO override parameters, while KHOAI_RAG_LEGACY and KHOAI_NO_GRAPH_METADATA restore previous retrieval behavior.",
+        "Query context retains complete compact reference lines that fit before the full query and response marker; no qualifying nodes use the SFT query template without context.",
+        "Generation stops on EOS, stop IDs, limits, or invalid logits; optional debug modes report token and retrieval details without altering visible output."
       ]
     },
     "ci-verification": {
@@ -94,24 +88,25 @@
     "cmd-s-slot-dataset": {
       "id": "cmd-s-slot-dataset",
       "name": "Graph-grounded cmd-s slot-filling dataset builder",
-      "description": "A standalone Python 3.12 standard-library CLI validates a command graph, generates reproducible bilingual slot-filling and candidate-rejection JSONL records, assigns exact-template node groups to domain-stratified train, validation, and test splits, applies protected query noise, and reports distribution and quality metrics.",
+      "description": "The deterministic builder retains the existing node-stratified generation workflow, adds source seed_id provenance to future records, and can write a separate per-node 70/30 index/evaluation seed split without rebuilding training data.",
       "files": [
         "scripts/build_dataset_70k.py",
-        "tests/test_build_dataset.py"
+        "tests/test_build_dataset.py",
+        "data/seeds/index_seeds.jsonl",
+        "data/seeds/eval_seeds.jsonl"
       ],
       "dependsOn": [
         "curated-workflow-graph",
         "query-cli"
       ],
       "invariants": [
-        "Input nodes must declare id, tool, domain, tags, bilingual summaries, template, and typed slot objects; invalid node IDs are reported and legacy instructions JSONL is never read or migrated.",
-        "A normal run writes exactly the requested record total across train.jsonl, val.jsonl, and test_auto.jsonl; dry-run writes no files.",
-        "Positive targets contain parseable filled commands, missing required arguments use listed angle placeholders, and negative targets are the string none.",
-        "Every input node, including vague and CWD aliases, remains in the split assignment; nodes with an identical template string share one split while domain-level train, validation, and test counts remain stratified.",
-        "Query nodes, chain nodes, and candidate templates never cross node-stratified train, validation, and test boundaries; quoted command operators are not treated as chain separators.",
-        "Every generated slot value occurs verbatim in the clean query and filled target, with shell-safe quoting; sampled nondefault values remain broadly distributed.",
-        "Noise changes only query text in place for 8 to 10 percent of records, preserves protected slot and error spans, and retains clean_query for paired evaluation.",
-        "Final records have stable content hashes, unique query/context/template triples, and no more than three normalized near duplicates per node, language, scenario, and pair type."
+        "Input nodes declare id, tool, domain, tags, bilingual summaries, template, and typed slots; invalid nodes are reported.",
+        "A normal run writes the requested record total across train.jsonl, val.jsonl, and test_auto.jsonl; dry-run writes no files; split-seeds-only writes only the two seed manifests.",
+        "Each generated record includes a deterministic seed_id identifying the chosen source seed or a generated fallback; paired vague and CWD records retain the source seed_id.",
+        "The seed manifests partition each node's source seeds deterministically into about 70 percent index and 30 percent evaluation seeds; seed IDs do not overlap, and seeds are not yet added to the retrieval index.",
+        "Identical-template node groups share a train, validation, or test split and query, chain, and candidate nodes never cross boundaries.",
+        "Positive targets contain parseable filled commands; missing arguments use listed placeholders; negative targets equal none.",
+        "Noise changes only query text while preserving protected values and clean_query; final records have stable hashes and unique query/context/template triples."
       ]
     },
     "corpus-tokenizer": {
@@ -235,7 +230,7 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "The Python graph tool validates legacy graphs, eight-field curated command nodes, and eleven-field curated nodes with typed slots and multilingual metadata, then compiles directed JSON graphs into KGRP v1 CSR files and inspects compiled files.",
+      "description": "The graph tool validates curated or legacy JSON, compiles directed graphs to KGRP v2 with alias and tag strings, and inspects both KGRP v1 and v2. Existing curated metadata supplies multilingual alias text when explicit aliases are absent.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
         "scripts/compile_graph.sh"
@@ -246,13 +241,13 @@
       ],
       "invariants": [
         "Input node IDs are unique; node and edge strings are nonempty and contain no NUL bytes.",
-        "Curated JSON nodes have exactly the eight base fields id, tool, label, command, summary, tags, template, and slots, or those fields plus domain, summary_vi, and summary_en. Metadata values are nonempty strings.",
-        "Eight-field curated nodes use distinct lowercase slot name strings. Eleven-field curated nodes use slot objects with exactly name, type, and required fields, an allowed type, and a Boolean required value. Every distinct lowercase named template placeholder appears exactly once and no unused slots are listed.",
-        "Curated JSON uses id, label, summary, and command to supply binary node fields; metadata is not serialized to KGRP; legacy node_id, content, node_type, from, and to inputs remain accepted.",
-        "Every directed edge source and target references an existing node; weights are finite and nonnegative and adjacency is sorted by descending weight within each source node.",
-        "The binary format uses a 56-byte little-endian header, 16-byte nodes, 64-bit CSR offsets, 12-byte edges, and a NUL-terminated UTF-8 string table.",
-        "Inspection rejects invalid magic or version, truncated regions, invalid CSR offsets, missing string terminators, and out-of-range edge targets.",
-        "The executable compile_graph.sh stage compiles data/graph.json to data/graph.kgraph by default and inspects the compiled graph; the validate command checks JSON without writing a binary."
+        "Curated nodes contain the eight base fields or those fields plus domain, summary_vi, and summary_en; an optional aliases list of nonempty strings is accepted without changing current graph JSON.",
+        "Eight-field curated nodes use distinct lowercase slot name strings; metadata-bearing curated nodes use typed slot objects with exactly name, type, and required. Named template placeholders match slots exactly.",
+        "The compiler writes KGRP v2 with a 56-byte little-endian header, 24-byte nodes, 64-bit CSR offsets, 12-byte edges, and NUL-terminated UTF-8 strings; alias and tag arrays are serialized as JSON text in the string table.",
+        "Explicit aliases are indexed when supplied; otherwise summary_vi and summary_en become aliases. Existing tags are serialized. Legacy content and type remain unchanged.",
+        "Every directed edge endpoint exists; weights are finite and nonnegative; each adjacency is sorted by descending weight.",
+        "Inspection accepts KGRP v1 and v2 and rejects invalid magic, version, bounds, CSR offsets, missing string terminators, and out-of-range targets.",
+        "compile_graph.sh compiles data/graph.json to data/graph.kgraph by default and inspects the result."
       ]
     },
     "graph-editor": {
@@ -301,7 +296,7 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, directed graph retrieval, diagnostic score parity, and optional retrieval filter ablations. Python tests verify legacy and curated graph compilation, migration, tldr expansion, and validation failures.",
+      "description": "Native tests cover Q4 decoding, transformer behavior, legacy and soft graph retrieval, and diagnostics. Python graph tests cover curated metadata and alias serialization in KGRP v2 as well as validation failures.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
@@ -320,16 +315,12 @@
         "tldr-graph-expansion"
       ],
       "invariants": [
-        "The sample test graph contains three nodes and two directed edges from git-status.",
-        "The retrieval test requires next_step to reach git-diff, rejects unrelated docker-ps, rejects a high min_score, and rejects traversal when max_hops is zero.",
-        "The Q4 test checks packed low/high nibble decoding and matrix-vector output against known values.",
-        "The transformer test uses a valid KHOA fixture to verify finite deterministic logits, prefix retention, reset, and invalid cache bounds.",
-        "CMake runs graph compilation before both native graph retrieval test entries when Python is available.",
-        "Python tests reject mismatched or duplicate slots, duplicate node IDs, unresolved edge endpoints, and invalid eleven-field metadata, and verify migrated curated and legacy graphs compile.",
-        "Python tests verify that eleven-field metadata and typed slot details do not change KGRP v1 bytes compared with equivalent eight-field nodes.",
-        "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion.",
-        "Native graph tests verify diagnostic BM25 scores and accepted candidates agree with strict retrieval, and cover below_min_score, domain_filter, and intent_filter reasons.",
-        "Native graph tests verify that disabling the intent or domain diagnostic filter changes eligibility without changing BM25 scores."
+        "The sample graph contains three nodes and two directed edges from git-status.",
+        "Legacy retrieval tests cover next_step traversal, max_hops, high minimum score, BM25 parity, and hard filter reasons.",
+        "Soft retrieval tests cover accepted ranking and intent bonus; Python graph tests verify aliases and tags survive KGRP v2 compilation and inspection.",
+        "The Q4 and transformer tests retain known numerical and cache checks.",
+        "CMake compiles the fixture graph before native retrieval tests when Python is available.",
+        "Python graph tests reject slot mismatches, duplicate IDs, unresolved edge endpoints, and invalid metadata."
       ]
     },
     "offline-sft-corpus": {
@@ -413,7 +404,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The reference CLI loads matching artifacts for generation and offers a model-free retrieve-only JSON diagnostic mode with optional score, domain, and intent filter ablations. Generation defaults and prompt behavior remain unchanged.",
+      "description": "The reference CLI supports model-free single-query or batch retrieve-only diagnostics with legacy ablations, soft ranking parameter flags, and a switch to disable graph metadata indexing. Normal generation uses the C ABI soft retrieval defaults.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -422,26 +413,18 @@
         "c-api-engine"
       ],
       "invariants": [
-        "The CLI requires MODEL.bin, VOCAB.bin, GRAPH.kgraph, and QUERY arguments; SYSTEM_PROMPT is optional.",
-        "The CLI resets the session before querying and uses a 16384-byte response buffer.",
-        "The CLI prints the response on success, peak RSS to stderr, and a nonzero exit status on failure.",
-        "The executable query.sh stage supplies the default local model.bin, vocab.bin, and graph.kgraph paths and requires a query with optional system prompt.",
-        "The query.sh wrapper defaults to an empty system prompt to match generated cmd-s training prompts; an explicit positional system prompt or KHOAI_SYSTEM_PROMPT overrides it.",
-        "The CLI uses greedy decoding and at most one retrieved context node by default with min_score 16.0; KHOAI_TEMPERATURE, KHOAI_MAX_TOKENS, KHOAI_CONTEXT_NODES, and KHOAI_MIN_SCORE can override generation and retrieval limits, and KHOAI_CONTEXT_NODES=0 disables retrieval.",
-        "KHOAI_ARENA_MB optionally selects an arena of 1 through 1920 MiB, while an unset value preserves khoai_engine_create(0) and its 420 MiB default.",
-        "KHOAI_REPEAT_PENALTY optionally selects a finite value at least 1; unset keeps the 1.1 default.",
-        "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query.",
-        "KHOAI_DEBUG_RAG=1 logs selected node scores and the exact assembled prompt to stderr.",
-        "The additive --retrieve-only --top-k N --json GRAPH.kgraph QUERY mode loads only the graph, uses the same default min_score 16.0 or KHOAI_MIN_SCORE override, and emits JSON without creating an engine or loading a model.",
-        "Retrieve-only JSON includes every graph node in descending BM25 order with id, score, and reason, plus min_score, highest raw BM25 score, folded query tokens, top_k, and the first top_k accepted IDs. Reasons are below_min_score, domain_filter, intent_filter, or accepted.",
-        "Retrieve-only accepts --min-score N, --no-domain-filter, and --no-intent-filter. Explicit --min-score overrides KHOAI_MIN_SCORE; omitted flags retain min_score 16 or the environment override and keep both strict filters enabled.",
-        "Retrieve-only JSON reports whether domain and intent filters were enabled. These options do not change the normal model generation path."
+        "Generation requires MODEL.bin, VOCAB.bin, GRAPH.kgraph, and QUERY; SYSTEM_PROMPT is optional, and query.sh defaults to an empty system prompt.",
+        "The CLI resets the session, uses a 16384-byte response buffer, prints a response on success and peak RSS to stderr, and returns nonzero on failure.",
+        "Retrieve-only creates no model engine, outputs every candidate with score, BM25, domain and intent matches, reason, folded query tokens, threshold, and top accepted IDs.",
+        "The legacy retrieve-only default retains min_score 16 or KHOAI_MIN_SCORE and hard domain and intent filters; --min-score, --no-domain-filter, and --no-intent-filter reproduce A through D ablations.",
+        "--soft with --w-domain, --w-intent, --abs-floor, and --ratio applies soft ranking; --no-graph-metadata restores the label-and-content index. --batch-file streams independent query JSON lines through one loaded graph.",
+        "KHOAI_ARENA_MB and generation environment overrides remain supported; KHOAI_CONTEXT_NODES=0 disables retrieval."
       ]
     },
     "retrieval-evaluation": {
       "id": "retrieval-evaluation",
       "name": "Graph retrieval evaluation",
-      "description": "Runs four model-free retrieval configurations on every eligible positive cmd-s test record, saves a JSON report in the repository, and prints recall tables, default failure reasons, and pure-BM25 gold rank distribution.",
+      "description": "Runs model-free A legacy, D pure BM25, and validation-tuned soft retrieval on eligible positive test records. Reports recall through rank 50, zero BM25 scores, grouped and held-out-seed results, and legacy failure reasons.",
       "files": [
         "scripts/eval_retrieval.py",
         "data/processed/retrieval_eval.json"
@@ -453,36 +436,32 @@
         "curated-workflow-graph"
       ],
       "invariants": [
-        "Only records with a string node_id, pair_type positive, and scenario other than ood or chat are evaluated; each record uses its query text and requests the top five accepted nodes.",
-        "Recall at one and five compares the record node_id with the first one or five accepted IDs; output includes counts and rates overall and by lang, is_noisy, and scenario.",
-        "The report includes the thirty misses with the lowest target BM25 scores, each with target score, top score, rejection reason, accepted rank when applicable, and retrieved top-five IDs.",
-        "Evaluation invokes retrieve-only without loading a model and fails clearly on CLI errors, missing graph target nodes, or inconsistent reported min_score.",
-        "The four configurations are A with default score and filters, B with min_score zero, C with min_score zero and no intent filter, and D with min_score zero and neither domain nor intent filter; the evaluator clears an inherited KHOAI_MIN_SCORE for a reproducible A baseline.",
-        "For each configuration, the report contains recall at one and five overall and grouped by lang, is_noisy, and scenario, and the script prints the same tables.",
-        "Config A reports mutually exclusive failure counts for positive scores below the minimum, domain filter, intent filter, accepted rank beyond five, and zero score; the counts plus hits at five equal evaluated records.",
-        "Config D reports cumulative top-one, top-five, top-ten, top-twenty, and top-fifty gold ranks, rank beyond fifty, and score-zero or unmatched counts; top-fifty plus the last two buckets equals evaluated records.",
-        "The evaluator writes data/processed/retrieval_eval.json by default and retains thirty lowest-scoring A misses with rejection reasons."
+        "The parameter grid is evaluated only on positive validation-node records; evaluation asserts validation and test node IDs are disjoint before tuning.",
+        "Only positive records with a string node_id outside ood/chat are evaluated. Ordinary and chain gold is the primary node_id; vague gold is any node in node_ids when present.",
+        "Recall at 1, 5, 10, 20, and 50 and zero-BM25 counts are reported overall and by lang, is_noisy, and scenario for each configuration.",
+        "A uses the legacy label-and-content index, default hard filters, and default minimum score. D uses the same index with minimum zero and both hard filters disabled. Soft uses metadata indexing and validation-selected weights and relative threshold.",
+        "Held-out-seed metrics use test records whose deterministic source seed_id belongs to eval_seeds.jsonl; no seeds are indexed. Legacy test records are matched to regenerated provenance in memory without rewriting training or test JSONL.",
+        "A reports mutually exclusive failure counts and thirty lowest-scoring misses with rejection reasons; all results are written to data/processed/retrieval_eval.json and printed as tables.",
+        "Retrieve-only evaluation never loads a model."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and exposes model-free diagnostics with optional filter ablations.",
+      "description": "The C++ retriever reads legacy KGRP v1 and metadata-bearing KGRP v2, indexes label and content with optional aliases and tags, ranks with BM25, and supports validation-tuned soft domain and intent bonuses with a relative threshold. Legacy hard-filter diagnostics remain available for reproducible ablations.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
       ],
       "dependsOn": null,
       "invariants": [
-        "KGRP version 1 uses a packed 56-byte header, 16-byte node records, 64-bit CSR offsets, 12-byte directed edge records, and NUL-terminated strings.",
+        "KGRP v1 retains a packed 56-byte header, 16-byte nodes, 64-bit CSR offsets, 12-byte directed edges, and NUL-terminated strings; KGRP v2 retains the header, CSR, edges, and string table and uses 24-byte nodes with aliases and tags offsets.",
         "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
-        "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection; strict inference mode also requires a matching domain and informative intent terms.",
-        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference mode traverses only nodes that pass score and intent filtering.",
-        "Legacy retrieved context emits one complete Nút đồ thị line per selected node using stored node ID and content; selected metadata reports node ID, label, and score without partial edge annotations.",
-        "diagnose_retrieval uses the same token folding, BM25 formula, threshold, domain prefix gate, and intent matching rules as strict retrieve_context; it reports every graph node with a score and one of below_min_score, domain_filter, intent_filter, or accepted.",
-        "Diagnostic candidates are sorted by descending raw BM25 score with graph index tie breaking; top_score is the highest raw score, and zero-score nodes are below_min_score even when the configured minimum is zero.",
-        "Diagnostic flags may disable domain or intent rejection independently while retaining folded query terms, raw BM25 scores, ranking, and the default strict retrieval behavior.",
-        "Zero-score nodes remain rejected as below_min_score at a zero threshold; with both diagnostic filters disabled and min_score zero, every positive-score node is accepted in pure BM25 order."
+        "Vietnamese UTF-8 text folds to lowercase ASCII terms. The default index includes label, content, aliases, and tags for v2; disabling graph metadata restores the legacy label-and-content BM25 index.",
+        "Soft ranking uses final_score = BM25 + w_domain*domain_match + w_intent*intent_match and accepts candidates with final_score \u003e= max(abs_floor, ratio*top_score). Default weights and thresholds are selected on validation nodes only and remain runtime configurable.",
+        "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference traverses only accepted soft-score nodes.",
+        "Legacy diagnose_retrieval preserves raw BM25 order, hard score/domain/intent rejection reasons, and zero-score rejection for A and D ablations.",
+        "Retrieved context emits complete Nút đồ thị lines using stored IDs and content; selected metadata reports ID, label, and final score."
       ]
     },
     "runtime-tokenizer": {

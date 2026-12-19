@@ -1,4 +1,4 @@
-"""Compile and inspect generic directed graphs in the mmap-friendly KGRP v1 CSR format."""
+"""Compile and inspect generic directed graphs in the mmap-friendly KGRP CSR format."""
 import argparse
 import json
 import math
@@ -8,6 +8,7 @@ import struct
 
 HEADER = struct.Struct("<IIIIQQQQQ")
 NODE = struct.Struct("<IIII")
+NODE_V2 = struct.Struct("<IIIIII")
 EDGE = struct.Struct("<IIf")
 U64 = struct.Struct("<Q")
 MAGIC = 0x5052474B
@@ -36,7 +37,8 @@ def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, i
             raise ValueError(f"node {index} needs an ID")
         ids.append(str(node_id))
         if any(key in node for key in ("summary", "command", "template", "slots")):
-            if set(node) not in (CURATED_NODE_FIELDS, CURATED_NODE_FIELDS | CURATED_METADATA_FIELDS):
+            allowed = (CURATED_NODE_FIELDS, CURATED_NODE_FIELDS | CURATED_METADATA_FIELDS)
+            if set(node) not in (*allowed, *(fields | {"aliases"} for fields in allowed)):
                 raise ValueError(f"curated node {node_id} must have eight fields or eleven fields with metadata")
             for key in ("id", "tool", "label", "command", "summary", "template"):
                 if not isinstance(node[key], str) or not node[key] or "\0" in node[key]:
@@ -47,6 +49,10 @@ def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, i
             if not isinstance(node["tags"], list) or not node["tags"] or \
                any(not isinstance(tag, str) or not tag or "\0" in tag for tag in node["tags"]):
                 raise ValueError(f"node {node_id} has invalid tags")
+            if "aliases" in node and (not isinstance(node["aliases"], list) or
+                    any(not isinstance(alias, str) or not alias or "\0" in alias
+                        for alias in node["aliases"])):
+                raise ValueError(f"node {node_id} has invalid aliases")
             slots = node["slots"]
             if not isinstance(slots, list):
                 raise ValueError(f"node {node_id} has invalid slots")
@@ -117,8 +123,12 @@ def compile_graph(source: Path, output: Path) -> None:
         else:
             content = node["content"]
             node_type = node.get("node_type", "document")
-        node_data.extend(NODE.pack(add(str(node.get("id", node.get("node_id")))), add(node["label"]),
-                                   add(content), add(node_type)))
+        aliases = node.get("aliases", [node[key] for key in ("summary_vi", "summary_en") if key in node])
+        tags = node.get("tags", [])
+        node_data.extend(NODE_V2.pack(add(str(node.get("id", node.get("node_id")))), add(node["label"]),
+                                      add(content), add(node_type),
+                                      add(json.dumps(aliases, ensure_ascii=False)),
+                                      add(json.dumps(tags, ensure_ascii=False))))
     adjacency = [[] for _ in nodes]
     for edge in edges:
         src = positions[str(edge.get("source", edge.get("from")))]
@@ -138,7 +148,7 @@ def compile_graph(source: Path, output: Path) -> None:
     csr_offset = node_offset + len(node_data)
     edge_offset = csr_offset + len(csr)
     string_offset = edge_offset + len(edge_data)
-    header = HEADER.pack(MAGIC, 1, len(nodes), len(edges), node_offset, csr_offset,
+    header = HEADER.pack(MAGIC, 2, len(nodes), len(edges), node_offset, csr_offset,
                          edge_offset, string_offset, len(strings))
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(header + node_data + csr + edge_data + strings)
@@ -149,7 +159,8 @@ def inspect_graph(path: Path) -> dict:
     if len(data) < HEADER.size:
         raise ValueError("truncated header")
     magic, version, n, m, no, co, eo, so, size = HEADER.unpack_from(data)
-    if magic != MAGIC or version != 1 or no + n * NODE.size > len(data) or \
+    node_struct = NODE if version == 1 else NODE_V2
+    if magic != MAGIC or version not in (1, 2) or no + n * node_struct.size > len(data) or \
        co + (n + 1) * U64.size > len(data) or eo + m * EDGE.size > len(data) or \
        so + size > len(data):
         raise ValueError("invalid graph")
@@ -162,9 +173,14 @@ def inspect_graph(path: Path) -> dict:
         return data[so + offset:end].decode("utf-8")
     nodes = []
     for i in range(n):
-        node_id, label, content, node_type = NODE.unpack_from(data, no + i * NODE.size)
-        nodes.append({"node_id": text(node_id), "label": text(label),
-                      "content": text(content), "node_type": text(node_type)})
+        fields = node_struct.unpack_from(data, no + i * node_struct.size)
+        node_id, label, content, node_type = fields[:4]
+        item = {"node_id": text(node_id), "label": text(label),
+                "content": text(content), "node_type": text(node_type)}
+        if version == 2:
+            item["aliases"] = json.loads(text(fields[4]))
+            item["tags"] = json.loads(text(fields[5]))
+        nodes.append(item)
     csr = [U64.unpack_from(data, co + i * U64.size)[0] for i in range(n + 1)]
     if csr[0] != 0 or csr[-1] != m or csr != sorted(csr):
         raise ValueError("invalid CSR offsets")

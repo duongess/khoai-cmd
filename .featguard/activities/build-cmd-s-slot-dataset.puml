@@ -1,34 +1,28 @@
 @startuml
 title Build graph-grounded cmd-s slot-filling dataset
 start
-:Read command graph and optional query seeds;
-if (Required node fields and typed slots valid?) then (yes)
-  :Group all nodes by exact template and stratify intact groups by domain;
-else (no)
-  :Report offending node IDs and exit nonzero;
+:Read command graph and source query seeds;
+if (Seed split only?) then (yes)
+  :Hash each seed to a stable seed_id;
+  :Sort seeds per node and partition 70 percent index, 30 percent eval;
+  :Write index_seeds.jsonl and eval_seeds.jsonl;
   stop
 endif
-:Allocate node quotas and scenario, pair, and language counts;
+:Validate typed slots and group nodes by exact template;
+:Assign node groups to train, validation, and test;
+:Allocate scenario, language, and node quotas;
 repeat
-  :Choose a query node and scenario;
-  :Render seed or combinatorial fallback query;
-  :Fill and shell-quote slot values or list missing arguments;
-  if (Workflow chain?) then (yes)
-    :Require next-step nodes in the same split;
-    :Join filled commands with CHAIN marker;
-  endif
-  if (Candidate does not fit?) then (yes)
-    :Select eligible same-split negative template or downgrade;
-    :Set target to none;
-  endif
+  :Select node, seed or fallback, and stable seed_id;
+  :Render query and fill or list slots;
+  :Keep paired vague and CWD provenance together;
+  :Build chain or negative target within node split;
 repeat while (More records?) is (yes)
-:Mutate 8 to 10 percent of query texts while protecting slots and error lines;
-:Validate targets, slot verbatim values, duplicates, and split isolation;
-:Print counts, fallbacks, diversity, and test noise summary;
+:Apply protected query noise;
+:Validate records, hashes, and split isolation;
 if (Dry run?) then (yes)
-  :Write nothing;
+  :Print report without writing;
 else (no)
-  :Write train.jsonl, val.jsonl, and test_auto.jsonl;
+  :Write train, validation, and test JSONL with seed_id;
 endif
 stop
 @enduml

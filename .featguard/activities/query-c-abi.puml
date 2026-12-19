@@ -1,45 +1,25 @@
 @startuml
 title Query through the C ABI
 start
-:Create engine and read BOS, query debug, and RAG debug flags;
-:Load matching model and KVOC vocabulary;
-if (Graph supplied?) then (yes)
-  :Load and validate KGRP graph;
-endif
-:Set system prompt and invalidate old prefix;
-:Validate query, config, and output capacity;
-if (Prefix already evaluated?) then (yes)
-  :Retain only prefix KV entries;
-else (no)
-  :Evaluate system prefix with optional BOS;
-endif
+:Create engine and load matching model and vocabulary;
+:Optionally load KGRP v1 or v2 graph;
+:Set system prompt and validate query and output capacity;
+:Evaluate or retain cached system prefix;
 :Encode full user query and response marker;
 if (Graph loaded?) then (yes)
-  :BM25 rank with configured minimum score;
-  :Require matching domain and informative intent terms;
-  :Traverse only qualified nodes within the configured limit;
-  if (Qualified reference lines fit?) then (yes)
-    :Insert compact reference labels in the SFT context section;
+  :Index label, content, aliases, and tags unless disabled;
+  :Read runtime soft weights and score floors;
+  if (Legacy mode requested?) then (yes)
+    :Use hard score, domain, and intent gates;
   else (no)
-    :Use the SFT query template without graph context;
+    :Rank with BM25 plus domain and intent bonuses;
+    :Keep scores above absolute or relative floor;
   endif
+  :Traverse accepted nodes within configured limits;
+  :Insert complete reference labels that fit in context;
 endif
-:Optionally log selected node scores and the final prompt;
-:Optionally log prompt counts and context clipping;
-:Evaluate prompt tokens;
-repeat
-  :Reject nonfinite logits and apply repeat penalty;
-  :Select next token greedily or by sampling;
-  :Optionally log raw token ID;
-  if (Visible token?) then (yes)
-    :Append whole UTF-8 piece and strip initial Metaspace marker;
-    if (Optional guard finds an adjacent duplicate CMD or CHAIN line?) then (yes)
-      :Remove duplicate line and mark repeat stop;
-    endif
-  endif
-repeat while (No EOS, stop ID, repeat stop, token limit, sequence limit, or output limit?) is (yes)
-:Optionally log stop reason;
-:Retain evaluated system prefix KV entries;
+:Optionally log retrieval and prompt diagnostics;
+:Generate with repeat penalty and configured stop rules;
 :Return NUL-terminated response or error status;
 stop
 @enduml

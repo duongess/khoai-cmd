@@ -1,18 +1,20 @@
 @startuml
 title Evaluate graph retrieval recall
 start
-:Read test_auto.jsonl positive records with node IDs;
-:Exclude ood and chat scenarios;
+:Read validation and test positive records;
+:Assert validation and test node IDs are disjoint;
+:Run small soft-parameter grid on validation nodes only;
+:Choose defaults by validation recall at one then five;
+:Recreate source seed IDs in memory and find held-out eval seeds;
 repeat
-  :Run model-free retrieve-only JSON with top-k five for A, B, C, and D;
-  :Compare node_id with accepted ranks one and five for each configuration;
-  :Record language, noise, and scenario;
-  :Classify A failures by threshold, domain, intent, rank, or zero score;
-  :Record D gold-node BM25 rank or zero score;
-repeat while (More eligible records?) is (yes)
-:Compute overall and grouped recall at one and five for each configuration;
-:Select thirty misses with lowest target BM25 scores;
-:Write data/processed/retrieval_eval.json;
-:Print recall, A failure, and D rank tables;
+  :Run model-free A legacy, D BM25, and soft retrieve-only batches;
+  :Use node_id gold; for vague, accept any node_ids;
+  :For chains, count primary node_id only;
+  :Record hits at 1, 5, 10, 20, 50 and zero BM25;
+repeat while (More test records?) is (yes)
+:Aggregate overall and by language, noise, and scenario;
+:Aggregate the held-out-seed subset separately;
+:Classify A failures and retain 30 worst misses;
+:Write repository JSON report and print tables;
 stop
 @enduml

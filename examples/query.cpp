@@ -42,11 +42,38 @@ int retrieve_only(int argc, char** argv) {
     bool json = false;
     bool domain_filter = true;
     bool intent_filter = true;
+    bool soft = false;
+    bool index_metadata = true;
+    bool batch_jsonl = false;
+    std::optional<std::string> batch_file;
+    khoai::RetrievalConfig soft_config;
     std::optional<float> min_score_override;
     std::vector<std::string_view> positional;
     for (int i = 2; i < argc; ++i) {
         const std::string_view arg(argv[i]);
         if (arg == "--json") json = true;
+        else if (arg == "--batch-jsonl") batch_jsonl = true;
+        else if (arg == "--batch-file" && i + 1 < argc) {
+            batch_jsonl = true;
+            batch_file = argv[++i];
+        }
+        else if (arg == "--soft") soft = true;
+        else if (arg == "--no-graph-metadata") index_metadata = false;
+        else if ((arg == "--w-domain" || arg == "--w-intent" || arg == "--abs-floor" ||
+                  arg == "--ratio") && i + 1 < argc) {
+            const char* value = argv[++i];
+            char* end = nullptr;
+            const double parsed = std::strtod(value, &end);
+            if (end == value || *end || !std::isfinite(parsed) || parsed < 0 ||
+                (arg == "--ratio" && parsed > 1)) {
+                std::cerr << "invalid soft retrieval parameter\n";
+                return 2;
+            }
+            if (arg == "--w-domain") soft_config.w_domain = parsed;
+            else if (arg == "--w-intent") soft_config.w_intent = parsed;
+            else if (arg == "--abs-floor") soft_config.abs_floor = parsed;
+            else soft_config.ratio = parsed;
+        }
         else if (arg == "--no-domain-filter") domain_filter = false;
         else if (arg == "--no-intent-filter") intent_filter = false;
         else if (arg == "--min-score" && i + 1 < argc) {
@@ -74,7 +101,7 @@ int retrieve_only(int argc, char** argv) {
             return 2;
         } else positional.push_back(arg);
     }
-    if (!json || positional.size() != 2) {
+    if (!json || positional.size() != (batch_jsonl ? 1u : 2u)) {
         std::cerr << "usage: khoai_query --retrieve-only --top-k 5 --json "
                      "[--min-score N] [--no-domain-filter] [--no-intent-filter] GRAPH.kgraph QUERY\n";
         return 2;
@@ -94,12 +121,17 @@ int retrieve_only(int argc, char** argv) {
         std::cerr << "failed to load graph\n";
         return 1;
     }
-    const auto report = graph.diagnose_retrieval(std::string(positional[1]), min_score,
-                                                  domain_filter, intent_filter);
+    graph.set_index_metadata(index_metadata);
+    const auto emit = [&](std::string_view query) {
+    const auto report = soft ? graph.diagnose_soft(std::string(query), soft_config) :
+        graph.diagnose_retrieval(std::string(query), min_score, domain_filter, intent_filter);
     std::cout << std::setprecision(10) << "{\"query\":";
-    json_string(positional[1]);
+    json_string(query);
     std::cout << ",\"min_score\":" << report.min_score << ",\"top_score\":" << report.top_score
               << ",\"top_k\":" << top_k
+              << ",\"threshold\":" << report.threshold
+              << ",\"soft\":" << (soft ? "true" : "false")
+              << ",\"index_metadata\":" << (index_metadata ? "true" : "false")
               << ",\"domain_filter\":" << (domain_filter ? "true" : "false")
               << ",\"intent_filter\":" << (intent_filter ? "true" : "false")
               << ",\"folded_query_tokens\":[";
@@ -121,11 +153,25 @@ int retrieve_only(int argc, char** argv) {
         if (i) std::cout << ',';
         std::cout << "{\"id\":";
         json_string(candidate.id);
-        std::cout << ",\"score\":" << candidate.score << ",\"reason\":";
+        std::cout << ",\"score\":" << candidate.score << ",\"bm25\":" << candidate.bm25
+                  << ",\"domain_match\":" << (candidate.domain_match ? "true" : "false")
+                  << ",\"intent_match\":" << (candidate.intent_match ? "true" : "false")
+                  << ",\"reason\":";
         json_string(candidate.reason);
         std::cout << '}';
     }
     std::cout << "]}\n";
+    };
+    if (batch_jsonl) {
+        std::string query;
+        std::ifstream input;
+        if (batch_file) {
+            input.open(*batch_file);
+            if (!input) { std::cerr << "failed to open batch file\n"; return 1; }
+        }
+        auto& source = batch_file ? static_cast<std::istream&>(input) : std::cin;
+        while (std::getline(source, query)) emit(query);
+    } else emit(positional[1]);
     return 0;
 }
 }

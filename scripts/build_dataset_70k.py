@@ -20,7 +20,7 @@ import unicodedata
 LANGS = {"vi": .40, "vi_nodau": .25, "en": .25, "mix": .10}
 SCENARIOS = {"single": .33, "slot_fill": .22, "cwd": .13, "chain": .09,
              "vague": .08, "missing_arg": .07, "error_fix": .06, "danger": .02}
-FIELDS = ("id", "node_id", "chain_node_ids", "query", "context", "template", "target",
+FIELDS = ("id", "node_id", "seed_id", "chain_node_ids", "query", "context", "template", "target",
           "slots", "missing_slots", "lang", "scenario", "pair_type", "danger",
           "is_noisy", "clean_query")
 REQUIRED = {"id", "tool", "domain", "tags", "summary_vi", "summary_en", "template", "slots"}
@@ -130,8 +130,35 @@ def load_seeds(path: Path | None, nodes: dict) -> dict:
                 raise ValueError(f"invalid seed at line {line_no}")
             if set(PLACEHOLDER.findall(row["text"])) - {s["name"] for s in nodes[row["node_id"]]["slots"]}:
                 raise ValueError(f"unknown seed placeholder at line {line_no}")
-            seeds[row["node_id"], row["lang"]].append(row["text"])
+            seeds[row["node_id"], row["lang"]].append((seed_id(row), row["text"]))
     return seeds
+
+
+def seed_id(row: dict) -> str:
+    payload = json.dumps({key: row.get(key) for key in
+                          ("node_id", "node_ids", "lang", "kind", "text", "error_text")},
+                         ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
+
+
+def split_seed_file(source: Path, index_path: Path, eval_path: Path) -> dict:
+    by_node = defaultdict(list)
+    for line in source.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            by_node[row["node_id"]].append({"seed_id": seed_id(row), **row})
+    partitions = {"index": [], "eval": []}
+    for node_id in sorted(by_node):
+        rows = sorted(by_node[node_id], key=lambda item: item["seed_id"])
+        count = min(max(round(len(rows) * .7), 1), len(rows) - 1) if len(rows) > 1 else len(rows)
+        partitions["index"].extend(rows[:count])
+        partitions["eval"].extend(rows[count:])
+    for name, path in (("index", index_path), ("eval", eval_path)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as stream:
+            for row in partitions[name]:
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return {name: len(rows) for name, rows in partitions.items()}
 
 
 def slot_pool(kind: str) -> tuple[str, ...]:
@@ -253,12 +280,13 @@ def shell_segments(command: str) -> list[str]:
 
 
 def query_text(node: dict, lang: str, values: dict[str, str], seeds: dict,
-               serial: int, rng: random.Random) -> str:
+               serial: int, rng: random.Random) -> tuple[str, str]:
     pool = seeds[node["id"], lang]
     summary = node["summary_en"] if lang == "en" else node["summary_vi"]
     if len(pool) >= 8:
-        base = pool[serial % len(pool)]
+        chosen_seed_id, base = pool[serial % len(pool)]
     else:
+        chosen_seed_id = f"generated:{node['id']}:{lang}:{serial}"
         verb = VERBS[lang][serial % len(VERBS[lang])]
         qualifier = QUALIFIERS[lang][(serial // len(VERBS[lang])) % len(QUALIFIERS[lang])]
         polite = POLITE[(serial // (len(VERBS[lang]) * len(QUALIFIERS[lang]))) % len(POLITE)]
@@ -278,7 +306,7 @@ def query_text(node: dict, lang: str, values: dict[str, str], seeds: dict,
             for word, short in ABBREVIATIONS.items():
                 base = re.sub(rf"\b{re.escape(word.replace('_', ' '))}\b", short, base, count=1)
         for token, raw in sentinels.items(): base = base.replace(token, raw)
-    return unicodedata.normalize("NFC", " ".join(base.split()))
+    return unicodedata.normalize("NFC", " ".join(base.split())), chosen_seed_id
 
 
 def edge_maps(edges: list) -> tuple[dict, dict, dict]:
@@ -487,6 +515,7 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
         serials[nid, lang, scenario, pair] += 1
         serial = serials[nid, lang, scenario, pair]
         if nid is None:
+            chosen_seed_id = f"generated:ood:{lang}:{serial}"
             query = (("thoi tiet hom nay the nao", "ke mot cau chuyen ngan", "ban co khoe khong") if lang != "en" else
                      ("What is the weather today", "Tell me a short story", "How are you"))[serial % 3]
             query += f" {serial}"
@@ -517,9 +546,10 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
                 else:
                     rejected["missing_arg_fallback"] += 1
                     scenario = "single"
-            query = query_text(node, lang, values, seeds, serial, rng)
+            query, chosen_seed_id = query_text(node, lang, values, seeds, serial, rng)
             if paired_vague or paired_cwd:
                 query = (paired_vague or paired_cwd)["query"]
+                chosen_seed_id = (paired_vague or paired_cwd)["seed_id"]
             if scenario == "error_fix": query += "\n" + FIX_ERRORS[serial % len(FIX_ERRORS)]
             context = None
             if scenario == "cwd":
@@ -539,7 +569,8 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
                 if eligible:
                     alternate = eligible[serial % len(eligible)]
                     remaining[alternate] -= 1
-                    vague_pending[lang] = {"node_id": alternate, "values": dict(values), "query": query}
+                    vague_pending[lang] = {"node_id": alternate, "values": dict(values),
+                                           "query": query, "seed_id": chosen_seed_id}
             if scenario == "cwd" and may_start_pair and not paired_cwd and node["tool"] in MARKERS:
                 eligible = [x for x in compatible_alternatives(nid, nodes, splits, alternatives)
                             if remaining[x] > 0 and nodes[x]["tool"] in MARKERS
@@ -548,13 +579,14 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
                     alternate = eligible[serial % len(eligible)]
                     remaining[alternate] -= 1
                     cwd_pending[lang] = {"node_id": alternate, "values": dict(values), "query": query,
+                                         "seed_id": chosen_seed_id,
                                          "serial": serial // len(MARKERS)}
             if scenario == "chain":
                 other = nodes[chain[nid][serial % len(chain[nid])]]
                 other_values = {}
                 for slot in other["slots"]:
                     other_values[slot["name"]] = choose_slot(slot)
-                query += " then " + query_text(other, lang, other_values, seeds, serial, rng)
+                query += " then " + query_text(other, lang, other_values, seeds, serial, rng)[0]
                 values.update({f"next_{k}": v for k, v in other_values.items()})
                 chain_ids = [nid, other["id"]]
                 template += " && " + other["template"]
@@ -575,7 +607,8 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
                 if wrongs: template = nodes[wrongs[serial % len(wrongs)]]["template"]
                 target = "none"
                 scenario = "easy_neg"
-        row = {"id": "", "node_id": nid, "chain_node_ids": chain_ids, "query": query,
+        row = {"id": "", "node_id": nid, "seed_id": chosen_seed_id,
+               "chain_node_ids": chain_ids, "query": query,
                "context": context, "template": template, "target": target, "slots": values,
                "missing_slots": missing, "lang": lang, "scenario": scenario, "pair_type": pair,
                "danger": danger, "is_noisy": False, "clean_query": None}
@@ -697,9 +730,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--total", type=int, default=70000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--split-seeds-only", action="store_true")
     args = parser.parse_args(argv)
     try:
         nodes, edges = load_graph(args.graph)
+        if args.split_seeds_only:
+            print(json.dumps(split_seed_file(args.seeds, args.seeds.parent / "index_seeds.jsonl",
+                                             args.seeds.parent / "eval_seeds.jsonl")))
+            return 0
         seeds = load_seeds(args.seeds if args.seeds.exists() else None, nodes)
         records, report = generate(nodes, edges, seeds, min(args.total, 2000) if args.dry_run else args.total, args.seed)
         if report["fallback_nodes"]:

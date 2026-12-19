@@ -2,23 +2,14 @@
 title Validate, compile, and inspect directed graph
 start
 :Read curated or legacy JSON nodes and edges;
-if (Curated node?) then (yes)
-  :Require eight base fields or eleven fields with metadata;
-  :Validate legacy name strings or typed slot objects;
-  :Require nonempty command and metadata strings;
-  :Match named template placeholders to distinct slots;
-endif
-:Resolve node IDs and reject duplicates;
-:Resolve every directed edge endpoint;
-:Validate node and edge strings and finite nonnegative weights;
+:Validate IDs, slots, optional aliases, tags, and edges;
 if (Validate only?) then (yes)
-  :Report valid JSON node and edge counts;
+  :Report node and edge counts;
 else (no)
-  :Convert curated summary and command to binary content;
-  :Sort each adjacency by descending weight;
-  :Write KGRP v1 header, nodes, CSR offsets, edges, and string table;
-  :Inspect compiled graph bounds, strings, CSR, and targets;
-  :Return compiled nodes and directed edges;
+  :Use explicit aliases or bilingual summaries;
+  :Serialize aliases and tags in KGRP v2 string table;
+  :Write 24-byte nodes, CSR, directed edges, and header;
+  :Inspect KGRP v1 or v2 bounds, strings, CSR, and targets;
 endif
 stop
 @enduml

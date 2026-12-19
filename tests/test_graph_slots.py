@@ -62,7 +62,7 @@ class GraphSlotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_json_graph(uppercase)
 
-    def test_curated_metadata_compiles_without_changing_binary_content(self):
+    def test_curated_metadata_and_aliases_compile_into_binary_index(self):
         graph = migrate_graph(older_graph())
         extended = copy.deepcopy(graph)
         for node in extended["nodes"]:
@@ -70,15 +70,19 @@ class GraphSlotTests(unittest.TestCase):
             node["slots"] = [{"name": name, "type": "path", "required": True}
                              for name in node["slots"]]
         self.assertEqual(len(validate_json_graph(extended)[0]), 2)
+        extended["nodes"][0]["aliases"] = ["show hidden files"]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "graph.json"
             output = Path(directory) / "graph.kgraph"
             source.write_text(json.dumps(extended), encoding="utf-8")
             compile_graph(source, output)
             extended_bytes = output.read_bytes()
+            inspected = inspect_graph(output)["nodes"][0]
+            self.assertEqual(inspected["aliases"], ["show hidden files"])
+            self.assertEqual(inspected["tags"], ["file"])
             source.write_text(json.dumps(graph), encoding="utf-8")
             compile_graph(source, output)
-            self.assertEqual(output.read_bytes(), extended_bytes)
+            self.assertNotEqual(output.read_bytes(), extended_bytes)
         for key in ("domain", "summary_vi", "summary_en"):
             broken = copy.deepcopy(extended)
             broken["nodes"][0][key] = ""

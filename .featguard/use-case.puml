@@ -22,6 +22,7 @@ rectangle "Khoai LLM" {
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
+  usecase "Partition query seeds per node" as SplitSeeds
   usecase "Prepare generated or instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
   usecase "Train or resume model" as Train
@@ -53,6 +54,8 @@ Dev --> Build
 Dev --> Prepare
 Trainer --> GenerateSeeds
 Trainer --> SlotDatasetCase
+Trainer --> SplitSeeds
+SplitSeeds ..> SlotDatasetCase : supplies seed provenance
 Trainer --> Prepare
 Prepare ..> ProfileConfig : <<include>>
 SlotDatasetCase ..> Prepare : supplies train and validation JSONL
@@ -87,7 +90,8 @@ Trainer --> EdgeSFT
 note right of Compile
   Accepts eight-field curated nodes or eleven-field
   nodes with typed slots and multilingual metadata.
-  Writes KGRP v1 without metadata.
+  Writes KGRP v2 with aliases and tags;
+  legacy KGRP v1 remains readable.
 end note
 note right of CLI
   The wrapper uses an empty system prompt by default.
@@ -102,12 +106,17 @@ App --> Query
 User --> CLI
 User --> Diagnose
 note right of RetrieveOnly
-  Optional score, domain, and intent ablations
-  preserve the default generation path.
+  Supports legacy filters, soft ranking parameters,
+  and metadata indexing switches without a model.
 end note
 User --> RetrieveOnly
 Trainer --> EvalRetrieval
+EvalRetrieval ..> SplitSeeds : reports hidden seed subset
 EvalRetrieval ..> RetrieveOnly : <<include>>
+note right of EvalRetrieval
+  Tune soft defaults on validation nodes only.
+  Report test recall through rank 50 and hidden seeds.
+end note
 RetrieveOnly ..> Retrieve : <<include>>
 Diagnose ..> Query : <<include>>
 CLI ..> Load : <<include>>

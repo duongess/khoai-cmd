@@ -235,6 +235,19 @@ int khoai_query(khoai_engine* engine, const char* query,
             retrieval.max_hops = cfg.max_hops;
             retrieval.min_score = cfg.min_score;
             retrieval.max_nodes = cfg.max_context_nodes;
+            const auto setting = [](const char* name, double fallback) {
+                const char* value = std::getenv(name);
+                if (!value) return fallback;
+                char* end = nullptr;
+                const double parsed = std::strtod(value, &end);
+                return end != value && !*end && std::isfinite(parsed) && parsed >= 0 ? parsed : fallback;
+            };
+            retrieval.soft = std::getenv("KHOAI_RAG_LEGACY") == nullptr;
+            retrieval.w_domain = setting("KHOAI_W_DOMAIN", retrieval.w_domain);
+            retrieval.w_intent = setting("KHOAI_W_INTENT", retrieval.w_intent);
+            retrieval.abs_floor = setting("KHOAI_ABS_FLOOR", retrieval.abs_floor);
+            retrieval.ratio = setting("KHOAI_SCORE_RATIO", retrieval.ratio);
+            engine->rag.set_index_metadata(std::getenv("KHOAI_NO_GRAPH_METADATA") == nullptr);
             for (std::size_t i = 0; i < cfg.allowed_edge_type_count; ++i) {
                 if (!cfg.allowed_edge_types[i]) return -1;
                 retrieval.allowed_edge_types.emplace_back(cfg.allowed_edge_types[i]);

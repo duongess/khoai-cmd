@@ -298,6 +298,10 @@ trainer/tokenizer/khoai_tokenizer.json
 
 # Mo dan tu thu muc cha
 data/*
+!data/seeds/
+data/seeds/*
+!data/seeds/index_seeds.jsonl
+!data/seeds/eval_seeds.jsonl
 !data/processed/
 data/processed/*
 !data/processed/*.json
