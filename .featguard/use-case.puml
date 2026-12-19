@@ -22,7 +22,7 @@ rectangle "Khoai LLM" {
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
-  usecase "Generate isolated copy drills" as CopyDrills
+  usecase "Generate realistic CLI copy drills" as CopyDrills
   usecase "Audit generated dataset quality" as AuditDataset
   usecase "Evaluate cmd-s copy baseline" as CopyBaseline
   usecase "Partition query seeds per node" as SplitSeeds
@@ -78,6 +78,7 @@ note right of VerifyManifest
   Pin tokenizer, vocabulary, train, validation,
   automatic test, and copy validation hashes to a commit.
   A named run writes its checkpoint under MODEL_DIR/RUN_NAME.
+  Run 2 keeps a tokenizer snapshot under processed_v3.
 end note
 note right of Prepare
   Default: generated train and validation splits with cmd-s.
@@ -93,6 +94,10 @@ note right of ProfileConfig
   Legacy cmd remains available for existing artifacts.
 end note
 Parity ..> ProfileConfig : <<include>>
+note right of Train
+  SFT honors the configured peak learning rate.
+  Run 2 writes to data/model_v3/run2_real_drills.
+end note
 Trainer --> Train
 Trainer --> Export
 Author --> DistillGraph

@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "Builds the native library and CLI and registers graph and prompt byte parity tests, including the production CLI prompt diagnostic. Git ignores generated model binaries while keeping processed_v2 JSON and JSONL reviewable.",
+      "description": "Builds the native library and CLI and registers graph and prompt byte parity tests, including the production CLI prompt diagnostic. Git ignores generated model binaries while keeping processed_v2 and processed_v3 JSON and JSONL reviewable.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -29,7 +29,7 @@
         "Sample JSONL, graph assets, and data/lexicon/synonyms.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
         "CMake registers prompt fixture parity against the Python renderer, standalone C++ renderer, and khoai_query --print-prompt, plus KGRP v3 retrieval tests without changing the C ABI.",
-        "Processed_v2 JSON and JSONL files remain visible to Git, while generated model binaries remain ignored."
+        "Processed_v2 and processed_v3 JSON and JSONL files remain visible to Git, while generated model binaries remain ignored."
       ]
     },
     "c-api-engine": {
@@ -114,7 +114,7 @@
     "cmd-s-slot-dataset": {
       "id": "cmd-s-slot-dataset",
       "name": "Graph-grounded cmd-s slot-filling dataset builder",
-      "description": "Builds deterministic graph-grounded splits and reserves a configurable share of the total record budget for train-only synthetic copy drills. Copy drills use disjoint train and held-out word pools, typed slot values, and strict template and record gates.",
+      "description": "Builds deterministic graph-grounded splits and reserves a configurable train-only share for copy drills drawn from real train-node CLI template shapes. Pools A and B hold out template frames while preserving real graph records and semantic slot types.",
       "files": [
         "scripts/build_dataset_70k.py",
         "scripts/gen_copy_drills.py",
@@ -128,7 +128,11 @@
         "data/processed_v2/train.jsonl",
         "data/processed_v2/val.jsonl",
         "data/processed_v2/test_auto.jsonl",
-        "data/processed_v2/val_copy.jsonl"
+        "data/processed_v2/val_copy.jsonl",
+        "data/processed_v3/train.jsonl",
+        "data/processed_v3/val.jsonl",
+        "data/processed_v3/test_auto.jsonl",
+        "data/processed_v3/val_copy.jsonl"
       ],
       "dependsOn": [
         "curated-workflow-graph",
@@ -139,9 +143,9 @@
         "A normal run writes the requested total across train.jsonl, val.jsonl, and test_auto.jsonl under the selected output directory; the default output directory is data/processed_v2. Dry-run writes no files; split-seeds-only writes only seed manifests.",
         "The default copy drill share is 0.15 of the total budget. The graph scenarios receive the remaining budget and copy drills appear only in train, never in test_auto.",
         "Copy drill records use the graph record schema, node_id synthetic-copy, and scenario copy_drill. About 70 percent are positive and 30 percent are negative; about 20 percent of positive drills leave one typed slot missing.",
-        "Pool A supplies train drills and disjoint pool B supplies val_copy. Real shell words in both pools are drawn only from train-split graph nodes; train drills contain no vocabulary exclusive to validation or test graph node templates.",
-        "Copy drill templates contain a pseudo tool, zero to two subcommands, one to four flags, zero to three typed placeholders, and one to twelve shlex tokens. No drill template duplicates another or has token-set Jaccard similarity above 0.8 to a real graph template.",
-        "Positive drill slot values come only from typed port, path, filename, branch, name, and number generators, occur verbatim in the query and filled target, and leave listed angle placeholders for missing arguments. Negative drill targets equal none and distinguish same-tool wrong actions or slot names from different-tool queries.",
+        "Pool A supplies train drills and a disjoint pool B supplies val_copy. Both pools use only train-split graph templates; train drills contain no vocabulary exclusive to validation or test graph node templates.",
+        "Copy drills use real train-node CLI templates with one to three typed slots and two to twelve shlex tokens. Template frames are disjoint across pools when enough frames exist; repeated templates may have distinct query and value pairs.",
+        "Positive drill values follow their source node semantic slot types, occur verbatim in query and filled target, and leave listed angle placeholders for missing arguments. Multi-slot queries include reversed value order. Negative drills target none and request a different action with the same tool or another tool.",
         "Each graph record includes a deterministic seed_id; paired vague and CWD graph records retain source provenance. Seed manifests partition source seeds per node into about 70 percent index and 30 percent evaluation seeds with no overlap.",
         "Identical graph-template node groups share a train, validation, or test split; graph query, chain, and candidate nodes never cross boundaries.",
         "Graph positive targets contain parseable filled commands; missing arguments use listed placeholders; graph negative targets equal none.",
@@ -161,7 +165,10 @@
         "scripts/prepare_data.sh",
         "data/processed/sft_splits.json",
         "data/processed_v2/config.json",
-        "data/processed_v2/sft_splits.json"
+        "data/processed_v2/sft_splits.json",
+        "data/processed_v3/config.json",
+        "data/processed_v3/sft_splits.json",
+        "data/processed_v3/tokenizer.json"
       ],
       "dependsOn": [
         "training-model",
@@ -184,7 +191,8 @@
         "Tokenizer training includes every graph template and available summary field; SFT split metadata identifies the train and validation row boundary.",
         "All eight control tokens are registered before BPE training. Training corpus segments exclude complete control tokens and both control delimiters, and no BPE merge contains '\u003c|' or '|\u003e'.",
         "Default preparation still writes masked SFT arrays; --jsonl-only skips those arrays while preserving token streams and profile metadata.",
-        "With all four generated JSONL splits present, preparation writes a manifest after exporting the selected tokenizer and KVOC vocabulary."
+        "With all four generated JSONL splits present, preparation writes a manifest after exporting the selected tokenizer and KVOC vocabulary.",
+        "The processed_v3 tokenizer snapshot has the same hash as the existing cmd-s tokenizer and is used with --keep-tokenizer for portable Run 2 preparation."
       ]
     },
     "curated-workflow-graph": {
@@ -395,7 +403,8 @@
         "V3 tests verify compiled tool, template, slots, summary, and seed fields, including the selected node template; exact tool aliases and word boundaries; cross-tool score scaling; intent gating; synonym expansion; and v1/v2 readability.",
         "The Q4 and transformer tests retain known numerical and cache checks.",
         "CMake compiles the sample graph before native retrieval tests when Python is available.",
-        "Python graph tests reject slot mismatches, duplicate IDs, unresolved edge endpoints, and invalid metadata."
+        "Python graph tests reject slot mismatches, duplicate IDs, unresolved edge endpoints, and invalid metadata.",
+        "The KGRP v3 test uses a supplied CLI path under CTest and the local built CLI when run through pytest."
       ]
     },
     "offline-sft-corpus": {
@@ -421,7 +430,8 @@
       "files": [
         "trainer/data/manifest.py",
         "tests/test_training_manifest.py",
-        "data/processed_v2/manifest.json"
+        "data/processed_v2/manifest.json",
+        "data/processed_v3/manifest.json"
       ],
       "dependsOn": [
         "training-model"
@@ -429,7 +439,8 @@
       "invariants": [
         "The manifest records the current commit and SHA256 hashes for tokenizer JSON, vocab.bin, train.jsonl, val.jsonl, test_auto.jsonl, and val_copy.jsonl.",
         "Training verifies hashes against the selected files before constructing or updating the model.",
-        "A dataset with val_copy.jsonl requires a manifest; legacy datasets without that split retain their prior behavior."
+        "A dataset with val_copy.jsonl requires a manifest; legacy datasets without that split retain their prior behavior.",
+        "The processed_v3 manifest hashes its tokenizer snapshot, generated splits, and matching model_v3 KVOC vocabulary."
       ]
     },
     "project-guidance": {
@@ -697,12 +708,13 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "Loads prepared profile metadata and matching KVOC, verifies the artifact manifest, encodes SFT directly from JSONL, logs separate validation and copy validation loss per epoch, saves the best checkpoint, and exports a matching Q4 model under an optional run name.",
+      "description": "Loads prepared profile metadata and matching KVOC, verifies the artifact manifest, encodes SFT directly from JSONL, logs separate validation and copy validation loss per epoch, saves the best checkpoint, and exports a matching Q4 model under an optional run name. A Run 2 launcher prepares processed_v3 with the kept tokenizer and defaults outputs to data/model_v3/run2_real_drills.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
         "scripts/train.sh",
-        "scripts/full_train.sh"
+        "scripts/full_train.sh",
+        "scripts/run2_real_drills.sh"
       ],
       "dependsOn": [
         "training-model",
@@ -714,7 +726,7 @@
       "invariants": [
         "Pretraining reads uint16 train.bin; SFT encodes train.jsonl, val.jsonl, and optional val_copy.jsonl directly and never reads pre-generated SFT arrays.",
         "Training and export reject missing or stale profile metadata and KVOC counts rather than changing the profile vocabulary size.",
-        "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
+        "The requested positive finite learning rate is used for SFT and pretraining without a hard SFT cap; gradient norm is clipped to 1.0.",
         "SFT batches traverse shuffled sample indices without replacement through each complete epoch and reshuffle at epoch boundaries; gradient accumulation consumes successive samples from the stream.",
         "Each optimizer step uses linear warmup over the first min(100, ceil(5% of total steps)) steps, then cosine decay to 10% of the target learning rate; logs include current loss, exponential moving average loss, and current learning rate.",
         "A requested resume without an existing checkpoint emits a clear warning before training from newly initialized weights.",
@@ -731,7 +743,8 @@
         "Training saves the checkpoint with the lowest validation loss and loads it before Q4 export.",
         "DATA_DIR and MODEL_DIR default to the original paths; a nonempty RUN_NAME places checkpoints and exports under MODEL_DIR/RUN_NAME.",
         "Training verifies the selected manifest before model construction; best checkpoint selection remains based on val.jsonl loss.",
-        "The full training wrapper prepares locally, supports the kept tokenizer and skip-prepare modes, and preserves its cmd-s and optimizer defaults."
+        "The full training wrapper prepares locally, supports the kept tokenizer and skip-prepare modes, and preserves its cmd-s and optimizer defaults.",
+        "The Run 2 launcher defaults to processed_v3, its unchanged tokenizer snapshot, and data/model_v3/run2_real_drills, and forwards LR_SFT to the full training wrapper."
       ]
     },
     "training-model": {

@@ -4,30 +4,29 @@ start
 :Read command graph and source query seeds;
 if (Seed split only?) then (yes)
   :Hash each seed to a stable seed_id;
-  :Sort seeds per node and partition 70 percent index, 30 percent eval;
-  :Write index_seeds.jsonl and eval_seeds.jsonl;
+  :Sort seeds per node and partition index and eval;
+  :Write seed manifests;
   stop
 endif
-:Canonicalize opaque slot names and fixed tldr literals;
+:Canonicalize slot names and fixed literals;
 :Validate semantic slot types and group nodes by exact template;
 :Assign node groups to train, validation, and test;
-:Reserve a configurable train-only copy drill share of the total budget;
-:Allocate graph scenario, language, and node quotas from the remaining budget;
+:Reserve a configurable train-only copy drill share;
+:Allocate graph scenarios from the remaining budget;
 repeat
   :Select node, seed or fallback, and stable seed_id;
   :Render query and fill or list slots;
   :Keep paired vague and CWD provenance together;
   :Build chain or negative target within node split;
-repeat while (More records?) is (yes)
+repeat while (More graph records?) is (yes)
 :Apply protected query noise;
-:Reject generic or type-invalid fills;
 :Validate graph records, hashes, and split isolation;
-:Generate and validate pool A train-only copy drills;
-:Keep all drills out of automatic test;
+:Generate pool A copy drills from train-node CLI frames;
+:Keep copy drills out of automatic test;
 if (Dry run?) then (yes)
   :Print report without writing;
 else (no)
-  :Write train, validation, and test JSONL under processed_v2 with seed_id;
+  :Write train, validation, and test JSONL under selected output directory;
 endif
 stop
 @enduml

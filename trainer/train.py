@@ -116,6 +116,8 @@ def main():
     args = parser.parse_args()
     if args.grad_accum < 1 or (args.batch_size is not None and args.batch_size < 1):
         parser.error("--grad-accum and --batch-size must be positive")
+    if not math.isfinite(args.lr) or args.lr <= 0:
+        parser.error("--lr must be a positive finite number")
     if args.run_name and (Path(args.run_name).name != args.run_name or args.run_name in (".", "..")):
         parser.error("--run-name must be a single directory name")
     data_dir, model_dir, tokenizer_json = args.data_dir, args.model_dir, args.tokenizer_json
@@ -187,8 +189,7 @@ def main():
             train_data = np.memmap(train_path, dtype=np.uint16, mode="r")
             val_data = np.memmap(val_path, dtype=np.uint16, mode="r")
 
-        # Giam learning rate khi fine-tune SFT de tranh quen kien thuc nen
-        lr = args.lr if args.mode == "pretrain" else min(args.lr, 1e-4)
+        lr = args.lr
         optimizer = torch.optim.AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), weight_decay=0.1, foreach=False)
         if args.batch_size is not None:
             batch_size = args.batch_size

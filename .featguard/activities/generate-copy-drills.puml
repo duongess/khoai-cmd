@@ -1,24 +1,23 @@
 @startuml
-title Generate isolated copy drills
+title Generate realistic CLI copy drills
 start
 :Read validated graph nodes and deterministic train-node split;
-:Collect shell vocabulary from train nodes only;
-:Create disjoint random and shell word pools A and B;
-:Choose train pool A or held-out pool B;
+:Select parseable train-node templates with one to three typed slots;
+:Partition template frames into train pool A and held-out pool B;
 :Allocate 70 percent positive and 30 percent negative records;
 repeat
-  :Create pseudo tool, subcommands, flags, and typed placeholders;
-  :Reject duplicate, malformed, or real-like templates;
+  :Sample a real CLI frame with subcommands, flags, paths, or quotes;
   if (Positive?) then (yes)
-    :Generate typed slot values and optionally list a missing argument;
-    :Mention each filled value verbatim in a varied-language query;
-    :Fill the target template;
+    :Sample values using source slot semantic types;
+    :Optionally leave one typed argument missing;
+    :Reorder query value mentions for many multi-slot records;
+    :Fill the CLI target from the template;
   else (no)
-    :Ask for a wrong action or slot name with the same tool, or a different tool;
+    :Request another action with the same tool or a different tool;
     :Set target to none;
   endif
-  :Validate schema, shell parsing, value provenance, and template isolation;
+  :Validate schema, target, types, value provenance, and query-template uniqueness;
 repeat while (More drills?) is (yes)
-:Return train-only drills or write pool B validation JSONL;
+:Return train-only drills or write held-out copy validation JSONL;
 stop
 @enduml

@@ -39,7 +39,8 @@ def legacy_graph(path: Path, version: int) -> None:
 
 class GraphV3Test(unittest.TestCase):
     def test_v3_fields_and_ranking(self):
-        cli = Path(sys.argv[1]).resolve()
+        cli = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1 and
+               Path(sys.argv[1]).is_file() else ROOT / "build/khoai_query")
         graph = {"nodes": [
             node("git-status", "git", "git status", "Inspect changed files", "git status"),
             node("kube-pods", "kubectl", "kubectl pods", "List pods", "kubectl get pods"),

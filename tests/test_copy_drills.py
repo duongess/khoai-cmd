@@ -59,7 +59,8 @@ def test_drill_ratios_schema_and_train_only_budget():
     assert sum(bool(row["missing_slots"]) for row in rows) == 140
     assert all(tuple(row) == builder.FIELDS and row["scenario"] == "copy_drill"
                and row["node_id"] == "synthetic-copy" for row in rows)
-    assert len({row["template"] for row in rows}) == len(rows)
+    assert len({(row["query"], row["template"]) for row in rows}) == len(rows)
+    assert all(row["template"] in {node["template"] for node in nodes.values()} for row in rows)
     records, _ = builder.generate_with_drills(nodes, [], {}, 1200, 7)
     assert sum(map(len, records.values())) == 1200
     assert sum(row["scenario"] == "copy_drill" for row in records["train"]) == 180
@@ -77,7 +78,7 @@ def test_gates_reject_malformed_examples():
     with pytest.raises(ValueError, match="shlex"):
         drills.validate_drill(bad, set(), real)
     with pytest.raises(ValueError, match="uniqueness"):
-        drills.validate_drill(row, {row["template"]}, real)
+        drills.validate_drill(row, {(row["query"], row["template"])}, real)
     bad = copy.deepcopy(row)
     bad["query"] = "value omitted"
     with pytest.raises(ValueError, match="verbatim"):
@@ -87,6 +88,19 @@ def test_gates_reject_malformed_examples():
     with pytest.raises(ValueError, match="fill template"):
         drills.validate_drill(bad, set(), real)
     bad = copy.deepcopy(row)
-    bad["template"] = next(iter(nodes.values()))["template"]
-    with pytest.raises(ValueError, match="too close"):
+    bad["slots"] = {"unknown": "./work"}
+    with pytest.raises(ValueError, match="slots do not match"):
         drills.validate_drill(bad, set(), real)
+
+
+def test_real_frames_include_reordered_multi_slot_values():
+    nodes, _ = builder.load_graph(ROOT / "data/graph.json")
+    splits = builder.split_nodes(nodes, random.Random(42))
+    rows = drills.generate_drills(1000, "A", nodes, splits, 42)
+    multi = [row for row in rows if row["pair_type"] == "positive" and len(row["slots"]) > 1]
+    reordered = [row for row in multi if
+                 [row["query"].index(value) for value in row["slots"].values()] !=
+                 sorted(row["query"].index(value) for value in row["slots"].values())]
+    assert len(multi) >= 250
+    assert len(reordered) >= 100
+    assert all(row["template"] in {node["template"] for node in nodes.values()} for row in rows)

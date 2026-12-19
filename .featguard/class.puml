@@ -169,6 +169,7 @@ package "Python training and tools" {
     +sha256_file()
     +write_manifest()
     +verify_manifest()
+    +honor requested SFT learning rate
   }
   class "Training driver" as TrainingDriver {
     +main()
@@ -255,9 +256,10 @@ package "Python training and tools" {
     +valid_slot_value(kind, value)
   }
   class "Copy drill generator" as CopyDrillGenerator {
-    +make_pools(nodes, splits, seed)
+    +frame_pools(nodes, splits, seed)
     +generate_drills(count, pool, nodes, splits, seed)
-    +validate_drill(row, seen, real_templates)
+    +query_for(frame, values, missing, lang, reorder)
+    +validate_drill(row, seen, slot_kinds)
   }
   class "Diacritic augmentation script" as DiacriticAugmentor {
     +strip_diacritics(text)
@@ -367,7 +369,7 @@ DatasetAudit --> SlotDataset : reads generated records
 DatasetAudit --> CuratedGraphNode : reads slot metadata
 SlotDataset --> CuratedGraphNode : reads validated templates
 SlotDataset --> CopyDrillGenerator : adds train-only drills
-CopyDrillGenerator --> CuratedGraphNode : reads train-split vocabulary
+CopyDrillGenerator --> CuratedGraphNode : reads train-split CLI templates and slot types
 CopyBaselineEvaluator --> CopyDrillGenerator : evaluates pool B
 SlotDataset --> Corpus : supplies train and validation JSONL
 SlotDataset ..> khoai_query : follows CWD and CHAIN conventions

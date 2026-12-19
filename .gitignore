@@ -316,3 +316,8 @@ data/processed_v2/*
 !data/processed_v2/*.json
 !data/processed_v2/*.jsonl
 !data/processed_v2/retrieval_eval_tables.md
+
+!data/processed_v3/
+data/processed_v3/*
+!data/processed_v3/*.json
+!data/processed_v3/*.jsonl

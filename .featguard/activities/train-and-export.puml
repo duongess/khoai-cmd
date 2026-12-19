@@ -1,7 +1,7 @@
 @startuml
 title Train and export Q4 model
 start
-:Select profile, device, DATA_DIR, MODEL_DIR, TOKENIZER_JSON, and optional RUN_NAME;
+:Select profile, device, DATA_DIR, MODEL_DIR, tokenizer, and run name;
 if (Input JSONL supplied?) then (yes)
   :Prepare corpus and matching vocabulary;
 endif
@@ -10,16 +10,15 @@ endif
 :Construct KhoaiLM and optionally resume named checkpoint;
 if (Training requested?) then (yes)
   if (SFT mode?) then (yes)
-    :Encode train.jsonl, val.jsonl, and optional val_copy.jsonl directly;
-    :Cap target learning rate at 1e-4;
-    :Shuffle full training epochs without replacement;
+    :Encode train, val, and optional val_copy JSONL directly;
+    :Use requested positive finite peak learning rate;
+    :Shuffle complete epochs without replacement;
   else (no)
-    :Load uint16 pretraining train.bin and val.bin;
+    :Load uint16 pretraining token streams;
   endif
   repeat
     :Apply linear warmup then cosine LR decay;
-    :Take successive SFT or pretraining batches;
-    :Accumulate normalized gradients, clip to 1.0, and update weights;
+    :Accumulate gradients, clip to 1.0, and update weights;
     :Log loss, EMA loss, and current LR;
   repeat while (More steps?) is (yes)
 endif
@@ -28,9 +27,9 @@ if (SFT copy validation exists?) then (yes)
   :Log separate token-weighted val_copy loss;
 endif
 if (Val loss improves?) then (yes)
-  :Save best-by-val checkpoint under MODEL_DIR and optional RUN_NAME;
+  :Save best-by-val checkpoint under selected model and run directory;
 endif
 :Load best checkpoint and export matching Q4 model;
-:Wrapper verifies KHOA and KVOC headers and copies model.bin;
+:Wrapper verifies headers and packages matching artifacts;
 stop
 @enduml
