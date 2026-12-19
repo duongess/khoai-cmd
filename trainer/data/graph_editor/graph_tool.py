@@ -20,7 +20,8 @@ CURATED_NODE_FIELDS = frozenset(("id", "tool", "label", "command", "summary", "t
 CURATED_METADATA_FIELDS = frozenset(("domain", "summary_vi", "summary_en"))
 SLOT_FIELDS = frozenset(("name", "type", "required"))
 SLOT_TYPES = frozenset(("port", "int", "path", "filename", "branch", "container", "image",
-                        "host", "url", "package", "pattern", "user"))
+                        "host", "url", "package", "pattern", "user", "size_spec", "ip",
+                        "duration", "version", "text", "identifier", "mode", "commit"))
 
 
 def validate_json_graph(graph: dict) -> tuple[list, list, list[str], dict[str, int]]:

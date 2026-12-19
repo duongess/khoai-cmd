@@ -1,0 +1,12 @@
+@startuml
+title Audit generated dataset quality
+start
+:Read graph, current tokenizer vocabulary, and three generated JSONL splits;
+:Count generic and type-invalid filled slot values, including chain slots;
+:Count suspicious placeholder names and sample positive template-target pairs;
+:Compare hard negative template tools with source node tools;
+:Count none targets and ambiguous query-context mappings;
+:Estimate token lengths under the template prompt layout;
+:Print per-split and aggregate results without writing dataset artifacts;
+stop
+@enduml

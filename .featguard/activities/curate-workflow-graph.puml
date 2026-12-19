@@ -8,7 +8,7 @@ repeat
   :Select the next batch of up to 60 seeds;
   :Create one command node per seed and split bundled actions;
   :Write bilingual labels, CLI examples, and Vietnamese summaries;
-  :Add command template and matching distinct typed slots;
+  :Add command template with semantic typed slots and fixed example literals;
   :Explain how to verify missing container, pod, or PID targets;
   :Add directed next_step, fixes_error, alternative, and requires edges;
   :Append nodes and edges without duplicate IDs or endpoint pairs;

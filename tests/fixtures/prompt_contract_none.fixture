@@ -1,6 +1,6 @@
 system=
 context=
 template=gh pr checks
-query=please Dùng sed để thực thi theo lệnh mẫu này. trong project nay command alpha0 path /src/alpha0
+query=please Dùng sed để xem năm dòng đầu của /src/server-1.
 target=none
-expected=<|template|>gh pr checks<|query|>please Dùng sed để thực thi theo lệnh mẫu này. trong project nay command alpha0 path /src/alpha0<|response|>none<|eos|>
+expected=<|template|>gh pr checks<|query|>please Dùng sed để xem năm dòng đầu của /src/server-1.<|response|>none<|eos|>

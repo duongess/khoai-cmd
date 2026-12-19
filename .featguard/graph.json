@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. CMake registers prompt contract and KGRP v3 retrieval tests, and Git tracks the bilingual synonym lexicon.",
+      "description": "Builds the native library and CLI and registers graph and prompt byte parity tests, including the production CLI prompt diagnostic.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -28,7 +28,7 @@
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL, graph assets, and data/lexicon/synonyms.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
-        "CMake registers proposed prompt contract parity and KGRP v3 retrieval tests without changing the C ABI."
+        "CMake registers prompt fixture parity against the Python renderer, standalone C++ renderer, and khoai_query --print-prompt, plus KGRP v3 retrieval tests without changing the C ABI."
       ]
     },
     "c-api-engine": {
@@ -87,12 +87,15 @@
     "cmd-s-slot-dataset": {
       "id": "cmd-s-slot-dataset",
       "name": "Graph-grounded cmd-s slot-filling dataset builder",
-      "description": "The deterministic builder retains the existing node-stratified generation workflow, adds source seed_id provenance to future records, and can write a separate per-node 70/30 index/evaluation seed split without rebuilding training data.",
+      "description": "Builds deterministic graph-grounded training splits with semantic slot types, typed pools, a validator gate, and normalized tldr literals and placeholder names; seed provenance and split isolation remain enforced.",
       "files": [
         "scripts/build_dataset_70k.py",
         "tests/test_build_dataset.py",
         "data/seeds/index_seeds.jsonl",
-        "data/seeds/eval_seeds.jsonl"
+        "data/seeds/eval_seeds.jsonl",
+        "data/processed/train.jsonl",
+        "data/processed/val.jsonl",
+        "data/processed/test_auto.jsonl"
       ],
       "dependsOn": [
         "curated-workflow-graph",
@@ -105,18 +108,21 @@
         "The seed manifests partition each node's source seeds deterministically into about 70 percent index and 30 percent evaluation seeds; seed IDs do not overlap, and seeds are not yet added to the retrieval index.",
         "Identical-template node groups share a train, validation, or test split and query, chain, and candidate nodes never cross boundaries.",
         "Positive targets contain parseable filled commands; missing arguments use listed placeholders; negative targets equal none.",
-        "Noise changes only query text while preserving protected values and clean_query; final records have stable hashes and unique query/context/template triples."
+        "Noise changes only query text while preserving protected values and clean_query; final records have stable hashes and unique query/context/template triples.",
+        "Every filled slot value matches its semantic type validator and no filled slot value matches the generic word-number pool.",
+        "Opaque value_ slots and numeric-suffix slot names are normalized; copied tldr example literals become fixed template text unless they are explicitly typed slots."
       ]
     },
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",
-      "description": "Prepares the generated graph-query train and validation JSONL splits by default, accepts legacy instruction JSONL through explicit input, resolves the selected profile, trains an exact-size Metaspace BPE vocabulary, exports matching KVOC, writes pretraining and SFT arrays, and persists resolved config metadata.",
+      "description": "Prepares graph and legacy instruction corpora, renders graph prompts with templates, verifies chain template joins, includes graph templates and summaries in tokenizer training, exports an exact-size KVOC vocabulary, and writes masked SFT arrays with split metadata.",
       "files": [
         "trainer/data/prepare_corpus.py",
         "trainer/tokenizer/train_bpe.py",
         "trainer/tokenizer/export_vocab.py",
-        "scripts/prepare_data.sh"
+        "scripts/prepare_data.sh",
+        "data/processed/sft_splits.json"
       ],
       "dependsOn": [
         "training-model",
@@ -126,19 +132,22 @@
       "invariants": [
         "Legacy instruction JSONL records have nonempty string user and assistant fields with optional string system and context; generated graph-query records have nonempty string query and target fields, nullable context, and valid id, node_id, and chain_node_ids metadata.",
         "Generated train.jsonl and val.jsonl retain their existing split in train.bin and val.bin; every input record contributes one SFT row, including records with target 'none'.",
-        "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response.",
         "KVOC export writes little-endian magic and count followed by float32 merge score, uint16 UTF-8 byte length, and token bytes in ID order.",
         "The tokenizer and KVOC vocabulary contain exactly the active profile's vocab_size entries; unused entries are reserved control tokens when a small corpus produces fewer BPE entries.",
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
         "Preparation writes data/processed/config.json from the selected profile after successful array generation and rejects a kept tokenizer with the wrong vocabulary size.",
-        "The executable prepare_data.sh stage defaults to generated train and validation JSONL with the cmd-s profile; --input retains legacy instruction JSONL support, --profile selects any supported profile, and --keep-tokenizer preserves an exact-size tokenizer."
+        "The executable prepare_data.sh stage defaults to generated train and validation JSONL with the cmd-s profile; --input retains legacy instruction JSONL support, --profile selects any supported profile, and --keep-tokenizer preserves an exact-size tokenizer.",
+        "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response; template has ID 7.",
+        "Graph records require a nonempty template; chain templates equal the graph node templates joined with ' \u0026\u0026 '.",
+        "Graph SFT prompts include context, template, query, and response markers in that order; prompt and padding targets remain -100.",
+        "Tokenizer training includes every graph template and available summary field; SFT split metadata identifies the train and validation row boundary."
       ]
     },
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "A directed Graph RAG command asset with original raw seed nodes and local tldr command examples, bilingual labels, Vietnamese summaries, CLI examples, parameterized templates, typed slots, domain metadata, and weighted procedural relationships.",
+      "description": "Directed command graph with bilingual summaries, semantic typed slots, normalized placeholder names, fixed tldr example literals, domain metadata, and weighted procedural relationships.",
       "files": [
         "data/graph.json",
         "scripts/migrate_graph_slots.py"
@@ -156,7 +165,9 @@
         "No two edges share the same source and target node IDs.",
         "Placeholder container, Kubernetes object, and process commands explain how to list and verify the target when it is not supplied.",
         "The graph contains no CMD or CHAIN tags, and data/graph.json compiles to KGRP with the graph compiler.",
-        "Migration preserves existing node fields and edges, derives slots from explicit or known dynamic templates, and leaves previously populated templates and slots intact."
+        "Migration preserves existing node fields and edges, derives slots from explicit or known dynamic templates, and leaves previously populated templates and slots intact.",
+        "Every dynamic slot has a supported semantic type; copied example literals used as fixed text have no slot entry.",
+        "No current slot name starts with value_ or ends in a digit."
       ]
     },
     "data-distillation": {
@@ -185,6 +196,25 @@
         "The curated raw seed file contains exactly 230 distinct lowercase hyphenated IDs, with concise bilingual English and Vietnamese labels and workflow-oriented content. Group counts are 30 File, Text \u0026 Archive; 28 Git; 22 Containers \u0026 K8s; 15 Databases; 60 Programming \u0026 Runtime CLIs; 22 Network \u0026 Security; 25 System, Hardware \u0026 Packages; 3 Self commands; and 25 Special cases.",
         "The 25 special-case seeds comprise 8 CWD marker detections, 6 vague queries with three or four options, 6 scaffolds using explicit mkdir -p and touch without brace expansion, and 5 unknown-tool fallbacks that copy the exact tool name into khoai-cmd learn.",
         "Seeds with placeholder container, Kubernetes object, or process IDs explain how to list and verify the target when it is not supplied."
+      ]
+    },
+    "dataset-quality-audit": {
+      "id": "dataset-quality-audit",
+      "name": "Generated dataset quality audit",
+      "description": "Read-only audit of generated splits, slot validation, placeholder names, positive examples, negative tool mismatch, ambiguous query mappings, and token lengths under the template prompt layout.",
+      "files": [
+        "scripts/audit_dataset.py"
+      ],
+      "dependsOn": [
+        "cmd-s-slot-dataset",
+        "curated-workflow-graph",
+        "corpus-tokenizer"
+      ],
+      "invariants": [
+        "The audit never writes dataset, graph, tokenizer, or model artifacts.",
+        "The audit reports all three generated splits and a deterministic sample of thirty positive template and target pairs.",
+        "Chain slot values are validated against the second chain node's slot types.",
+        "Token lengths use the current vocabulary with the template marker counted as one control token; the audit does not train a tokenizer."
       ]
     },
     "demo-workflow": {
@@ -229,7 +259,7 @@
     "graph-compiler": {
       "id": "graph-compiler",
       "name": "KGRP graph compiler",
-      "description": "Validates curated or legacy graph JSON and compiles KGRP v3 with aliases, tags, tool, summary, template, slots, optional embedded index seeds, and optional bilingual synonym lexicon. Inspection reads KGRP v1, v2, and v3. The standard compile wrapper embeds the tracked index seeds and lexicon.",
+      "description": "Validates legacy and curated graph JSON, including the expanded semantic slot types, and compiles KGRP v3 with template, slot, summary, seed, and synonym metadata.",
       "files": [
         "trainer/data/graph_editor/graph_tool.py",
         "scripts/compile_graph.sh",
@@ -246,7 +276,8 @@
         "V3 stores tool, summary, template, JSON slots, and per-node seed texts; source seed IDs are unique, map to graph nodes, and cannot contain separator control bytes.",
         "The first v3 string is the compiled synonym mapping; data/lexicon/synonyms.json has at least 40 bilingual entries. The standard wrapper compiles index seeds and lexicon into data/graph.kgraph.",
         "Inspection accepts KGRP v1, v2, and v3 and rejects invalid magic, version, bounds, CSR offsets, missing string terminators, and out-of-range targets.",
-        "Every directed edge endpoint exists; weights are finite and nonnegative; each adjacency is sorted by descending weight."
+        "Every directed edge endpoint exists; weights are finite and nonnegative; each adjacency is sorted by descending weight.",
+        "Curated graph validation accepts the semantic slot types size_spec, ip, duration, version, text, identifier, mode, and commit."
       ]
     },
     "graph-editor": {
@@ -271,10 +302,11 @@
     "graph-query-seed-generation": {
       "id": "graph-query-seed-generation",
       "name": "Graph query seed generation",
-      "description": "A Python 3.12 CLI uses an OpenAI-compatible JSON chat endpoint to draft natural-language query seeds for validated command graph nodes, alternative components, known error fixes, and global out-of-domain examples. It validates and caches responses, writes reviewable JSONL and Markdown outputs, and supports a prompt-only dry run.",
+      "description": "Drafts and validates natural-language graph query seeds; the source query manifest now uses the curated graph's normalized slot placeholders and fixed example literals.",
       "files": [
         "scripts/gen_seeds.py",
-        "tests/test_gen_seeds.py"
+        "tests/test_gen_seeds.py",
+        "data/seeds/queries.jsonl"
       ],
       "dependsOn": [
         "cmd-s-slot-dataset",
@@ -283,13 +315,13 @@
       "invariants": [
         "The generator reads the command graph through the dataset builder's strict schema validation and never reads or modifies legacy instruction JSONL.",
         "The generator outputs query text and slot placeholders, never commands, targets, or training records; validators reject shell syntax, full template echoes, unknown placeholders, and unsupported language labels.",
-        "Node prompts request the specified direct, situational, terse, and eligible ecosystem-agnostic language quotas; accepted direct queries limit omitted required slots, and nodes below 80 percent of a language quota receive one top-up call and are reported weak if still short.",
-        "Vague seeds reference every member of an alternative-edge component and use only common slots; error seeds use exactly one error placeholder and a verified error message or skip the edge.",
-        "Global out-of-domain, chat, and missing-tool seeds are requested in batches of at most 25 and are kept separate from node query seeds.",
+        "Node prompts request direct, situational, terse, and eligible ecosystem-agnostic language quotas; accepted direct queries limit omitted required slots, and weak nodes are reported.",
+        "Vague seeds reference every member of an alternative-edge component and use only common slots; error seeds use one error placeholder and a verified error message or skip the edge.",
+        "Global out-of-domain, chat, and missing-tool seeds are requested separately from node query seeds.",
         "The OpenAI-compatible request uses JSON-only output, temperature 0.9, at most four exponential-backoff attempts, and never logs API credentials.",
-        "Per-node responses are cached under \u003cout-dir\u003e/.cache/\u003cnode_id\u003e.json, with one primary call and at most one top-up call; reruns reuse valid cache entries.",
+        "Per-node responses are cached under the output directory and reruns reuse valid cache entries.",
         "Dry-run prints one system and user prompt without making an API call or writing files.",
-        "Accepted query text must be NFC, JSONL uses UTF-8 and unescaped Unicode, and stdout reports distribution, rejection reasons, weak nodes, skipped errors, diversity, and opening concentration."
+        "Accepted query text is NFC and JSONL uses UTF-8; current source seed placeholders match normalized graph slots or fixed example literals."
       ]
     },
     "graph-tests": {
@@ -342,7 +374,7 @@
     "project-guidance": {
       "id": "project-guidance",
       "name": "Project guidance and binary format documentation",
-      "description": "README and binary documentation explain the offline project workflow, current KGRP v3 compilation with index seeds and bilingual synonyms, the retrieval evaluation command, and exact KHOA, KVOC, and KGRP layouts while preserving the repository workflow instructions.",
+      "description": "README and binary documentation explain the offline workflow and exact KHOA, KVOC, and KGRP layouts, including the template control-token ID in the current vocabulary.",
       "files": [
         "README.md",
         "LICENSE",
@@ -354,6 +386,7 @@
         "The library contains no application-specific prompts or knowledge; downstream projects provide those concerns.",
         "The documented CLI requires a matching model and vocabulary, a compiled graph, and a query.",
         "Binary documentation preserves numeric KHOA v1, KVOC, and KGRP v1 magic values and little-endian layouts and documents KGRP v2 and v3 compatibility.",
+        "KVOC control-token IDs 0 through 6 are unchanged and template is ID 7.",
         "Repository coding sessions inspect context before edits and synchronize feature records and UML before finalize_check.",
         "The README gives a chronological offline application workflow from initialization through distillation, graph compilation, corpus preparation, training, and C++ inference while preserving C ABI and binary format references.",
         "The README documents curated eight-field graph nodes, template slot validation, migration, and the legacy graph input shape.",
@@ -387,7 +420,7 @@
     "prompt-contract-verification": {
       "id": "prompt-contract-verification",
       "name": "Proposed prompt contract and byte parity verification",
-      "description": "Documents a future prompt layout with context, template, query, response, and EOS sections. Shared UTF-8 fixtures and standalone Python and C++ renderers verify expected bytes and cross-language parity without changing the production corpus builder or inference engine.",
+      "description": "Documents the adopted graph corpus prompt layout and verifies UTF-8 fixture bytes across Python, the standalone C++ renderer, and khoai_query --print-prompt without changing C ABI inference prompts.",
       "files": [
         "docs/prompt_contract.md",
         "tests/test_prompt_contract.py",
@@ -402,11 +435,11 @@
         "c-api-engine"
       ],
       "invariants": [
-        "The proposed text contract concatenates an optional system line, optional context section, required template and query sections, and response target plus EOS with no implicit separators.",
-        "The existing seven special-token IDs remain unchanged; the proposed template marker is reserved for a later adoption.",
         "The positive, none, and CWD fixtures encode golden UTF-8 bytes, including the system newline and literal none target.",
-        "Python and C++ test renderers read the same fixtures, each match golden bytes, and Python compares native stdout with its own bytes.",
-        "The parity tests do not change production corpus generation, C ABI inference, or model artifacts."
+        "The graph corpus contract concatenates an optional system line, optional context section, required template and query sections, and response target plus EOS without implicit separators.",
+        "The seven existing special-token IDs remain unchanged and the template marker has ID 7.",
+        "Python, standalone C++, and khoai_query --print-prompt read the same fixtures and match golden bytes.",
+        "The corpus renderer uses this layout; the parity tests do not change C ABI inference or model weights."
       ]
     },
     "q4-kernels": {
@@ -429,7 +462,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "Runs normal generation through the C ABI or model-free retrieve-only diagnostics. KGRP v3 retrieve-only defaults to tool-aware BM25F-style scoring, exposes v3 node metadata in JSON, and supports seed and score controls while preserving explicit legacy diagnostics and v1/v2 behavior.",
+      "description": "Runs normal generation or model-free retrieval diagnostics and provides a model-free --print-prompt renderer for the graph corpus prompt contract.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -443,7 +476,8 @@
         "V3 retrieve-only defaults to soft BM25F-style ranking with embedded seeds; --no-seeds disables them, and --index-seeds validates and overrides them.",
         "Tool, body, and seed boosts, seed cap, other-tool factor, intent and domain weights, and score floors accept finite nonnegative values; other-tool factor is at most one and defaults to 0.3.",
         "Retrieve-only JSON exposes selected id, score, template, slots, and summary, plus tool mentions and detailed candidates; compact evaluation batches retain selected IDs and gold score.",
-        "Retrieve-only never creates a model engine."
+        "Retrieve-only never creates a model engine.",
+        "--print-prompt requires nonempty template and query fields, accepts optional system, context, and target fields, prints exact UTF-8 prompt bytes without a newline, and loads no model."
       ]
     },
     "retrieval-evaluation": {
@@ -601,7 +635,7 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "The trainer loads prepared profile metadata and matching KVOC, trains or resumes pretraining/SFT, and exports a profile-matched Q4 model. The full training wrapper selects cmd-s by default or cmd-m/legacy cmd explicitly and packages the selected artifacts.",
+      "description": "Loads prepared profile metadata and matching KVOC, trains or resumes pretraining/SFT with dynamic SFT batch padding, reports per-epoch validation loss, saves the best epoch, and exports the matching Q4 model.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
@@ -628,13 +662,16 @@
         "CUDA training uses bfloat16 autocast when supported and float16 autocast with gradient scaling otherwise; CPU training uses full precision.",
         "Training clears each microbatch's graph-bearing local tensors after backward, logs loss as a Python scalar, and clears gradients with set_to_none=True before every optimizer step.",
         "The train.sh wrapper forwards optional batch size, gradient accumulation, learning rate, and checkpointing settings to the trainer.",
-        "Command profiles cmd, cmd-s, and cmd-m use a default microbatch size of one; full_train.sh defaults to cmd-s, accepts cmd-m or legacy cmd, and uses the selected profile for corpus preparation, pretraining, SFT, and the packaged Q4 artifact."
+        "Command profiles cmd, cmd-s, and cmd-m use a default microbatch size of one; full_train.sh defaults to cmd-s, accepts cmd-m or legacy cmd, and uses the selected profile for corpus preparation, pretraining, SFT, and the packaged Q4 artifact.",
+        "SFT batches trim padding to the longest nonpadding sample in each batch while preserving target masks and two-dimensional shape.",
+        "SFT validation uses the prepared held-out rows; pretraining validation uses val.bin, and validation loss is weighted by supervised token count.",
+        "Training saves the checkpoint with the lowest validation loss and loads it before Q4 export."
       ]
     },
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "KhoaiConfig.from_profile is the authoritative source for architecture dimensions, including compact cmd-s and cmd-m profiles and the legacy cmd profile; it validates attention and Q4 constraints, persists resolved config metadata, and packs the 64-byte KHOA v1 header consumed by PyTorch and C++.",
+      "description": "Defines and validates model profiles, including an eight-token minimum for the active prompt control vocabulary, persists resolved metadata, and packs the binary model header.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -643,9 +680,9 @@
         "q4-kernels"
       ],
       "invariants": [
-        "Profiles are dev, mid, plus, prod, legacy cmd, cmd-s, and cmd-m. Legacy cmd retains vocab_size 4096, d_model 1536, 24 layers, 12 query heads, 4 KV heads, d_ff 4096, and max_seq_len 512. cmd-s uses 4096/512/8/8/4/1408/512 and cmd-m uses 4096/768/10/12/4/2048/512 in that field order. pack_header emits exactly 64 little-endian bytes matching the C++ KHOA version-1 header.",
-        "Profile dimensions are positive uint32 values; vocab_size fits uint16 tokens and includes seven special tokens; d_model is divisible by n_heads, n_heads is divisible by n_kv_heads, the RoPE head dimension is even, and Q4 matrix columns align to 32 values.",
-        "Prepared config metadata records the selected profile and all resolved config fields; loading rejects metadata that differs from the current from_profile result.",
+        "Profiles are dev, mid, plus, prod, legacy cmd, cmd-s, and cmd-m; existing architecture dimensions and the 64-byte KHOA version-1 header remain unchanged.",
+        "Profile dimensions are positive uint32 values; vocab_size fits uint16 tokens and includes eight special tokens; attention and Q4 alignment constraints hold.",
+        "Prepared config metadata records the selected profile and all resolved config fields; loading rejects metadata that differs from the current profile.",
         "KHOA and KVOC header checks reject artifacts whose dimensions or vocabulary count differ from the active profile.",
         "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
         "Token targets use cross-entropy over the configured vocabulary size.",

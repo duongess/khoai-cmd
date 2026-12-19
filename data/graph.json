@@ -714,7 +714,7 @@
       "slots": [
         {
           "name": "commit",
-          "type": "pattern",
+          "type": "commit",
           "required": true
         }
       ],
@@ -801,7 +801,7 @@
       "slots": [
         {
           "name": "commit",
-          "type": "pattern",
+          "type": "commit",
           "required": true
         }
       ],
@@ -839,7 +839,7 @@
       "slots": [
         {
           "name": "commit",
-          "type": "pattern",
+          "type": "commit",
           "required": true
         }
       ],
@@ -4924,7 +4924,7 @@
       "slots": [
         {
           "name": "hash",
-          "type": "pattern",
+          "type": "commit",
           "required": true
         }
       ],
@@ -5645,7 +5645,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -5825,10 +5825,10 @@
         "awk",
         "file"
       ],
-      "template": "awk '/{string1}/ {print $2}' {path}",
+      "template": "awk '/{string}/ {print $2}' {path}",
       "slots": [
         {
-          "name": "string1",
+          "name": "string",
           "type": "pattern",
           "required": true
         },
@@ -6026,25 +6026,14 @@
       "id": "tldr-common-cat-4",
       "tool": "cat",
       "label": "Copy the contents of a file into an output file without buffering / Sao chép bằng cat",
-      "command": "cat -u example >example",
+      "command": "cat -u /dev/tty12 >/dev/tty13",
       "summary": "Dùng cat để sao chép theo lệnh mẫu này.",
       "tags": [
         "cat",
         "file"
       ],
-      "template": "cat -u {dev_tty12} >{dev_tty13}",
-      "slots": [
-        {
-          "name": "dev_tty12",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "dev_tty13",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "cat -u /dev/tty12 >/dev/tty13",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng cat để sao chép theo lệnh mẫu này.",
       "summary_en": "Copy the contents of a file into an output file without buffering"
@@ -6423,20 +6412,14 @@
       "id": "tldr-common-du-7",
       "tool": "du",
       "label": "List all files and directories (including hidden ones) above a certain threshold size (useful for investigating what is actua / Liệt kê bằng du",
-      "command": "du --all --human-readable --threshold example .[^.]* *",
+      "command": "du --all --human-readable --threshold 1G .[^.]* *",
       "summary": "Dùng du để liệt kê theo lệnh mẫu này.",
       "tags": [
         "du",
         "file"
       ],
-      "template": "du --all --human-readable --threshold {value_1g} .[^.]* *",
-      "slots": [
-        {
-          "name": "value_1g",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "du --all --human-readable --threshold 1G .[^.]* *",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng du để liệt kê theo lệnh mẫu này.",
       "summary_en": "List all files and directories (including hidden ones) above a certain threshold size (useful for investigating what is actua"
@@ -6564,21 +6547,11 @@
         "find",
         "file"
       ],
-      "template": "find {path} -maxdepth 1 -size {value_500k} -size {value_10m}",
+      "template": "find {path} -maxdepth 1 -size +500k -size -10M",
       "slots": [
         {
           "name": "path",
           "type": "path",
-          "required": true
-        },
-        {
-          "name": "value_500k",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "value_10m",
-          "type": "pattern",
           "required": true
         }
       ],
@@ -6628,16 +6601,11 @@
         "find",
         "file"
       ],
-      "template": "find {path} -daystart -mtime {value_1} -exec {tar_cvf_archive_tar} {} \\+",
+      "template": "find {path} -daystart -mtime 1 -exec {tar_cvf_archive_tar} {} \\+",
       "slots": [
         {
           "name": "path",
           "type": "path",
-          "required": true
-        },
-        {
-          "name": "value_1",
-          "type": "pattern",
           "required": true
         },
         {
@@ -7151,15 +7119,15 @@
         "mv",
         "file"
       ],
-      "template": "{find_var_log_type_f_name_log_print0} | {xargs_0} mv --target-directory {path}",
+      "template": "{find_var_log_type_f_name_log_print} | {xargs} mv --target-directory {path}",
       "slots": [
         {
-          "name": "find_var_log_type_f_name_log_print0",
+          "name": "find_var_log_type_f_name_log_print",
           "type": "int",
           "required": true
         },
         {
-          "name": "xargs_0",
+          "name": "xargs",
           "type": "pattern",
           "required": true
         },
@@ -7483,7 +7451,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -7505,7 +7473,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         },
         {
@@ -7532,7 +7500,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -7865,7 +7833,7 @@
         },
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         },
         {
@@ -8291,7 +8259,7 @@
         },
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -8363,7 +8331,7 @@
         "gh",
         "git"
       ],
-      "template": "gh api --header {accept_application_vnd_github_squirrel_girl_preview_json} --raw-field '{content_1}' {repos_owner_repo_issues_123_reactions}",
+      "template": "gh api --header {accept_application_vnd_github_squirrel_girl_preview_json} --raw-field '{content}' {repos_owner_repo_issues_123_reactions}",
       "slots": [
         {
           "name": "accept_application_vnd_github_squirrel_girl_preview_json",
@@ -8371,7 +8339,7 @@
           "required": true
         },
         {
-          "name": "content_1",
+          "name": "content",
           "type": "pattern",
           "required": true
         },
@@ -9534,7 +9502,7 @@
       "slots": [
         {
           "name": "undo_the_most_recent_local_commits",
-          "type": "pattern",
+          "type": "commit",
           "required": true
         }
       ],
@@ -10169,10 +10137,10 @@
         "gh",
         "git"
       ],
-      "template": "gh issue new --assignee {user1_user2}",
+      "template": "gh issue new --assignee {user1_user}",
       "slots": [
         {
-          "name": "user1_user2",
+          "name": "user1_user",
           "type": "user",
           "required": true
         }
@@ -10195,12 +10163,12 @@
       "slots": [
         {
           "name": "title",
-          "type": "pattern",
+          "type": "text",
           "required": true
         },
         {
           "name": "body",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -10596,20 +10564,14 @@
       "id": "tldr-common-gh-org-2",
       "tool": "gh",
       "label": "List a certain amount of organizations (defaults to 30) / Liệt kê bằng gh",
-      "command": "gh org ls --limit example",
+      "command": "gh org ls --limit 100",
       "summary": "Dùng gh để liệt kê theo lệnh mẫu này.",
       "tags": [
         "gh",
         "git"
       ],
-      "template": "gh org ls --limit {value_100}",
-      "slots": [
-        {
-          "name": "value_100",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "gh org ls --limit 100",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng gh để liệt kê theo lệnh mẫu này.",
       "summary_en": "List a certain amount of organizations (defaults to 30)"
@@ -10728,11 +10690,11 @@
         "gh",
         "git"
       ],
-      "template": "gh pr comment {value_123} --body \"{thanks}\"",
+      "template": "gh pr comment {pr_number} --body \"{thanks}\"",
       "slots": [
         {
-          "name": "value_123",
-          "type": "pattern",
+          "name": "pr_number",
+          "type": "int",
           "required": true
         },
         {
@@ -10755,11 +10717,11 @@
         "gh",
         "git"
       ],
-      "template": "gh pr comment {value_123} --body-file {path}",
+      "template": "gh pr comment {pr_number} --body-file {path}",
       "slots": [
         {
-          "name": "value_123",
-          "type": "pattern",
+          "name": "pr_number",
+          "type": "int",
           "required": true
         },
         {
@@ -10782,11 +10744,11 @@
         "gh",
         "git"
       ],
-      "template": "gh pr comment {value_123}",
+      "template": "gh pr comment {pr_number}",
       "slots": [
         {
-          "name": "value_123",
-          "type": "pattern",
+          "name": "pr_number",
+          "type": "int",
           "required": true
         }
       ],
@@ -10861,12 +10823,12 @@
         },
         {
           "name": "title",
-          "type": "pattern",
+          "type": "text",
           "required": true
         },
         {
           "name": "body",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -11042,11 +11004,11 @@
         "gh",
         "git"
       ],
-      "template": "gh pr view {value_123}",
+      "template": "gh pr view {pr_number}",
       "slots": [
         {
-          "name": "value_123",
-          "type": "pattern",
+          "name": "pr_number",
+          "type": "int",
           "required": true
         }
       ],
@@ -11080,11 +11042,11 @@
         "gh",
         "git"
       ],
-      "template": "gh pr view {value_123} --comments",
+      "template": "gh pr view {pr_number} --comments",
       "slots": [
         {
-          "name": "value_123",
-          "type": "pattern",
+          "name": "pr_number",
+          "type": "int",
           "required": true
         }
       ],
@@ -11214,7 +11176,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -11298,7 +11260,7 @@
         "gh",
         "git"
       ],
-      "template": "gh-profiler https://github.com/{owner}/{repo} --num-targets {value_10}",
+      "template": "gh-profiler https://github.com/{owner}/{repo} --num-targets 10",
       "slots": [
         {
           "name": "owner",
@@ -11308,11 +11270,6 @@
         {
           "name": "repo",
           "type": "url",
-          "required": true
-        },
-        {
-          "name": "value_10",
-          "type": "pattern",
           "required": true
         }
       ],
@@ -11817,7 +11774,7 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx build --build-arg {http_proxy_http_proxy_example_com} --build-arg {version_1_0} .",
+      "template": "docker buildx build --build-arg {http_proxy_http_proxy_example_com} --build-arg {version} .",
       "slots": [
         {
           "name": "http_proxy_http_proxy_example_com",
@@ -11825,8 +11782,8 @@
           "required": true
         },
         {
-          "name": "version_1_0",
-          "type": "pattern",
+          "name": "version",
+          "type": "version",
           "required": true
         }
       ],
@@ -11882,10 +11839,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx build --platform {linux_amd64_linux_arm64} --push --tag {registry_example_com_image_tag} .",
+      "template": "docker buildx build --platform {linux_amd64_linux_arm} --push --tag {registry_example_com_image_tag} .",
       "slots": [
         {
-          "name": "linux_amd64_linux_arm64",
+          "name": "linux_amd64_linux_arm",
           "type": "pattern",
           "required": true
         },
@@ -12018,10 +11975,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx create --platform {linux_amd64_linux_arm64}",
+      "template": "docker buildx create --platform {linux_amd64_linux_arm}",
       "slots": [
         {
-          "name": "linux_amd64_linux_arm64",
+          "name": "linux_amd64_linux_arm",
           "type": "pattern",
           "required": true
         }
@@ -12061,20 +12018,14 @@
       "id": "tldr-common-docker-buildx-create-7",
       "tool": "docker",
       "label": "Create a new builder instance with specific BuildKit daemon flags / Tạo bằng docker",
-      "command": "docker buildx create --buildkitd-flags \"example\"",
+      "command": "docker buildx create --buildkitd-flags \"--debug --debugaddr 0.0.0.0:6666\"",
       "summary": "Dùng docker để tạo theo lệnh mẫu này.",
       "tags": [
         "docker",
         "containers"
       ],
-      "template": "docker buildx create --buildkitd-flags \"{debug_debugaddr_0_0_0_0_6666}\"",
-      "slots": [
-        {
-          "name": "debug_debugaddr_0_0_0_0_6666",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "docker buildx create --buildkitd-flags \"--debug --debugaddr 0.0.0.0:6666\"",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng docker để tạo theo lệnh mẫu này.",
       "summary_en": "Create a new builder instance with specific BuildKit daemon flags"
@@ -12337,10 +12288,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx history rm {build_id1_build_id2}",
+      "template": "docker buildx history rm {build_id1_build_id}",
       "slots": [
         {
-          "name": "build_id1_build_id2",
+          "name": "build_id1_build_id",
           "type": "pattern",
           "required": true
         }
@@ -12441,7 +12392,7 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx imagetools create --tag {image_tag} {image_tag_amd64} {image_tag_arm64}",
+      "template": "docker buildx imagetools create --tag {image_tag} {image_tag_amd} {image_tag_arm}",
       "slots": [
         {
           "name": "image_tag",
@@ -12449,12 +12400,12 @@
           "required": true
         },
         {
-          "name": "image_tag_amd64",
+          "name": "image_tag_amd",
           "type": "branch",
           "required": true
         },
         {
-          "name": "image_tag_arm64",
+          "name": "image_tag_arm",
           "type": "branch",
           "required": true
         }
@@ -12554,10 +12505,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker buildx imagetools create --platform {linux_amd64_linux_arm64} --tag {image_tag} {source_image_tag}",
+      "template": "docker buildx imagetools create --platform {linux_amd64_linux_arm} --tag {image_tag} {source_image_tag}",
       "slots": [
         {
-          "name": "linux_amd64_linux_arm64",
+          "name": "linux_amd64_linux_arm",
           "type": "pattern",
           "required": true
         },
@@ -12644,7 +12595,7 @@
       "slots": [
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         }
       ],
@@ -12726,20 +12677,14 @@
       "id": "tldr-common-docker-buildx-prune-3",
       "tool": "docker",
       "label": "Remove the least recently used cache records until the cache size is below a specific limit / Xóa bằng docker",
-      "command": "docker buildx prune --max-used-space example",
+      "command": "docker buildx prune --max-used-space 128MB",
       "summary": "Dùng docker để xóa theo lệnh mẫu này.",
       "tags": [
         "docker",
         "containers"
       ],
-      "template": "docker buildx prune --max-used-space {value_128mb}",
-      "slots": [
-        {
-          "name": "value_128mb",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "docker buildx prune --max-used-space 128MB",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng docker để xóa theo lệnh mẫu này.",
       "summary_en": "Remove the least recently used cache records until the cache size is below a specific limit"
@@ -12748,20 +12693,14 @@
       "id": "tldr-common-docker-buildx-prune-4",
       "tool": "docker",
       "label": "Remove the least recently used cache records until a specific amount of free disk space is available / Xóa bằng docker",
-      "command": "docker buildx prune --reserved-space example",
+      "command": "docker buildx prune --reserved-space 2GB",
       "summary": "Dùng docker để xóa theo lệnh mẫu này.",
       "tags": [
         "docker",
         "containers"
       ],
-      "template": "docker buildx prune --reserved-space {value_2gb}",
-      "slots": [
-        {
-          "name": "value_2gb",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "docker buildx prune --reserved-space 2GB",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng docker để xóa theo lệnh mẫu này.",
       "summary_en": "Remove the least recently used cache records until a specific amount of free disk space is available"
@@ -13040,7 +12979,7 @@
       "slots": [
         {
           "name": "timeout",
-          "type": "filename",
+          "type": "duration",
           "required": true
         }
       ],
@@ -13226,10 +13165,10 @@
         "docker-compose",
         "containers"
       ],
-      "template": "docker compose start {service1_service2}",
+      "template": "docker compose start {service1_service}",
       "slots": [
         {
-          "name": "service1_service2",
+          "name": "service1_service",
           "type": "container",
           "required": true
         }
@@ -13284,7 +13223,7 @@
       "slots": [
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         }
       ],
@@ -13318,10 +13257,10 @@
         "docker-compose",
         "containers"
       ],
-      "template": "docker compose stop {service_1_service_2}",
+      "template": "docker compose stop {service_1_service}",
       "slots": [
         {
-          "name": "service_1_service_2",
+          "name": "service_1_service",
           "type": "container",
           "required": true
         }
@@ -13344,7 +13283,7 @@
       "slots": [
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         }
       ],
@@ -13400,15 +13339,15 @@
         "docker-compose",
         "containers"
       ],
-      "template": "docker compose stop --timeout {seconds} {service_1_service_2}",
+      "template": "docker compose stop --timeout {seconds} {service_1_service}",
       "slots": [
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         },
         {
-          "name": "service_1_service_2",
+          "name": "service_1_service",
           "type": "container",
           "required": true
         }
@@ -13475,10 +13414,10 @@
         "docker-compose",
         "containers"
       ],
-      "template": "docker compose up {service1_service2}",
+      "template": "docker compose up {service1_service}",
       "slots": [
         {
-          "name": "service1_service2",
+          "name": "service1_service",
           "type": "container",
           "required": true
         }
@@ -13695,7 +13634,7 @@
       "slots": [
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         },
         {
@@ -14047,7 +13986,7 @@
         },
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -14079,7 +14018,7 @@
         },
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -14106,7 +14045,7 @@
         },
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -14175,7 +14114,7 @@
         },
         {
           "name": "command",
-          "type": "pattern",
+          "type": "text",
           "required": true
         }
       ],
@@ -14540,7 +14479,7 @@
       "slots": [
         {
           "name": "seconds",
-          "type": "pattern",
+          "type": "duration",
           "required": true
         },
         {
@@ -14606,10 +14545,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker rm {container1_container2}",
+      "template": "docker rm {container1_container}",
       "slots": [
         {
-          "name": "container1_container2",
+          "name": "container1_container",
           "type": "container",
           "required": true
         }
@@ -14628,10 +14567,10 @@
         "docker",
         "containers"
       ],
-      "template": "docker rm --force {container1_container2}",
+      "template": "docker rm --force {container1_container}",
       "slots": [
         {
-          "name": "container1_container2",
+          "name": "container1_container",
           "type": "container",
           "required": true
         }
@@ -15301,7 +15240,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -15319,7 +15258,7 @@
         "cargo",
         "runtimes"
       ],
-      "template": "cargo add {dependency} --features {feature_1_feature_2}",
+      "template": "cargo add {dependency} --features {feature_1_feature}",
       "slots": [
         {
           "name": "dependency",
@@ -15327,7 +15266,7 @@
           "required": true
         },
         {
-          "name": "feature_1_feature_2",
+          "name": "feature_1_feature",
           "type": "pattern",
           "required": true
         }
@@ -15610,7 +15549,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -15812,10 +15751,10 @@
         "cargo",
         "runtimes"
       ],
-      "template": "cargo c --test {integration_test1}",
+      "template": "cargo c --test {integration_test}",
       "slots": [
         {
-          "name": "integration_test1",
+          "name": "integration_test",
           "type": "int",
           "required": true
         }
@@ -15834,10 +15773,10 @@
         "cargo",
         "runtimes"
       ],
-      "template": "cargo c --features {feature1_feature2}",
+      "template": "cargo c --features {feature1_feature}",
       "slots": [
         {
-          "name": "feature1_feature2",
+          "name": "feature1_feature",
           "type": "pattern",
           "required": true
         }
@@ -16497,7 +16436,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -16644,7 +16583,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -16942,7 +16881,7 @@
       "slots": [
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -17034,7 +16973,7 @@
       "slots": [
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -17508,10 +17447,10 @@
         "cargo",
         "runtimes"
       ],
-      "template": "cargo r --features \"{feature1_feature2}\"",
+      "template": "cargo r --features \"{feature1_feature}\"",
       "slots": [
         {
-          "name": "feature1_feature2",
+          "name": "feature1_feature",
           "type": "pattern",
           "required": true
         }
@@ -17632,20 +17571,14 @@
       "id": "tldr-common-cargo-rustc-4",
       "tool": "cargo",
       "label": "Compile with speed optimizations / Thực hiện bằng cargo",
-      "command": "cargo rustc -- --codegen opt-level=example",
+      "command": "cargo rustc -- --codegen opt-level=1",
       "summary": "Dùng cargo để thực hiện theo lệnh mẫu này.",
       "tags": [
         "cargo",
         "runtimes"
       ],
-      "template": "cargo rustc -- --codegen opt-level={value_1}",
-      "slots": [
-        {
-          "name": "value_1",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "cargo rustc -- --codegen opt-level=1",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng cargo để thực hiện theo lệnh mẫu này.",
       "summary_en": "Compile with speed optimizations"
@@ -18010,13 +17943,8 @@
         "curl",
         "network"
       ],
-      "template": "curl --insecure --proxy {http_127_0_0_1_8080} --header '{authorization_bearer_token}' --request {get} {https_example_com}",
+      "template": "curl --insecure --proxy http://127.0.0.1:8080 --header '{authorization_bearer_token}' --request {get} {https_example_com}",
       "slots": [
-        {
-          "name": "http_127_0_0_1_8080",
-          "type": "pattern",
-          "required": true
-        },
         {
           "name": "authorization_bearer_token",
           "type": "pattern",
@@ -18079,20 +18007,10 @@
         "curl",
         "network"
       ],
-      "template": "curl --verbose --resolve {example_com}:{value_80}:{value_127_0_0_1} {http_example_com}",
+      "template": "curl --verbose --resolve {example_com}:80:127.0.0.1 {http_example_com}",
       "slots": [
         {
           "name": "example_com",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "value_80",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "value_127_0_0_1",
           "type": "pattern",
           "required": true
         },
@@ -18187,15 +18105,10 @@
         "dig",
         "network"
       ],
-      "template": "dig {tls} @{value_1_1_1_1} {example_com}",
+      "template": "dig {tls} @1.1.1.1 {example_com}",
       "slots": [
         {
           "name": "tls",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "value_1_1_1_1",
           "type": "pattern",
           "required": true
         },
@@ -18213,20 +18126,14 @@
       "id": "tldr-common-dig-5",
       "tool": "dig",
       "label": "Perform a reverse DNS lookup on an IP address (PTR record) / Thực hiện bằng dig",
-      "command": "dig -x example",
+      "command": "dig -x 8.8.8.8",
       "summary": "Dùng dig để thực hiện theo lệnh mẫu này.",
       "tags": [
         "dig",
         "network"
       ],
-      "template": "dig -x {value_8_8_8_8}",
-      "slots": [
-        {
-          "name": "value_8_8_8_8",
-          "type": "pattern",
-          "required": true
-        }
-      ],
+      "template": "dig -x 8.8.8.8",
+      "slots": [],
       "domain": "tldr",
       "summary_vi": "Dùng dig để thực hiện theo lệnh mẫu này.",
       "summary_en": "Perform a reverse DNS lookup on an IP address (PTR record)"
@@ -18333,20 +18240,20 @@
         "gpg",
         "network"
       ],
-      "template": "gpg-card {command1} -- {command2} -- {command3}",
+      "template": "gpg-card {command} -- {command_second} -- {command_third}",
       "slots": [
         {
-          "name": "command1",
+          "name": "command",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "command_second",
           "type": "pattern",
           "required": true
         },
         {
-          "name": "command2",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "command3",
+          "name": "command_third",
           "type": "pattern",
           "required": true
         }
@@ -18937,7 +18844,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -19141,7 +19048,7 @@
         },
         {
           "name": "signature_message_file",
-          "type": "filename",
+          "type": "text",
           "required": true
         }
       ],
@@ -19205,7 +19112,7 @@
         },
         {
           "name": "signature_message_file",
-          "type": "filename",
+          "type": "text",
           "required": true
         }
       ],
@@ -19305,16 +19212,11 @@
         "openssl",
         "network"
       ],
-      "template": "openssl genrsa -out {output_file_key} {value_1234}",
+      "template": "openssl genrsa -out {output_file_key} 1234",
       "slots": [
         {
           "name": "output_file_key",
           "type": "filename",
-          "required": true
-        },
-        {
-          "name": "value_1234",
-          "type": "pattern",
           "required": true
         }
       ],
@@ -19332,10 +19234,10 @@
         "openssl",
         "network"
       ],
-      "template": "openssl genrsa {aes256}",
+      "template": "openssl genrsa {aes}",
       "slots": [
         {
-          "name": "aes256",
+          "name": "aes",
           "type": "pattern",
           "required": true
         }
@@ -19424,7 +19326,7 @@
         "openssl",
         "network"
       ],
-      "template": "echo -n \"{password}\" | openssl passwd {apr1} -stdin",
+      "template": "echo -n \"{password}\" | openssl passwd {apr} -stdin",
       "slots": [
         {
           "name": "password",
@@ -19432,7 +19334,7 @@
           "required": true
         },
         {
-          "name": "apr1",
+          "name": "apr",
           "type": "pattern",
           "required": true
         }
@@ -19680,13 +19582,8 @@
         "chmod",
         "system"
       ],
-      "template": "chmod {value_644} {path}",
+      "template": "chmod 644 {path}",
       "slots": [
-        {
-          "name": "value_644",
-          "type": "pattern",
-          "required": true
-        },
         {
           "name": "path",
           "type": "path",
@@ -20048,7 +19945,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20086,7 +19983,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20108,7 +20005,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20130,7 +20027,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20152,7 +20049,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20282,7 +20179,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20320,7 +20217,7 @@
       "slots": [
         {
           "name": "process_id",
-          "type": "pattern",
+          "type": "int",
           "required": true
         }
       ],
@@ -20635,7 +20532,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -21006,7 +20903,7 @@
         },
         {
           "name": "version",
-          "type": "pattern",
+          "type": "version",
           "required": true
         }
       ],
@@ -21335,7 +21232,7 @@
         "ansible",
         "productivity"
       ],
-      "template": "ansible-galaxy role {install} {role_name1_role_name2}",
+      "template": "ansible-galaxy role {install} {role_name1_role_name}",
       "slots": [
         {
           "name": "install",
@@ -21343,7 +21240,7 @@
           "required": true
         },
         {
-          "name": "role_name1_role_name2",
+          "name": "role_name1_role_name",
           "type": "container",
           "required": true
         }
@@ -21406,7 +21303,7 @@
         "ansible",
         "productivity"
       ],
-      "template": "ansible-galaxy collection {install} {collection_name1_collection_name2}",
+      "template": "ansible-galaxy collection {install} {collection_name1_collection_name}",
       "slots": [
         {
           "name": "install",
@@ -21414,7 +21311,7 @@
           "required": true
         },
         {
-          "name": "collection_name1_collection_name2",
+          "name": "collection_name1_collection_name",
           "type": "container",
           "required": true
         }
@@ -21553,10 +21450,10 @@
         "ansible",
         "productivity"
       ],
-      "template": "ansible-lint --exclude-rules {rule1_rule2} {path}",
+      "template": "ansible-lint --exclude-rules {rule1_rule} {path}",
       "slots": [
         {
-          "name": "rule1_rule2",
+          "name": "rule1_rule",
           "type": "pattern",
           "required": true
         },
@@ -21650,7 +21547,7 @@
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         }
       ],
@@ -21672,7 +21569,7 @@
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         },
         {
@@ -21695,30 +21592,30 @@
         "ansible",
         "productivity"
       ],
-      "template": "ansible-playbook {playbook} --extra-vars \"{variable1}={value1} {variable2}={value2}\"",
+      "template": "ansible-playbook {playbook} --extra-vars \"{variable}={value} {variable_second}={argument}\"",
       "slots": [
         {
           "name": "playbook",
+          "type": "filename",
+          "required": true
+        },
+        {
+          "name": "variable",
           "type": "pattern",
           "required": true
         },
         {
-          "name": "variable1",
+          "name": "value",
           "type": "pattern",
           "required": true
         },
         {
-          "name": "value1",
+          "name": "variable_second",
           "type": "pattern",
           "required": true
         },
         {
-          "name": "variable2",
-          "type": "pattern",
-          "required": true
-        },
-        {
-          "name": "value2",
+          "name": "argument",
           "type": "pattern",
           "required": true
         }
@@ -21741,7 +21638,7 @@
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         },
         {
@@ -21764,15 +21661,15 @@
         "ansible",
         "productivity"
       ],
-      "template": "ansible-playbook {playbook} --tags {tag1_tag2}",
+      "template": "ansible-playbook {playbook} --tags {tag1_tag}",
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         },
         {
-          "name": "tag1_tag2",
+          "name": "tag1_tag",
           "type": "branch",
           "required": true
         }
@@ -21795,7 +21692,7 @@
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         },
         {
@@ -21822,7 +21719,7 @@
       "slots": [
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         }
       ],
@@ -21871,7 +21768,7 @@
         },
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         }
       ],
@@ -21903,7 +21800,7 @@
         },
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         }
       ],
@@ -21935,7 +21832,7 @@
         },
         {
           "name": "playbook",
-          "type": "pattern",
+          "type": "filename",
           "required": true
         }
       ],

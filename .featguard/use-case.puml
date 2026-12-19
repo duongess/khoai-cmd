@@ -22,6 +22,7 @@ rectangle "Khoai LLM" {
   usecase "Curate Phase 2 edge examples" as EdgeSFT
   usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
+  usecase "Audit generated dataset quality" as AuditDataset
   usecase "Partition query seeds per node" as SplitSeeds
   usecase "Prepare generated or instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
@@ -43,7 +44,8 @@ rectangle "Khoai LLM" {
   usecase "Integrate C++, Python, or Go app" as Integrate
   usecase "Run sample end-to-end demo" as Demo
   usecase "Verify binary format parity" as Parity
-  usecase "Verify proposed prompt bytes" as VerifyPrompt
+  usecase "Verify prompt bytes" as VerifyPrompt
+  usecase "Print prompt bytes" as PrintPrompt
   usecase "Run CI verification" as VerifyCI
   usecase "Inspect query and RAG diagnostics" as Diagnose
   usecase "Inspect retrieval candidates without a model" as RetrieveOnly
@@ -56,6 +58,8 @@ Dev --> Build
 Dev --> Prepare
 Trainer --> GenerateSeeds
 Trainer --> SlotDatasetCase
+Trainer --> AuditDataset
+AuditDataset ..> SlotDatasetCase : reads generated splits
 Trainer --> SplitSeeds
 SplitSeeds ..> SlotDatasetCase : supplies seed provenance
 Trainer --> Prepare
@@ -63,6 +67,7 @@ Prepare ..> ProfileConfig : <<include>>
 SlotDatasetCase ..> Prepare : supplies train and validation JSONL
 note right of Prepare
   Default: generated train and validation splits with cmd-s.
+  Graph prompts include template marker ID 7 and SFT split metadata.
   Explicit input: legacy instruction JSONL.
 end note
 Train ..> ProfileConfig : <<include>>
@@ -99,6 +104,7 @@ end note
 note right of CLI
   The wrapper uses an empty system prompt by default.
   Positional and environment prompts remain available.
+  Print-prompt renders exact graph corpus bytes without a model.
 end note
 Author --> Compile
 Editor --> Edit
@@ -107,6 +113,8 @@ App --> LoadGraph
 App --> Prompt
 App --> Query
 User --> CLI
+User --> PrintPrompt
+PrintPrompt ..> Prepare : follows prompt layout
 User --> Diagnose
 note right of RetrieveOnly
   KGRP v3 defaults to tool-aware field scoring.

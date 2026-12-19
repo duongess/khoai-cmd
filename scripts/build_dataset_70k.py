@@ -25,7 +25,32 @@ FIELDS = ("id", "node_id", "seed_id", "chain_node_ids", "query", "context", "tem
           "is_noisy", "clean_query")
 REQUIRED = {"id", "tool", "domain", "tags", "summary_vi", "summary_en", "template", "slots"}
 SLOT_TYPES = {"port", "int", "path", "filename", "branch", "container", "image", "host",
-              "url", "package", "pattern", "user"}
+              "url", "package", "pattern", "user", "size_spec", "ip", "duration",
+              "version", "text", "identifier", "mode", "commit"}
+GENERIC_VALUE = re.compile(r"[a-z]+\d+\Z")
+SLOT_VALIDATORS = {
+    "port": r"(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])",
+    "int": r"\d+", "path": r"(?:/|\./|\.\./|~/)[^\0]*|\.",
+    "filename": r"[^/\0]+\.[A-Za-z0-9]+", "branch": r"(?:[\w.-]+/)?[\w.-]+",
+    "container": r"[a-z][a-z0-9_.-]*", "image": r"[\w.-]+/[\w./-]+:[\w.-]+",
+    "host": r"[\w.-]+\.[A-Za-z]{2,}", "url": r"https?://\S+",
+    "package": r"[a-z][a-z0-9_.-]*", "pattern": r"\S(?:[^\0]*\S)?",
+    "user": r"[a-z_][a-z0-9_-]*", "size_spec": r"[+-]?\d+(?:[kKmMgGtT]|[kKmMgGtT][bB])?",
+    "ip": r"(?:\d{1,3}\.){3}\d{1,3}", "duration": r"\d+(?:ms|s|m|h)?",
+    "version": r"v?\d+(?:\.\d+){1,3}", "text": r"\S(?:[^\0]*\S)?",
+    "identifier": r"[A-Za-z_][\w.-]*", "mode": r"[0-7]{3,4}",
+    "commit": r"(?:[0-9a-f]{7,40}|HEAD(?:~\d+)?)",
+}
+FIXED_EXAMPLES = {
+    "value_1g": "1G", "value_500k": "+500k", "value_10m": "-10M",
+    "value_1": "1", "value_100": "100", "value_10": "10",
+    "value_128mb": "128MB", "value_2gb": "2GB", "value_80": "80",
+    "value_127_0_0_1": "127.0.0.1", "value_1_1_1_1": "1.1.1.1",
+    "value_8_8_8_8": "8.8.8.8", "value_1234": "1234",
+    "value_644": "644", "dev_tty12": "/dev/tty12", "dev_tty13": "/dev/tty13",
+    "http_127_0_0_1": "http://127.0.0.1:8080",
+    "debug_debugaddr_0_0_0_0": "--debug --debugaddr 0.0.0.0:6666",
+}
 PLACEHOLDER = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]*)\}")
 ANGLE = re.compile(r"<([a-zA-Z_][a-zA-Z_0-9]*)>")
 ABBREVIATIONS = dict(zip(
@@ -71,6 +96,64 @@ def normalize(value: str) -> str:
     return " ".join(strip_diacritics(value).casefold().split())
 
 
+def semantic_type(name: str, original: str) -> str:
+    lowered = name.lower()
+    if "size" in lowered or "threshold" in lowered: return "size_spec"
+    if "port" in lowered: return "port"
+    if lowered in {"pid", "process_id", "issue_number", "pr_number"}: return "int"
+    if "seconds" in lowered or "timeout" in lowered: return "duration"
+    if "version" in lowered: return "version"
+    if "mode" in lowered or "permission" in lowered: return "mode"
+    if "commit" in lowered or "hash" in lowered: return "commit"
+    if "playbook" in lowered or "inventory" in lowered: return "filename"
+    if "message" in lowered or lowered in {"command", "body", "title"}: return "text"
+    return original
+
+
+def canonicalize_node(node: dict) -> tuple[dict, dict[str, str]]:
+    """Turn tldr example literals into text and rename opaque slot labels."""
+    node = dict(node)
+    aliases = {}
+    slots = []
+    used = set()
+    template = node["template"]
+    for slot in node["slots"]:
+        old = slot["name"]
+        if old in FIXED_EXAMPLES:
+            replacement = FIXED_EXAMPLES[old]
+            aliases[old] = replacement
+            template = template.replace("{" + old + "}", replacement)
+            continue
+        if old == "value_123" and node["tool"] == "gh":
+            new = "pr_number"
+        elif old.startswith("value_"):
+            new = "argument"
+        elif re.search(r"\d$", old):
+            new = re.sub(r"(?:_?\d+)+$", "", old).rstrip("_") or "argument"
+        else:
+            new = old
+        base = new
+        suffix = 0
+        suffix_words = ("second", "third", "fourth", "fifth")
+        while new in used:
+            new = f"{base}_{suffix_words[suffix] if suffix < len(suffix_words) else 'extra'}"
+            suffix += 1
+        used.add(new)
+        aliases[old] = "{" + new + "}"
+        template = template.replace("{" + old + "}", "{" + new + "}")
+        slots.append({**slot, "name": new, "type": semantic_type(new, slot["type"])})
+    node["template"] = template
+    node["slots"] = slots
+    if not slots:
+        node["command"] = template
+    return node, aliases
+
+
+def valid_slot_value(kind: str, value: str) -> bool:
+    return (isinstance(value, str) and not GENERIC_VALUE.fullmatch(value)
+            and bool(re.fullmatch(SLOT_VALIDATORS[kind], value)))
+
+
 def counts(total: int, proportions: dict[str, float]) -> dict[str, int]:
     raw = {k: total * v / sum(proportions.values()) for k, v in proportions.items()}
     result = {k: int(v) for k, v in raw.items()}
@@ -90,6 +173,8 @@ def load_graph(path: Path) -> tuple[dict, list]:
         if not isinstance(node, dict) or REQUIRED - node.keys() or not isinstance(node.get("slots"), list):
             bad.append(nid)
             continue
+        node, aliases = canonicalize_node(node)
+        node["_slot_aliases"] = aliases
         slots = node["slots"]
         if (not all(isinstance(s, dict) and {"name", "type", "required"} <= s.keys()
                     and isinstance(s["name"], str) and re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", s["name"])
@@ -129,7 +214,10 @@ def load_seeds(path: Path | None, nodes: dict) -> dict:
             if row.get("node_id") not in nodes or row.get("lang") not in ("vi", "en", "mix", "vi_nodau") or not isinstance(row.get("text"), str):
                 raise ValueError(f"invalid seed at line {line_no}")
             if set(PLACEHOLDER.findall(row["text"])) - {s["name"] for s in nodes[row["node_id"]]["slots"]}:
-                raise ValueError(f"unknown seed placeholder at line {line_no}")
+                for old, replacement in nodes[row["node_id"]].get("_slot_aliases", {}).items():
+                    row["text"] = row["text"].replace("{" + old + "}", replacement)
+                if set(PLACEHOLDER.findall(row["text"])) - {s["name"] for s in nodes[row["node_id"]]["slots"]}:
+                    raise ValueError(f"unknown seed placeholder at line {line_no}")
             seeds[row["node_id"], row["lang"]].append((seed_id(row), row["text"]))
     return seeds
 
@@ -162,21 +250,30 @@ def split_seed_file(source: Path, index_path: Path, eval_path: Path) -> dict:
 
 
 def slot_pool(kind: str) -> tuple[str, ...]:
-    words = ("alpha", "beta", "release", "staging", "feature", "customer", "report", "cache",
-             "service", "backup", "nguyen", "du-lieu", "my file", "cấu hình", "đề án", "test_run",
-             "config.v2", "worker", "api", "local")
+    topics = ("server", "request", "database", "worker", "archive", "invoice", "session",
+              "config", "backup", "deploy")
     if kind == "port": return tuple(str(2000 + 137 * i) for i in range(100))
     if kind == "int": return tuple(str(i + 1) for i in range(100))
-    if kind == "path": return tuple(f"{('/src/', './', '../', '/tmp/')[i % 4]}{words[i % 20]}{i // 20}" for i in range(100))
-    if kind == "filename": return tuple(f"{words[i % 20]}{i // 20}.{('txt','json','log','md')[i % 4]}" for i in range(100))
-    if kind == "branch": return tuple(f"{('feature','fix','release','chore')[i % 4]}/{words[i % 20]}-{i}" for i in range(100))
-    if kind == "container": return tuple(f"{words[i % 20].replace(' ', '-')}-{i}" for i in range(100))
-    if kind == "image": return tuple(f"registry.example.org/{words[i % 20].replace(' ', '-')}:{i + 1}" for i in range(100))
-    if kind == "host": return tuple(f"host{i}.example.org" for i in range(100))
-    if kind == "url": return tuple(f"https://example.org/{words[i % 20].replace(' ', '-')}/{i}" for i in range(100))
-    if kind == "package": return tuple(f"{words[i % 20].replace(' ', '-')}-{i}" for i in range(100))
-    if kind == "pattern": return tuple(f"{words[i % 20]}{i}" for i in range(100))
-    if kind == "user": return tuple(f"{words[i % 20].replace(' ', '_')}{i}" for i in range(100))
+    if kind == "path": return tuple(("./cấu hình", "./my file", "./test_run", "/src/config.v2")[i]
+                                    if i < 4 else f"{('/src/', './', '../', '/tmp/')[i % 4]}{topics[i % 10]}-{i // 10}"
+                                    for i in range(100))
+    if kind == "filename": return tuple(f"{topics[i % 10]}-{i // 10}.{('txt','json','log','md')[i % 4]}" for i in range(100))
+    if kind == "branch": return tuple(f"{('feature','fix','release','chore')[i % 4]}/{topics[i % 10]}-{i}" for i in range(100))
+    if kind == "container": return tuple(f"{topics[i % 10]}-svc-{i}" for i in range(100))
+    if kind == "image": return tuple(f"registry.example.org/{topics[i % 10]}:{i + 1}" for i in range(100))
+    if kind == "host": return tuple(f"{topics[i % 10]}-{i}.example.org" for i in range(100))
+    if kind == "url": return tuple(f"https://example.org/{topics[i % 10]}/{i}" for i in range(100))
+    if kind == "package": return tuple(f"{topics[i % 10]}-lib-{i}" for i in range(100))
+    if kind == "pattern": return tuple(f"{('error','TODO','warning','failed','timeout')[i % 5]}-{i}" for i in range(100))
+    if kind == "user": return tuple(f"{topics[i % 10]}_operator_{i}" for i in range(100))
+    if kind == "size_spec": return tuple(f"+{i + 1}{('k','M','G')[i % 3]}" for i in range(100))
+    if kind == "ip": return tuple(f"192.0.2.{i + 1}" for i in range(100))
+    if kind == "duration": return tuple(f"{i + 1}{('s','m','h')[i % 3]}" for i in range(100))
+    if kind == "version": return tuple(f"v1.{i // 10}.{i % 10}" for i in range(100))
+    if kind == "text": return tuple(f"Update {topics[i % 10]} configuration {i}" for i in range(100))
+    if kind == "identifier": return tuple(f"{topics[i % 10]}_id_{i}" for i in range(100))
+    if kind == "mode": return tuple(f"{0o600 + i:03o}" for i in range(100))
+    if kind == "commit": return tuple(f"{i + 1:040x}" for i in range(100))
     raise ValueError(kind)
 
 
@@ -402,6 +499,13 @@ def validate_record(row: dict, nodes: dict, splits: dict, split: str) -> None:
     if tuple(row) != FIELDS: raise ValueError("record fields differ from schema")
     nid = row["node_id"]
     if nid is not None and splits[nid] != split: raise ValueError("query split leakage")
+    kinds = {slot["name"]: slot["type"] for slot in nodes[nid]["slots"]} if nid else {}
+    if row["chain_node_ids"]:
+        for next_id in row["chain_node_ids"][1:]:
+            kinds.update({"next_" + slot["name"]: slot["type"] for slot in nodes[next_id]["slots"]})
+    for name, value in row["slots"].items():
+        if name not in kinds or not valid_slot_value(kinds[name], value):
+            raise ValueError(f"invalid {kinds.get(name, 'unknown')} slot {name}={value!r}")
     if row["pair_type"] != "easy_neg" or nid is not None:
         if row["target"] != "none" and row["scenario"] == "chain":
             if not all(splits[x] == split for x in row["chain_node_ids"]): raise ValueError("chain split leakage")
@@ -461,7 +565,11 @@ def generate(nodes: dict, edges: list, seeds: dict, total: int, seed: int) -> tu
     slot_serial = Counter()
     sampled_frequencies = defaultdict(Counter)
     def choose_slot(slot: dict) -> str:
-        if "default" in slot: return str(slot["default"])
+        if "default" in slot:
+            value = str(slot["default"])
+            if not valid_slot_value(slot["type"], value):
+                raise ValueError(f"invalid default for {slot['name']}: {value!r}")
+            return value
         kind = slot["type"]
         pool = slot_pool(kind)
         start = slot_serial[kind] % len(pool)

@@ -8,7 +8,8 @@ if (Seed split only?) then (yes)
   :Write index_seeds.jsonl and eval_seeds.jsonl;
   stop
 endif
-:Validate typed slots and group nodes by exact template;
+:Canonicalize opaque slot names and fixed tldr literals;
+:Validate semantic slot types and group nodes by exact template;
 :Assign node groups to train, validation, and test;
 :Allocate scenario, language, and node quotas;
 repeat
@@ -18,6 +19,7 @@ repeat
   :Build chain or negative target within node split;
 repeat while (More records?) is (yes)
 :Apply protected query noise;
+:Reject generic or type-invalid fills;
 :Validate records, hashes, and split isolation;
 if (Dry run?) then (yes)
   :Print report without writing;

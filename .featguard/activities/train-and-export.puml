@@ -20,7 +20,7 @@ if (Resume requested?) then (yes)
 endif
 if (Training requested?) then (yes)
   if (SFT mode?) then (yes)
-    :Load SFT input and masked target arrays;
+    :Load SFT input, masked target arrays, and split metadata;
     :Cap target learning rate at 1e-4;
     :Shuffle sample indices and traverse each full epoch;
   else (no)
@@ -28,14 +28,15 @@ if (Training requested?) then (yes)
   endif
   repeat
     :Set optimizer learning rate from linear warmup and cosine decay;
-    :Take successive shuffled SFT batches or sample pretraining batches;
+    :Take successive shuffled SFT batches with dynamic padding or sample pretraining batches;
     :Compute causal loss under CUDA bfloat16 or scaled float16 autocast when available;
     :Accumulate normalized gradients and scalar loss without retaining microbatch graphs;
     :Clip gradients to 1.0 and update weights;
     :Update loss EMA and log step loss, EMA, and learning rate;
   repeat while (More steps?) is (yes)
 endif
-:Save PyTorch checkpoint;
+:Evaluate token-weighted validation loss at each epoch or final partial epoch;
+:Save the lowest-loss PyTorch checkpoint and load it for export;
 :Copy float weights to CPU;
 :Verify export config against prepared metadata;
 :Write 64-byte KHOA header, float norms, and ordered Q4_0 matrices;

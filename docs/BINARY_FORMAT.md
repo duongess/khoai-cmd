@@ -50,8 +50,9 @@ must be divisible by 32.
 | 8 | variable | token entries | consecutive token IDs from zero |
 
 Each token entry contains a 4-byte float32 BPE merge score, a 2-byte unsigned
-UTF-8 byte length, then exactly that many token bytes. The seven special IDs
-are `pad=0`, `bos=1`, `eos=2`, `unk=3`, `context=4`, `query=5`, and `response=6`.
+UTF-8 byte length, then exactly that many token bytes. The special IDs
+are `pad=0`, `bos=1`, `eos=2`, `unk=3`, `context=4`, `query=5`, `response=6`,
+and `template=7`.
 The tokenizer uses U+2581 Metaspace markers for spaces.
 
 ## Graph file: KGRP v1, v2, and v3

@@ -1,7 +1,12 @@
 @startuml
 title Run reference query CLI
 start
-:Choose generation or retrieve-only mode;
+:Choose prompt rendering, generation, or retrieve-only mode;
+if (Print prompt?) then (yes)
+  :Validate template and query fields;
+  :Render UTF-8 prompt bytes without loading model;
+  stop
+endif
 if (Retrieve-only?) then (yes)
   :Parse graph, query or batch file, top-k, and ranking flags;
   :Load KGRP v1, v2, or v3 without a model;

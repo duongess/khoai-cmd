@@ -19,7 +19,7 @@ endif
 if (Python interpreter found?) then (yes)
   :Compile sample JSON to KGRP;
   :Run directed graph retrieval and KGRP v3 tests;
-  :Compare Python and C++ prompt fixture bytes;
+  :Compare Python, C++ fixture renderer, and query CLI prompt bytes;
 endif
 :Install shared library, C header, and khoaillm.pc;
 stop

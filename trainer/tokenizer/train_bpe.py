@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import KhoaiConfig
 
 SPECIAL_TOKENS = ["<|pad|>", "<|bos|>", "<|eos|>", "<|unk|>",
-                  "<|context|>", "<|query|>", "<|response|>"]
+                  "<|context|>", "<|query|>", "<|response|>", "<|template|>"]
 
 
 def train_tokenizer(corpus_files: list[str], save_path: str = "trainer/tokenizer/khoai_tokenizer.json",

@@ -74,6 +74,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME prompt_contract_python COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_prompt_contract.py
         $<TARGET_FILE:test_prompt_contract>
+        $<TARGET_FILE:khoai_query>
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
     add_test(NAME compile_graph COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/trainer/data/graph_editor/graph_tool.py compile

@@ -30,6 +30,7 @@ package "C ABI and CLI" {
     +optional CWD context and arena size
     +retrieve_only(graph, query, top_k, json, filters, soft, index_seeds, seed_mode, w_seed)
     +batch_file(path)
+    +print_prompt(system, context, template, query, target)
   }
 }
 package "C++ inference core" {
@@ -146,16 +147,23 @@ package "Python training and tools" {
   class "Corpus preparation" as Corpus {
     +load_records(paths)
     +build_dataset(paths, profile, keep_tokenizer, preserve_splits)
+    +prompt_for(record)
+    +verify_chain_template(record)
+    +write_sft_splits()
   }
   class "Metaspace BPE trainer" as BPETrainer {
     +train_tokenizer()
     +reserve_unused_tokens()
+    +template token ID 7
   }
   class "Vocabulary exporter" as VocabExporter {
     +export_vocab_to_bin()
   }
   class "Training driver" as TrainingDriver {
     +main()
+    +get_batch_sft()
+    +evaluate_sft()
+    +evaluate_pretrain()
   }
   class "Q4 exporter" as Q4Exporter {
     +export_to_bin()
@@ -212,6 +220,10 @@ package "Python training and tools" {
     +validate_query(item)
     +run(args, client)
   }
+  class "Dataset quality audit" as DatasetAudit {
+    +audit(graph, data_dir, tokenizer, max_seq_len, seed)
+    +prompt(row)
+  }
   class "Slot dataset builder" as SlotDataset {
     +load_graph(path)
     +split_nodes(nodes)
@@ -219,6 +231,9 @@ package "Python training and tools" {
     +seed_id(row)
     +generate(nodes, edges, seeds, total, seed)
     +validate_record(row)
+    +canonicalize_node(node)
+    +semantic_type(name, original)
+    +valid_slot_value(kind, value)
   }
   class "Diacritic augmentation script" as DiacriticAugmentor {
     +strip_diacritics(text)
@@ -319,6 +334,8 @@ QADistiller --> Corpus : writes SFT JSONL input
 SeedGenerator --> CuratedGraphNode : drafts query seeds
 SeedGenerator --> SlotDataset : reuses graph validation
 SeedGenerator ..> DistillClient : reuses endpoint settings
+DatasetAudit --> SlotDataset : reads generated records
+DatasetAudit --> CuratedGraphNode : reads slot metadata
 SlotDataset --> CuratedGraphNode : reads validated templates
 SlotDataset --> Corpus : supplies train and validation JSONL
 SlotDataset ..> khoai_query : follows CWD and CHAIN conventions

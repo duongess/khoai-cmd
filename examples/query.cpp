@@ -109,6 +109,37 @@ std::optional<std::vector<khoai::SeedDocument>> read_seeds(const std::string& pa
     return documents;
 }
 
+int print_prompt(int argc, char** argv) {
+    std::string system, context, command_template, query, target;
+    bool has_template = false, has_query = false, has_target = false;
+    for (int i = 2; i < argc; ++i) {
+        if (i + 1 >= argc) {
+            std::cerr << "--print-prompt expects field/value pairs\n";
+            return 2;
+        }
+        const std::string_view field(argv[i++]);
+        const std::string value(argv[i]);
+        if (field == "--system") system = value;
+        else if (field == "--context") context = value;
+        else if (field == "--template") { command_template = value; has_template = true; }
+        else if (field == "--query") { query = value; has_query = true; }
+        else if (field == "--target") { target = value; has_target = true; }
+        else { std::cerr << "unknown prompt field: " << field << '\n'; return 2; }
+    }
+    if (!has_template || command_template.empty() || !has_query || query.empty() ||
+        (has_target && target.empty())) {
+        std::cerr << "--print-prompt requires nonempty --template and --query; --target must be nonempty when supplied\n";
+        return 2;
+    }
+    std::string output;
+    if (!system.empty()) output += system + "\n";
+    if (!context.empty()) output += "<|context|>" + context;
+    output += "<|template|>" + command_template + "<|query|>" + query + "<|response|>";
+    if (has_target) output += target + "<|eos|>";
+    std::cout.write(output.data(), static_cast<std::streamsize>(output.size()));
+    return std::cout ? 0 : 1;
+}
+
 int retrieve_only(int argc, char** argv) {
     std::size_t top_k = 5;
     bool json = false;
@@ -359,6 +390,8 @@ int retrieve_only(int argc, char** argv) {
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "--print-prompt")
+        return print_prompt(argc, argv);
     if (argc > 1 && std::string_view(argv[1]) == "--retrieve-only")
         return retrieve_only(argc, argv);
     if (argc < 5) {

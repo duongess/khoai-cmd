@@ -1,5 +1,6 @@
 import argparse
 from contextlib import nullcontext
+import json
 import math
 import os
 import sys
@@ -31,12 +32,56 @@ def shuffled_sft_indices(num_samples: int):
 
 
 def get_batch_sft(x_data: np.ndarray, y_data: np.ndarray, batch_size: int, device: str,
-                  indices):
+                  indices, pad_id: int = 0):
     # Lay nguyen ven tung mau SFT (khong cat ngang context), y da gan -100 cho phan prompt
     ix = [next(indices) for _ in range(batch_size)]
-    x = torch.from_numpy(x_data[ix].astype(np.int64))
-    y = torch.from_numpy(y_data[ix].astype(np.int64))
+    rows_x = x_data[ix]
+    rows_y = y_data[ix]
+    lengths = np.count_nonzero(rows_x != pad_id, axis=1)
+    width = max(1, int(lengths.max()))
+    x = torch.from_numpy(rows_x[:, :width].astype(np.int64))
+    y = torch.from_numpy(rows_y[:, :width].astype(np.int64))
     return x.to(device), y.to(device)
+
+
+def evaluate_sft(model: KhoaiLM, x_data: np.ndarray, y_data: np.ndarray,
+                 batch_size: int, device: torch.device, amp_dtype: torch.dtype) -> float:
+    model.eval()
+    weighted_loss = 0.0
+    tokens = 0
+    with torch.no_grad():
+        for start in range(0, len(x_data), batch_size):
+            end = min(start + batch_size, len(x_data))
+            x, y = get_batch_sft(x_data, y_data, end - start, device, iter(range(start, end)))
+            with (torch.amp.autocast("cuda", dtype=amp_dtype) if device.type == "cuda" else nullcontext()):
+                _, loss = model(x, y)
+            count = int((y != -100).sum().item())
+            weighted_loss += float(loss.item()) * count
+            tokens += count
+    model.train()
+    if not tokens:
+        raise ValueError("SFT validation set has no supervised tokens")
+    return weighted_loss / tokens
+
+
+def evaluate_pretrain(model: KhoaiLM, data: np.ndarray, seq_len: int,
+                      device: torch.device, amp_dtype: torch.dtype) -> float:
+    model.eval()
+    weighted_loss = 0.0
+    tokens = 0
+    with torch.no_grad():
+        for start in range(0, len(data) - 1, seq_len):
+            length = min(seq_len, len(data) - start - 1)
+            x = torch.from_numpy(np.asarray(data[start:start + length], dtype=np.int64).copy()).unsqueeze(0).to(device)
+            y = torch.from_numpy(np.asarray(data[start + 1:start + length + 1], dtype=np.int64).copy()).unsqueeze(0).to(device)
+            with (torch.amp.autocast("cuda", dtype=amp_dtype) if device.type == "cuda" else nullcontext()):
+                _, loss = model(x, y)
+            weighted_loss += float(loss.item()) * length
+            tokens += length
+    model.train()
+    if not tokens:
+        raise ValueError("pretraining validation stream is too short")
+    return weighted_loss / tokens
 
 
 def scheduled_lr(target_lr: float, step: int, total_steps: int) -> float:
@@ -106,17 +151,28 @@ def main():
             # Reshape theo ma tran [so_mau, max_seq_len]
             x_raw = np.memmap(sft_x_path, dtype=np.uint16, mode="r")
             y_raw = np.memmap(sft_y_path, dtype=np.int32, mode="r")
+            if len(x_raw) != len(y_raw) or len(x_raw) % cfg.max_seq_len:
+                raise ValueError("SFT arrays have mismatched or incomplete rows")
             num_samples = len(x_raw) // cfg.max_seq_len
             if num_samples == 0:
                 raise ValueError("SFT dataset has no complete samples")
             x_data = x_raw[: num_samples * cfg.max_seq_len].reshape(num_samples, cfg.max_seq_len)
             y_data = y_raw[: num_samples * cfg.max_seq_len].reshape(num_samples, cfg.max_seq_len)
-            sft_indices = shuffled_sft_indices(num_samples)
+            split = json.loads((PROCESSED_PATH / "sft_splits.json").read_text(encoding="utf-8"))
+            train_count, val_count = split["train"], split["val"]
+            if (not isinstance(train_count, int) or not isinstance(val_count, int)
+                    or train_count < 1 or val_count < 1 or train_count + val_count != num_samples
+                    or split.get("max_seq_len") != cfg.max_seq_len):
+                raise ValueError("SFT split metadata does not match prepared arrays")
+            val_x, val_y = x_data[train_count:], y_data[train_count:]
+            x_data, y_data = x_data[:train_count], y_data[:train_count]
         else:
             train_path = PROCESSED_PATH / "train.bin"
-            if not train_path.exists():
-                raise FileNotFoundError(f"Chua co {train_path}. Hay chay script chuan bi du lieu truoc.")
+            val_path = PROCESSED_PATH / "val.bin"
+            if not train_path.exists() or not val_path.exists():
+                raise FileNotFoundError("missing train.bin or val.bin; prepare data first")
             train_data = np.memmap(train_path, dtype=np.uint16, mode="r")
+            val_data = np.memmap(val_path, dtype=np.uint16, mode="r")
 
         # Giam learning rate khi fine-tune SFT de tranh quen kien thuc nen
         lr = args.lr if args.mode == "pretrain" else min(args.lr, 1e-4)
@@ -130,6 +186,14 @@ def main():
 
         model.train()
         ema_loss = None
+        best_val_loss = math.inf
+        best_epoch = 0
+        if args.mode == "sft":
+            permutation = np.random.permutation(train_count)
+            sft_offset = 0
+            epoch = 1
+        else:
+            steps_per_epoch = max(1, math.ceil(len(train_data) / (batch_size * cfg.max_seq_len * args.grad_accum)))
         for step in range(1, args.steps + 1):
             t0 = time.time()
             current_lr = scheduled_lr(lr, step, args.steps)
@@ -137,15 +201,19 @@ def main():
                 group["lr"] = current_lr
             optimizer.zero_grad(set_to_none=True)
             total_loss = 0.0
-            for _ in range(args.grad_accum):
+            microbatches = (min(args.grad_accum, math.ceil((train_count - sft_offset) / batch_size))
+                            if args.mode == "sft" else args.grad_accum)
+            for _ in range(microbatches):
                 if args.mode == "sft":
-                    x, y = get_batch_sft(x_data, y_data, batch_size, device, sft_indices)
+                    batch_indices = permutation[sft_offset:sft_offset + batch_size]
+                    sft_offset += len(batch_indices)
+                    x, y = get_batch_sft(x_data, y_data, len(batch_indices), device, iter(batch_indices))
                 else:
                     x, y = get_batch_pretrain(train_data, batch_size, cfg.max_seq_len, device)
                 with (torch.amp.autocast("cuda", dtype=amp_dtype) if device.type == "cuda" else nullcontext()):
                     logits, loss = model(x, y)
-                total_loss += loss.item() / args.grad_accum
-                scaler.scale(loss / args.grad_accum).backward()
+                total_loss += loss.item() / microbatches
+                scaler.scale(loss / microbatches).backward()
                 del x, y, logits, loss
 
             scaler.unscale_(optimizer)
@@ -158,7 +226,29 @@ def main():
             print(f"Step {step:04d}/{args.steps:04d} | Loss: {total_loss:.4f} | "
                   f"EMA Loss: {ema_loss:.4f} | LR: {current_lr:.2e} | Time: {dt:.1f}ms")
 
-    torch.save(model.state_dict(), pt_out)
+            epoch_end = (sft_offset == train_count if args.mode == "sft"
+                         else step % steps_per_epoch == 0)
+            if epoch_end or step == args.steps:
+                current_epoch = epoch if args.mode == "sft" else math.ceil(step / steps_per_epoch)
+                val_loss = (evaluate_sft(model, val_x, val_y, batch_size, device, amp_dtype)
+                            if args.mode == "sft" else
+                            evaluate_pretrain(model, val_data, cfg.max_seq_len, device, amp_dtype))
+                print(f"Epoch {current_epoch:04d} | Val Loss: {val_loss:.4f}"
+                      + (" (partial)" if not epoch_end else ""))
+                if val_loss < best_val_loss:
+                    best_val_loss, best_epoch = val_loss, current_epoch
+                    torch.save(model.state_dict(), pt_out)
+                    print(f"[INFO] Best checkpoint: epoch {best_epoch}, val loss {best_val_loss:.4f}")
+                if args.mode == "sft" and epoch_end and step < args.steps:
+                    epoch += 1
+                    permutation = np.random.permutation(train_count)
+                    sft_offset = 0
+
+        model.load_state_dict(torch.load(pt_out, map_location=device, weights_only=True))
+        print(f"[INFO] Exporting best epoch {best_epoch} (val loss {best_val_loss:.4f})")
+
+    else:
+        torch.save(model.state_dict(), pt_out)
     # Xuat Q4_0 tu ban sao float CPU de on dinh va nhat quan giua CPU/GPU
     model_for_export = KhoaiLM(cfg)
     model_for_export.load_state_dict({k: v.detach().float().cpu() for k, v in model.state_dict().items()})

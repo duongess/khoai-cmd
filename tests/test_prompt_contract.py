@@ -35,7 +35,7 @@ def render(values: dict[str, str]) -> bytes:
     return text.encode("utf-8")
 
 
-def main(native: Path, fixture_dir: Path) -> None:
+def main(native: Path, cli: Path, fixture_dir: Path) -> None:
     fixtures = sorted(fixture_dir.glob("prompt_contract_*.fixture"))
     if len(fixtures) != 3:
         raise AssertionError(f"expected three fixtures, found {len(fixtures)}")
@@ -45,11 +45,16 @@ def main(native: Path, fixture_dir: Path) -> None:
         python_bytes = render(values)
         assert python_bytes == expected, f"{fixture.name}: Python differs from golden bytes"
         native_bytes = subprocess.check_output([str(native), str(fixture)])
+        cli_args = [str(cli), "--print-prompt"]
+        for field in ("system", "context", "template", "query", "target"):
+            cli_args.extend(["--" + field, values[field]])
+        cli_bytes = subprocess.check_output(cli_args)
         assert native_bytes == expected, f"{fixture.name}: C++ differs from golden bytes"
         assert python_bytes == native_bytes, f"{fixture.name}: Python/C++ byte mismatch"
+        assert python_bytes == cli_bytes, f"{fixture.name}: Python/CLI byte mismatch"
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: test_prompt_contract.py NATIVE_RENDERER FIXTURE_DIR")
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) != 4:
+        raise SystemExit("usage: test_prompt_contract.py NATIVE_RENDERER KHOAI_QUERY FIXTURE_DIR")
+    main(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))

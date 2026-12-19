@@ -13,8 +13,12 @@ from tokenizer.train_bpe import train_tokenizer
 from tokenizer.export_vocab import export_vocab_to_bin
 
 
+GRAPH_PATH = PROCESSED_PATH.parent / "graph.json"
+
+
 def load_records(paths: list[Path]) -> list[dict]:
     records = []
+    graph_templates = None
     for path in paths:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
@@ -31,12 +35,24 @@ def load_records(paths: list[Path]) -> list[dict]:
                     "user": record.get("query"),
                     "assistant": record.get("target"),
                 }
+                if not isinstance(record.get("template"), str) or not record["template"]:
+                    raise ValueError(f"{path}:{number}: graph record requires nonempty template")
                 if (not isinstance(record.get("id"), str)
                         or not (record.get("node_id") is None or isinstance(record["node_id"], str))
                         or not (record.get("chain_node_ids") is None
                                 or (isinstance(record["chain_node_ids"], list)
                                     and all(isinstance(node, str) for node in record["chain_node_ids"])))):
                     raise ValueError(f"{path}:{number}: invalid graph record metadata")
+                if record.get("chain_node_ids"):
+                    if graph_templates is None:
+                        graph = json.loads(GRAPH_PATH.read_text(encoding="utf-8"))
+                        graph_templates = {node["id"]: node["template"] for node in graph["nodes"]}
+                    try:
+                        joined = " && ".join(graph_templates[node_id] for node_id in record["chain_node_ids"])
+                    except KeyError as exc:
+                        raise ValueError(f"{path}:{number}: unknown chain node {exc}") from exc
+                    if record["template"] != joined:
+                        raise ValueError(f"{path}:{number}: chain template differs from node templates")
             else:
                 values = {key: record.get(key, "") for key in ("system", "context", "user", "assistant")}
             if not all(isinstance(value, str) for value in values.values()) or not values["user"] or not values["assistant"]:
@@ -50,7 +66,8 @@ def load_records(paths: list[Path]) -> list[dict]:
 def prompt_for(record: dict[str, str]) -> str:
     system = record["system"] + "\n" if record["system"] else ""
     context = "<|context|>" + record["context"] if record["context"] else ""
-    return system + context + "<|query|>" + record["user"] + "<|response|>"
+    template = "<|template|>" + record["template"] if record.get("template") else ""
+    return system + context + template + "<|query|>" + record["user"] + "<|response|>"
 
 
 def encode_sft_sample(tokenizer: Tokenizer, record: dict[str, str], max_seq_len: int,
@@ -77,10 +94,19 @@ def build_dataset(paths: list[Path], profile: str, keep_tokenizer: bool,
         records = train_records + val_records
     else:
         records = load_records(paths)
+        if len(records) < 2:
+            raise ValueError("at least two records are needed for an SFT validation split")
+        record_split = max(1, min(len(records) - 1, int(len(records) * 0.9)))
+        train_records, val_records = records[:record_split], records[record_split:]
     PROCESSED_PATH.mkdir(parents=True, exist_ok=True)
     MODEL_PATH.mkdir(parents=True, exist_ok=True)
     corpus = PROCESSED_PATH / "_tokenizer_corpus.txt"
-    corpus.write_text("\n".join(prompt_for(r) + r["assistant"] for r in records), encoding="utf-8")
+    graph = json.loads(GRAPH_PATH.read_text(encoding="utf-8"))
+    graph_text = [value for node in graph["nodes"] for key in
+                  ("template", "summary", "summary_vi", "summary_en")
+                  if isinstance(value := node.get(key), str) and value]
+    corpus.write_text("\n".join([*(prompt_for(r) + r["assistant"] for r in records), *graph_text]),
+                      encoding="utf-8")
     if not keep_tokenizer or not TOKENIZER_JSON_PATH.exists():
         train_tokenizer([str(corpus)], save_path=str(TOKENIZER_JSON_PATH),
                         vocab_size=config.vocab_size)
@@ -118,6 +144,10 @@ def build_dataset(paths: list[Path], profile: str, keep_tokenizer: bool,
     sft_x.flush()
     sft_y.flush()
     config.save_metadata(PROCESSED_PATH / "config.json", profile)
+    (PROCESSED_PATH / "sft_splits.json").write_text(
+        json.dumps({"train": len(train_records), "val": len(val_records),
+                    "total": len(records), "max_seq_len": config.max_seq_len}, indent=2) + "\n",
+        encoding="utf-8")
     corpus.unlink(missing_ok=True)
     if preserve_splits:
         print(f"prepared {len(records)} records (train: {len(train_records)}, val: {len(val_records)})")

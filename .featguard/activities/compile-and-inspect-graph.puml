@@ -2,7 +2,7 @@
 title Validate, compile, and inspect KGRP v3
 start
 :Read curated or legacy JSON nodes and directed edges;
-:Validate IDs, templates, slots, aliases, tags, and edges;
+:Validate IDs, templates, expanded semantic slot types, aliases, tags, and edges;
 if (Validate only?) then (yes)
   :Report node and edge counts;
 else (no)

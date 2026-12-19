@@ -106,8 +106,8 @@ class KhoaiConfig:
                       self.n_kv_heads, self.d_ff, self.max_seq_len)
         if any(type(value) is not int or value <= 0 or value > 0xFFFFFFFF for value in dimensions):
             raise ValueError("profile dimensions must be positive uint32 values")
-        if self.vocab_size < 7 or self.vocab_size > 65535:
-            raise ValueError("vocab_size must fit uint16 tokens and the seven special tokens")
+        if self.vocab_size < 8 or self.vocab_size > 65535:
+            raise ValueError("vocab_size must fit uint16 tokens and the eight special tokens")
         if self.d_model % self.n_heads or self.n_heads % self.n_kv_heads:
             raise ValueError("attention head dimensions are incompatible")
         if (self.d_model // self.n_heads) % 2:
