@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
     std::vector<khoai::RetrievedNode> selected;
     graph.retrieve_context("git status", cfg, &selected, true);
     if (selected.size() != 1 || selected.front().id != diagnosis.candidates.front().id ||
-        std::abs(selected.front().score - diagnosis.candidates.front().score) > 1e-6) return 1;
+        std::abs(selected.front().score - diagnosis.candidates.front().score) > 1e-6 ||
+        selected.front().command_template != "Inspect repository changes") return 1;
     const auto rejected = graph.diagnose_retrieval("git status", 1000.0f);
     if (rejected.candidates.front().reason != "below_min_score") return 1;
     const auto filtered = graph.diagnose_retrieval("git docker", 0.0f);

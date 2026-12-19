@@ -5,7 +5,8 @@ start
 :Optionally load KGRP v1, v2, or v3 graph;
 :Set system prompt and validate query and output capacity;
 :Evaluate or retain cached system prefix;
-:Encode full user query and response marker;
+:Move a leading CWD line into optional context;
+:Keep the full user query for retrieval and generation;
 if (Graph loaded?) then (yes)
   :Read runtime retrieval settings;
   if (Legacy mode requested?) then (yes)
@@ -15,8 +16,10 @@ if (Graph loaded?) then (yes)
     :Gate intent bonus and scale other tools;
   endif
   :Traverse accepted nodes within configured limits;
+  :Read the first selected KGRP v3 command template;
   :Insert complete reference labels that fit in context;
 endif
+:Encode optional context, selected template, full query, and response marker;
 :Optionally log retrieval and prompt diagnostics;
 :Generate with repeat penalty and configured stop rules;
 :Return NUL-terminated response or error status;

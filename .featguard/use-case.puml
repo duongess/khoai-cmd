@@ -104,6 +104,7 @@ end note
 note right of CLI
   The wrapper uses an empty system prompt by default.
   Positional and environment prompts remain available.
+  CWD lines move into optional context before retrieval.
   Print-prompt renders exact graph corpus bytes without a model.
 end note
 Author --> Compile
@@ -146,6 +147,7 @@ CLI ..> Query : <<include>>
 CwdContext ..> CLI : <<extend>>
 StopRepeats ..> Query : <<extend>>
 Query ..> Retrieve : <<extend>>
+Query ..> Prepare : follows selected template layout
 Train ..> Export : <<include>>
 Edit ..> Compile : <<include>>
 Compile ..> ValidateGraph : <<include>>

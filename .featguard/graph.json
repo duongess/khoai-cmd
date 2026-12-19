@@ -34,7 +34,7 @@
     "c-api-engine": {
       "id": "c-api-engine",
       "name": "C ABI inference engine",
-      "description": "The C ABI retains its signatures, model and prompt behavior, and now consumes the runtime retriever's KGRP v3 tool-aware soft ranking when a v3 graph is loaded. Environment variables can override existing soft parameters or restore legacy retrieval.",
+      "description": "The C ABI retains its signatures and model behavior, consumes v3 soft retrieval, and renders the selected KGRP v3 command template in the graph corpus prompt layout. A leading CWD line moves into optional context.",
       "files": [
         "include/khoai_llm.h",
         "api/engine.cpp"
@@ -51,7 +51,7 @@
         "A model and vocabulary have matching vocabulary size, queries are synchronous, and caller-owned output is NUL-terminated.",
         "System prompt updates and reset invalidate cached prefix state; BOS is omitted by default and optional through KHOAI_ADD_BOS.",
         "The default retrieval path uses the runtime soft ranking with metadata indexing; KHOAI_W_DOMAIN, KHOAI_W_INTENT, KHOAI_ABS_FLOOR, and KHOAI_SCORE_RATIO override parameters, while KHOAI_RAG_LEGACY and KHOAI_NO_GRAPH_METADATA restore previous retrieval behavior.",
-        "Query context retains complete compact reference lines that fit before the full query and response marker; no qualifying nodes use the SFT query template without context.",
+        "Query context retains complete compact reference lines that fit; a leading CWD line is placed in context, the selected KGRP v3 template precedes the full query, and no selected template uses the legacy query layout.",
         "Generation stops on EOS, stop IDs, limits, or invalid logits; optional debug modes report token and retrieval details without altering visible output."
       ]
     },
@@ -116,7 +116,7 @@
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",
-      "description": "Prepares graph and legacy instruction corpora, renders graph prompts with templates, verifies chain template joins, includes graph templates and summaries in tokenizer training, exports an exact-size KVOC vocabulary, and writes masked SFT arrays with split metadata.",
+      "description": "Prepares graph and legacy instruction corpora, renders graph prompts with templates, isolates control markers before Metaspace BPE training, verifies merge boundaries, exports an exact-size KVOC vocabulary, and writes masked SFT arrays with split metadata.",
       "files": [
         "trainer/data/prepare_corpus.py",
         "trainer/tokenizer/train_bpe.py",
@@ -141,13 +141,14 @@
         "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response; template has ID 7.",
         "Graph records require a nonempty template; chain templates equal the graph node templates joined with ' \u0026\u0026 '.",
         "Graph SFT prompts include context, template, query, and response markers in that order; prompt and padding targets remain -100.",
-        "Tokenizer training includes every graph template and available summary field; SFT split metadata identifies the train and validation row boundary."
+        "Tokenizer training includes every graph template and available summary field; SFT split metadata identifies the train and validation row boundary.",
+        "All eight control tokens are registered before BPE training. Training corpus segments exclude complete control tokens and both control delimiters, and no BPE merge contains '\u003c|' or '|\u003e'."
       ]
     },
     "curated-workflow-graph": {
       "id": "curated-workflow-graph",
       "name": "Curated workflow graph",
-      "description": "Directed command graph with bilingual summaries, semantic typed slots, normalized placeholder names, fixed tldr example literals, domain metadata, and weighted procedural relationships.",
+      "description": "Directed command graph with bilingual summaries, semantic typed slots, domain metadata, and weighted procedural relationships. The git-status summary includes changed-file listing language that folds to unaccented Vietnamese retrieval terms.",
       "files": [
         "data/graph.json",
         "scripts/migrate_graph_slots.py"
@@ -327,7 +328,7 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native and Python tests cover directed traversal, legacy ranking diagnostics, graph schema validation, and KGRP v3 metadata, embedded seeds, aliases, tool penalties, intent gating, synonym expansion, and v1/v2 reader compatibility.",
+      "description": "Native and Python tests cover graph traversal, retrieval diagnostics, selected v3 template metadata, graph schema validation, and KGRP v3 scoring and compatibility.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
@@ -349,7 +350,7 @@
       "invariants": [
         "The sample graph contains three nodes and two directed edges from git-status.",
         "Legacy retrieval tests cover next_step traversal, max_hops, high minimum score, BM25 parity, and hard filter reasons.",
-        "V3 tests verify compiled tool, template, slots, summary, and seed fields; exact tool aliases and word boundaries; cross-tool score scaling; intent gating; synonym expansion; and v1/v2 readability.",
+        "V3 tests verify compiled tool, template, slots, summary, and seed fields, including the selected node template; exact tool aliases and word boundaries; cross-tool score scaling; intent gating; synonym expansion; and v1/v2 readability.",
         "The Q4 and transformer tests retain known numerical and cache checks.",
         "CMake compiles the sample graph before native retrieval tests when Python is available.",
         "Python graph tests reject slot mismatches, duplicate IDs, unresolved edge endpoints, and invalid metadata."
@@ -420,7 +421,7 @@
     "prompt-contract-verification": {
       "id": "prompt-contract-verification",
       "name": "Proposed prompt contract and byte parity verification",
-      "description": "Documents the adopted graph corpus prompt layout and verifies UTF-8 fixture bytes across Python, the standalone C++ renderer, and khoai_query --print-prompt without changing C ABI inference prompts.",
+      "description": "Documents the adopted graph corpus prompt layout and verifies UTF-8 fixture bytes across Python, standalone C++, and khoai_query --print-prompt; C ABI generation now applies that layout when a KGRP v3 template is selected.",
       "files": [
         "docs/prompt_contract.md",
         "tests/test_prompt_contract.py",
@@ -530,7 +531,7 @@
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "Reads KGRP v1, v2, and v3. KGRP v3 indexes tool, label plus summary, and embedded or external seed fields with separate BM25 length normalization and per-query channel normalization. It expands bilingual synonyms, detects whole-word diacritics-folded tool mentions, gates intent bonuses on lexical or tool evidence, and scales other tools by a configurable factor while retaining the legacy diagnostic path.",
+      "description": "Reads KGRP v1, v2, and v3, ranks v3 graph nodes with tool, label plus summary, and seed fields, and returns the selected v3 command template to the C ABI engine while retaining legacy diagnostics.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
@@ -543,7 +544,8 @@
         "The seed contribution is capped so nodes without indexed seeds retain their lexical ranking. Embedded v3 seeds are on by default; validated external seed manifests can override them and --no-seeds can disable them.",
         "A small tool alias table includes k8s to kubectl. Queries mentioning a graph tool scale other tools' scores by a configurable factor whose default is 0.3 without hard filtering them.",
         "An intent bonus requires a non-intent lexical match from an enabled field or a tool mention; a zero-weight field alone cannot qualify.",
-        "Legacy BM25 diagnostics and hard filters remain available. Retrieval context emits complete reference lines and preserves traversal limits."
+        "Legacy BM25 diagnostics and hard filters remain available. Retrieval context emits complete reference lines and preserves traversal limits.",
+        "Selected KGRP v3 nodes expose their serialized command template; v1 and v2 selections expose an empty template."
       ]
     },
     "runtime-tokenizer": {

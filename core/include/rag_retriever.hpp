@@ -68,6 +68,7 @@ struct RetrievedNode {
     std::string id;
     std::string label;
     double score;
+    std::string command_template;
 };
 
 struct CandidateDiagnostic {

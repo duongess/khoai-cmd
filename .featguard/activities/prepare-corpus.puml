@@ -18,7 +18,10 @@ endif
 if (Keep existing tokenizer and file exists?) then (yes)
   :Load existing Metaspace BPE;
 else (no)
-  :Train Metaspace BPE with fixed special token order;
+  :Register eight special tokens in fixed order;
+  :Split training corpus at control tokens and delimiters;
+  :Train Metaspace BPE on plain-text segments;
+  :Reject merges containing control delimiters;
   :Reserve unused control tokens to exact profile vocabulary size;
   :Assign template control token ID 7;
 endif

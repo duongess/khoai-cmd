@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 from tokenizers import Tokenizer, models, pre_tokenizers, decoders, trainers
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -9,6 +10,19 @@ from config import KhoaiConfig
 
 SPECIAL_TOKENS = ["<|pad|>", "<|bos|>", "<|eos|>", "<|unk|>",
                   "<|context|>", "<|query|>", "<|response|>", "<|template|>"]
+CONTROL_BOUNDARIES = re.compile(
+    "|".join(re.escape(token) for token in SPECIAL_TOKENS) + r"|<\||\|>"
+)
+
+
+def corpus_segments(corpus_files: list[str]):
+    """Yield plain text between control tokens and control delimiters."""
+    for corpus_file in corpus_files:
+        with open(corpus_file, encoding="utf-8") as source:
+            for line in source:
+                for segment in CONTROL_BOUNDARIES.split(line):
+                    if segment:
+                        yield segment
 
 
 def train_tokenizer(corpus_files: list[str], save_path: str = "trainer/tokenizer/khoai_tokenizer.json",
@@ -19,8 +33,10 @@ def train_tokenizer(corpus_files: list[str], save_path: str = "trainer/tokenizer
     tokenizer = Tokenizer(models.BPE(unk_token="<|unk|>"))
     tokenizer.pre_tokenizer = pre_tokenizers.Metaspace(replacement="▁")
     tokenizer.decoder = decoders.Metaspace(replacement="▁")
-    tokenizer.train(corpus_files, trainers.BpeTrainer(vocab_size=vocab_size,
-                    special_tokens=SPECIAL_TOKENS, show_progress=True))
+    tokenizer.add_special_tokens(SPECIAL_TOKENS)
+    tokenizer.train_from_iterator(corpus_segments(corpus_files),
+                                  trainer=trainers.BpeTrainer(vocab_size=vocab_size,
+                                      special_tokens=SPECIAL_TOKENS, show_progress=True))
     for index, token in enumerate(SPECIAL_TOKENS):
         if tokenizer.token_to_id(token) != index:
             raise RuntimeError("special token order changed")
@@ -32,6 +48,9 @@ def train_tokenizer(corpus_files: list[str], save_path: str = "trainer/tokenizer
     path = Path(save_path)
     data = json.loads(path.read_text(encoding="utf-8"))
     vocab = data["model"]["vocab"]
+    if any(marker in str(merge) for merge in data["model"]["merges"]
+           for marker in ("<|", "|>")):
+        raise RuntimeError("BPE learned a merge across a control delimiter")
     if len(vocab) > vocab_size:
         raise ValueError("corpus alphabet exceeds the selected vocabulary size")
     for token_id in range(len(vocab), vocab_size):

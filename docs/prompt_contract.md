@@ -1,6 +1,6 @@
 # Prompt contract
 
-This document specifies the prompt bytes used by graph corpus preparation and the `khoai_query --print-prompt` diagnostic renderer. The C ABI generation path still builds retrieval context independently.
+This document specifies the prompt bytes used by graph corpus preparation, the `khoai_query --print-prompt` diagnostic renderer, and C ABI generation when a KGRP v3 node is selected.
 
 ## Layout
 
@@ -24,4 +24,4 @@ Each `tests/fixtures/prompt_contract_*.fixture` file has exactly six UTF-8 lines
 
 ## Runtime boundary
 
-`trainer/data/prepare_corpus.py` requires a template on graph records and renders this layout. The CLI's `--print-prompt` path prints the same bytes without loading a model. `api/engine.cpp` still receives no selected template and builds graph context from retrieved labels; the CWD wrapper prefixes the query argument. KGRP v3 serializes graph templates for retrieval diagnostics, but the inference engine does not yet insert a selected template in generation prompts.
+`trainer/data/prepare_corpus.py` requires a template on graph records and renders this layout. The CLI's `--print-prompt` path prints the same bytes without loading a model. For generation with a selected KGRP v3 node, `api/engine.cpp` inserts that node's template before the query marker and includes complete retrieved reference lines that fit in optional context. A CWD line supplied by `scripts/query.sh` is moved from the query argument into that context before retrieval and generation. Without a selected v3 template, generation follows the optional-template path used by legacy records.

@@ -12,6 +12,7 @@ package "C ABI and CLI" {
     +debug_rag
     +stop_repeat_lines
     +query(config, output)
+    +render selected template and CWD context
   }
   class khoai_generation_config {
     +max_tokens
@@ -63,6 +64,7 @@ package "C++ inference core" {
     +id
     +label
     +score
+    +command_template
   }
   class CandidateDiagnostic {
     +id
@@ -152,9 +154,11 @@ package "Python training and tools" {
     +write_sft_splits()
   }
   class "Metaspace BPE trainer" as BPETrainer {
+    +corpus_segments(corpus_files)
     +train_tokenizer()
     +reserve_unused_tokens()
     +template token ID 7
+    +reject control delimiter merges
   }
   class "Vocabulary exporter" as VocabExporter {
     +export_vocab_to_bin()

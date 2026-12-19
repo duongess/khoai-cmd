@@ -20,7 +20,8 @@ if (Retrieve-only?) then (yes)
   stop
 endif
 :Resolve model, vocabulary, graph, and query paths;
-:Apply optional CWD and explicit system prompt;
+:Apply optional CWD line and explicit system prompt;
+:Move the CWD line into prompt context during generation;
 :Create engine, load matching artifacts, and reset session;
 :Apply generation and retrieval environment settings;
 :Run one query with runtime soft retrieval;

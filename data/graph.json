@@ -559,7 +559,7 @@
       "tool": "git",
       "label": "Inspect working tree / Xem trạng thái Git",
       "command": "git status --short --branch",
-      "summary": "Kiểm tra tệp đã sửa, đã stage và nhánh hiện tại bằng git status --short --branch.",
+      "summary": "Kiểm tra tệp đã sửa, đã stage và nhánh hiện tại bằng git status --short --branch. Liệt kê các file thay đổi trong Git.",
       "tags": [
         "git",
         "status"

@@ -9,6 +9,7 @@ repeat
   :Compare Python bytes with golden expected bytes;
   :Compare Python bytes with both C++ stdout byte streams;
 repeat while (More fixtures?) is (yes)
-:Report prompt byte parity without changing production renderers;
+:Report prompt byte parity;
+:Verify runtime diagnostics include the selected template and optional CWD context;
 stop
 @enduml

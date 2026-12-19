@@ -683,8 +683,13 @@ std::string RagRetriever::retrieve_context(const std::string& query, const Retri
         result += graph_string(node.id);
         result += "; mô tả và lệnh: ";
         result += graph_string(node.content);
-        if (selected) selected->push_back({std::string(graph_string(node.id)),
-                                          std::string(graph_string(node.label)), relevance[step.node]});
+        if (selected) {
+            const std::string command_template = nodes_v3_ ?
+                std::string(graph_string(nodes_v3_[step.node].command_template)) : "";
+            selected->push_back({std::string(graph_string(node.id)),
+                                 std::string(graph_string(node.label)), relevance[step.node],
+                                 command_template});
+        }
         ++emitted;
         if (step.depth >= config.max_hops) continue;
         for (uint64_t e = csr_[step.node]; e < csr_[step.node + 1]; ++e) {
