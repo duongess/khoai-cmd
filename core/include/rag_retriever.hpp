@@ -73,7 +73,9 @@ public:
     std::string retrieve_context(const std::string& query, const RetrievalConfig& config = {},
                                  std::vector<RetrievedNode>* selected = nullptr,
                                  bool require_intent_match = false) const;
-    RetrievalDiagnostics diagnose_retrieval(const std::string& query, float min_score) const;
+    RetrievalDiagnostics diagnose_retrieval(const std::string& query, float min_score,
+                                            bool domain_filter = true,
+                                            bool intent_filter = true) const;
     std::size_t node_count() const noexcept { return header_ ? header_->node_count : 0; }
 
 private:

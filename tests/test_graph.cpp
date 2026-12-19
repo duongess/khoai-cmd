@@ -40,5 +40,14 @@ int main(int argc, char** argv) {
                                   [](const auto& item) { return item.id == "git-status"; });
     if (docker == filtered.candidates.end() || docker->reason != "domain_filter" ||
         git == filtered.candidates.end() || git->reason != "intent_filter") return 1;
+    const auto no_intent = graph.diagnose_retrieval("git docker", 0.0f, true, false);
+    const auto no_intent_git = std::find_if(no_intent.candidates.begin(), no_intent.candidates.end(),
+                                            [](const auto& item) { return item.id == "git-status"; });
+    if (no_intent_git == no_intent.candidates.end() || no_intent_git->reason != "accepted") return 1;
+    const auto pure_bm25 = graph.diagnose_retrieval("git docker", 0.0f, false, false);
+    const auto pure_docker = std::find_if(pure_bm25.candidates.begin(), pure_bm25.candidates.end(),
+                                          [](const auto& item) { return item.id == "docker-ps"; });
+    if (pure_docker == pure_bm25.candidates.end() || pure_docker->reason != "accepted" ||
+        pure_docker->score != docker->score) return 1;
     return 0;
 }

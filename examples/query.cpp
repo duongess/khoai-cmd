@@ -40,10 +40,25 @@ void json_string(std::string_view value) {
 int retrieve_only(int argc, char** argv) {
     std::size_t top_k = 5;
     bool json = false;
+    bool domain_filter = true;
+    bool intent_filter = true;
+    std::optional<float> min_score_override;
     std::vector<std::string_view> positional;
     for (int i = 2; i < argc; ++i) {
         const std::string_view arg(argv[i]);
         if (arg == "--json") json = true;
+        else if (arg == "--no-domain-filter") domain_filter = false;
+        else if (arg == "--no-intent-filter") intent_filter = false;
+        else if (arg == "--min-score" && i + 1 < argc) {
+            const char* value = argv[++i];
+            char* end = nullptr;
+            const float parsed = std::strtof(value, &end);
+            if (end == value || *end || !std::isfinite(parsed) || parsed < 0) {
+                std::cerr << "invalid --min-score\n";
+                return 2;
+            }
+            min_score_override = parsed;
+        }
         else if (arg == "--top-k" && i + 1 < argc) {
             const char* value = argv[++i];
             char* end = nullptr;
@@ -60,11 +75,12 @@ int retrieve_only(int argc, char** argv) {
         } else positional.push_back(arg);
     }
     if (!json || positional.size() != 2) {
-        std::cerr << "usage: khoai_query --retrieve-only --top-k 5 --json GRAPH.kgraph QUERY\n";
+        std::cerr << "usage: khoai_query --retrieve-only --top-k 5 --json "
+                     "[--min-score N] [--no-domain-filter] [--no-intent-filter] GRAPH.kgraph QUERY\n";
         return 2;
     }
     float min_score = 16.0f;
-    if (const char* value = std::getenv("KHOAI_MIN_SCORE")) {
+    if (const char* value = min_score_override ? nullptr : std::getenv("KHOAI_MIN_SCORE")) {
         char* end = nullptr;
         min_score = std::strtof(value, &end);
         if (end == value || *end || !std::isfinite(min_score) || min_score < 0) {
@@ -72,16 +88,21 @@ int retrieve_only(int argc, char** argv) {
             return 2;
         }
     }
+    if (min_score_override) min_score = *min_score_override;
     khoai::RagRetriever graph;
     if (!graph.load_graph(std::string(positional[0]))) {
         std::cerr << "failed to load graph\n";
         return 1;
     }
-    const auto report = graph.diagnose_retrieval(std::string(positional[1]), min_score);
+    const auto report = graph.diagnose_retrieval(std::string(positional[1]), min_score,
+                                                  domain_filter, intent_filter);
     std::cout << std::setprecision(10) << "{\"query\":";
     json_string(positional[1]);
     std::cout << ",\"min_score\":" << report.min_score << ",\"top_score\":" << report.top_score
-              << ",\"top_k\":" << top_k << ",\"folded_query_tokens\":[";
+              << ",\"top_k\":" << top_k
+              << ",\"domain_filter\":" << (domain_filter ? "true" : "false")
+              << ",\"intent_filter\":" << (intent_filter ? "true" : "false")
+              << ",\"folded_query_tokens\":[";
     for (std::size_t i = 0; i < report.folded_query_tokens.size(); ++i) {
         if (i) std::cout << ',';
         json_string(report.folded_query_tokens[i]);
@@ -114,7 +135,8 @@ int main(int argc, char** argv) {
         return retrieve_only(argc, argv);
     if (argc < 5) {
         std::cerr << "usage: khoai_query MODEL.bin VOCAB.bin GRAPH.kgraph QUERY [SYSTEM_PROMPT]\n"
-                  << "   or: khoai_query --retrieve-only --top-k 5 --json GRAPH.kgraph QUERY\n";
+                  << "   or: khoai_query --retrieve-only --top-k 5 --json "
+                     "[--min-score N] [--no-domain-filter] [--no-intent-filter] GRAPH.kgraph QUERY\n";
         return 2;
     }
     size_t arena_bytes = 0; // Zero preserves the C ABI's 420 MiB default.

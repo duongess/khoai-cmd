@@ -185,7 +185,8 @@ bool RagRetriever::load_graph(const std::string& path) {
     return true;
 }
 
-RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, float min_score) const {
+RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, float min_score,
+                                                      bool domain_filter, bool intent_filter) const {
     RetrievalDiagnostics report{min_score, 0.0, tokenize_normalized(normalize_vi_ascii(query)), {}};
     if (!header_ || doc_lengths_.empty()) return report;
     const auto& terms = report.folded_query_tokens;
@@ -231,9 +232,12 @@ RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, 
         const std::string id(graph_string(nodes_[i].id));
         std::string reason;
         if (!(score > 0) || score < min_score) reason = "below_min_score";
-        else if (!domain.empty() && !std::string_view(id).starts_with(domain)) reason = "domain_filter";
-        else if (std::string_view(id).starts_with("vague-") ||
-                 std::string_view(id).starts_with("scaffold-") || intent_terms.empty()) reason = "intent_filter";
+        else if (domain_filter && !domain.empty() && !std::string_view(id).starts_with(domain))
+            reason = "domain_filter";
+        else if (intent_filter && (std::string_view(id).starts_with("vague-") ||
+                 std::string_view(id).starts_with("scaffold-") || intent_terms.empty()))
+            reason = "intent_filter";
+        else if (!intent_filter) reason = "accepted";
         else {
             const auto label_terms = tokenize_normalized(normalize_vi_ascii(
                 id + " " + std::string(graph_string(nodes_[i].label))));

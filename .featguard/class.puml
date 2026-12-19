@@ -28,7 +28,7 @@ package "C ABI and CLI" {
   class khoai_query <<CLI>> {
     +system prompt, generation, and retrieval overrides
     +optional CWD context and arena size
-    +retrieve_only(graph, query, top_k, json)
+    +retrieve_only(graph, query, top_k, json, filters)
   }
 }
 package "C++ inference core" {
@@ -51,7 +51,7 @@ package "C++ inference core" {
   class RagRetriever {
     +load_graph(path)
     +retrieve_context(query, config, selected, strict)
-    +diagnose_retrieval(query, min_score)
+    +diagnose_retrieval(query, min_score, domain_filter, intent_filter)
   }
   class RetrievedNode {
     +id
@@ -204,6 +204,7 @@ package "Template and verification" {
   class RetrievalEvaluator <<Python>> {
     +positive_records(path)
     +evaluate(input, graph, query_cli)
+    +print_tables(report)
   }
   class ParityVerifier <<Python>> {
     +verify_artifacts()

@@ -4,12 +4,15 @@ start
 :Read test_auto.jsonl positive records with node IDs;
 :Exclude ood and chat scenarios;
 repeat
-  :Run model-free retrieve-only JSON for the query with top-k five;
-  :Compare node_id with accepted ranks one and five;
-  :Record language, noise, scenario, and target rejection reason;
+  :Run model-free retrieve-only JSON with top-k five for A, B, C, and D;
+  :Compare node_id with accepted ranks one and five for each configuration;
+  :Record language, noise, and scenario;
+  :Classify A failures by threshold, domain, intent, rank, or zero score;
+  :Record D gold-node BM25 rank or zero score;
 repeat while (More eligible records?) is (yes)
-:Compute overall and grouped recall at one and five;
+:Compute overall and grouped recall at one and five for each configuration;
 :Select thirty misses with lowest target BM25 scores;
-:Print or write JSON report;
+:Write data/processed/retrieval_eval.json;
+:Print recall, A failure, and D rank tables;
 stop
 @enduml

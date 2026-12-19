@@ -101,6 +101,10 @@ App --> Prompt
 App --> Query
 User --> CLI
 User --> Diagnose
+note right of RetrieveOnly
+  Optional score, domain, and intent ablations
+  preserve the default generation path.
+end note
 User --> RetrieveOnly
 Trainer --> EvalRetrieval
 EvalRetrieval ..> RetrieveOnly : <<include>>

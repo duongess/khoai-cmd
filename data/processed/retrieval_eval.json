@@ -1,0 +1,718 @@
+{
+  "input": "/home/duongess/projects/khoai-cmd/data/processed/test_auto.jsonl",
+  "graph": "/home/duongess/projects/khoai-cmd/data/graph.kgraph",
+  "configs": {
+    "A_default": {
+      "flags": [],
+      "min_score": 16,
+      "overall": {
+        "count": 4683,
+        "recall@1": 0.17104420243433696,
+        "recall@5": 0.20093956865257315
+      },
+      "by_lang": {
+        "en": {
+          "count": 1144,
+          "recall@1": 0.11188811188811189,
+          "recall@5": 0.12325174825174826
+        },
+        "mix": {
+          "count": 445,
+          "recall@1": 0.2943820224719101,
+          "recall@5": 0.3415730337078652
+        },
+        "vi": {
+          "count": 1870,
+          "recall@1": 0.08342245989304813,
+          "recall@5": 0.0962566844919786
+        },
+        "vi_nodau": {
+          "count": 1224,
+          "recall@1": 0.315359477124183,
+          "recall@5": 0.38235294117647056
+        }
+      },
+      "by_is_noisy": {
+        "false": {
+          "count": 4248,
+          "recall@1": 0.1756120527306968,
+          "recall@5": 0.20527306967984935
+        },
+        "true": {
+          "count": 435,
+          "recall@1": 0.12643678160919541,
+          "recall@5": 0.15862068965517243
+        }
+      },
+      "by_scenario": {
+        "chain": {
+          "count": 22,
+          "recall@1": 0.6363636363636364,
+          "recall@5": 0.7727272727272727
+        },
+        "cwd": {
+          "count": 716,
+          "recall@1": 0.16899441340782123,
+          "recall@5": 0.19972067039106145
+        },
+        "missing_arg": {
+          "count": 180,
+          "recall@1": 0.05555555555555555,
+          "recall@5": 0.07777777777777778
+        },
+        "single": {
+          "count": 2547,
+          "recall@1": 0.17667844522968199,
+          "recall@5": 0.2049469964664311
+        },
+        "slot_fill": {
+          "count": 1218,
+          "recall@1": 0.16912972085385877,
+          "recall@5": 0.20114942528735633
+        }
+      },
+      "failure_counts": {
+        "below_min_score": 2914,
+        "domain_filter": 143,
+        "intent_filter": 273,
+        "ranked_gt_5": 20,
+        "score_0": 392
+      },
+      "worst_misses": [
+        {
+          "record_id": "0145b039b2372f350f38",
+          "query": "Bật hai quyền truy cập đọc ghi dành cho owner ../release3.",
+          "node_id": "tldr-common-chmod-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 13.80114286,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0173d91677f142b6251a",
+          "query": "Tra tên của tất cả tín hiệu hệ thống.",
+          "node_id": "tldr-common-kill-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "cwd",
+          "target_score": 0,
+          "top_score": 17.84070951,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "01fd197d9152acf4bb9e",
+          "query": "Filter the plugin catalog to category report6.",
+          "node_id": "tldr-common-ansible-doc-2",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 6.953960229,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0240c5a30ba597d9a7cb",
+          "query": "Launch the app using feature set my file92.",
+          "node_id": "tldr-common-cargo-run-4",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 9.208162968,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "026e9f548614eca3981d",
+          "query": "Take away publishing control over feature44 from customer-65.",
+          "node_id": "tldr-common-cargo-owner-2",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 6.301193162,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "02ea2aed49b78067b76a",
+          "query": "Lọc bỏ dòng khớp service88, giữ phần còn lại.",
+          "node_id": "tldr-common-rg-8",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 12.28577105,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0380549f23bfc6940291",
+          "query": "Team vừa build kiến trúc mới, hãy ghép chore/local-39 vào release/api-38.",
+          "node_id": "tldr-common-docker-buildx-imagetools-7",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 16.34327719,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0455b6dfaf77f1ee7ee3",
+          "query": "Chủ đọc ghi path ./backup2",
+          "node_id": "tldr-common-chmod-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 7.802151647,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0508bb2d345149784731",
+          "query": "Let /tmp/test_run0 overwrite a same-named file immediately.",
+          "node_id": "tldr-common-mv-4",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "cwd",
+          "target_score": 0,
+          "top_score": 9.849324534,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0533491c674847ab5f2a",
+          "query": "Cập nhật token CLI mà không mất các scope đang được cấp.",
+          "node_id": "tldr-common-gh-auth-6",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 17.85921426,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": [
+            "tldr-common-aws-accessanalyzer-5",
+            "tldr-common-gh-label-5",
+            "tldr-linux-apt-get-1"
+          ]
+        },
+        {
+          "record_id": "05511b6a9e378bbb5c1b",
+          "query": "Xóa cả container lẫn network, image, volume khi tắt dịch vụ. giup 1",
+          "node_id": "tldr-common-docker-compose-6",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 15.19254766,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "06be122b8bb82d666582",
+          "query": "Prompt me to confirm deletion of issue category local-79.",
+          "node_id": "tldr-common-gh-label-4",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 12.87948261,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "071c9923c36cf7b4a191",
+          "query": "In trợ giúp riêng về staging23 trong trình quản lý Rust.",
+          "node_id": "tldr-common-cargo-help-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 17.41198929,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": [
+            "git-checkout-return"
+          ]
+        },
+        {
+          "record_id": "079ffa9f1adb2c05dac6",
+          "query": "Thực hiện những bước gắn feature/config.v2-36 trong worker77.",
+          "node_id": "tldr-common-ansible-playbook-5",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 9.652102417,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0845fb84b149500badc6",
+          "query": "Bỏ dòng đơn, giữ các nhóm trùng trong file ../release3.",
+          "node_id": "tldr-common-uniq-3",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 15.69507959,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "086eb279de728cea614e",
+          "query": "I need the C compiler warnings during the buid.",
+          "node_id": "cpp-compiler",
+          "lang": "en",
+          "is_noisy": true,
+          "scenario": "cwd",
+          "target_score": 0,
+          "top_score": 9.328843175,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "08e5e188c29f36c220ee",
+          "query": "Đầy đủ quyền file",
+          "node_id": "tldr-common-ls-4",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 9.401197894,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0b01c005c9c31d122e60",
+          "query": "Dọn builder không hỏi.",
+          "node_id": "tldr-common-docker-buildx-rm-3",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 13.47198611,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0c077b2e1f287a248c27",
+          "query": "I need the C compiler warnings during the build. please 1 please 2",
+          "node_id": "cpp-compiler",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 9.328843175,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0c43c7c798e90a6043c1",
+          "query": "Loại nhãn alpha-60 của kho hiện tại, cần xác nhận trước.",
+          "node_id": "tldr-common-gh-label-4",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 17.58704425,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0ce52547677a6782120b",
+          "query": "Đưa gói cache-7 trong repo report-6 lên cluster dưới tên customer-5.",
+          "node_id": "tldr-common-helm-install-1",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 9.205549667,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0e144c5a61bff1a78624",
+          "query": "Vừa sửa một executable trng workspace, cần thử riêng nó. name worker-17",
+          "node_id": "tldr-common-cargo-run-2",
+          "lang": "vi",
+          "is_noisy": true,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 12.03056822,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0e86ce57273402f8440c",
+          "query": "Displ ay detailed usage of .",
+          "node_id": "tldr-common-cargo-help-2",
+          "lang": "en",
+          "is_noisy": true,
+          "scenario": "missing_arg",
+          "target_score": 0,
+          "top_score": 7.635643536,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0ed6445ffb30e3fb3347",
+          "query": "Tôi đang đối chiếu dịch vụ với PID trên các cổng chờ kết nối.",
+          "node_id": "tldr-common-netstat-7",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 15.90262971,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "0ef24a9660d454d634c9",
+          "query": "Cắt lịch sử thông báo của local-79 còn năm dòng cuối.",
+          "node_id": "tldr-common-docker-container-logs-3",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "cwd",
+          "target_score": 0,
+          "top_score": 14.07769747,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "1224639da929f95fa29b",
+          "query": "Thử binary với cấu hình tối giản của dự án. giup 1 giup 2",
+          "node_id": "tldr-common-cargo-run-5",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 19.01852712,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": [
+            "cwd-cpp-cmake",
+            "cwd-cpp-cmake-cmake-build"
+          ]
+        },
+        {
+          "record_id": "1234c2331f613ba6985c",
+          "query": "End the active lifecycle of board 12 for cấu_hình93.",
+          "node_id": "tldr-common-gh-project-7",
+          "lang": "en",
+          "is_noisy": false,
+          "scenario": "slot_fill",
+          "target_score": 0,
+          "top_score": 9.607138702,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "12752dc86fe21623d4cb",
+          "query": "Loại staging63 hiện có những plugin nào?",
+          "node_id": "tldr-common-ansible-doc-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 8.425774126,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "12a449bfba2418447a6a",
+          "query": "Hủy token publish gắn với kho package du-lieu-51.",
+          "node_id": "tldr-common-cargo-logout-2",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 11.70538358,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": []
+        },
+        {
+          "record_id": "1391a7ad9d7cb4e0b447",
+          "query": "Khi rà tài khoản hệ thống, hãy xếp UID trước rồi GID sau.",
+          "node_id": "tldr-common-sort-6",
+          "lang": "vi",
+          "is_noisy": false,
+          "scenario": "single",
+          "target_score": 0,
+          "top_score": 16.49119245,
+          "rejection_reason": "below_min_score",
+          "accepted_rank": null,
+          "retrieved_top5": [
+            "cwd-kotlin-gradle-gradle-system",
+            "jvm-maven-gradle-gradle-system"
+          ]
+        }
+      ]
+    },
+    "B_min_score_0": {
+      "flags": [
+        "--min-score",
+        "0"
+      ],
+      "min_score": 0,
+      "overall": {
+        "count": 4683,
+        "recall@1": 0.22378816997651077,
+        "recall@5": 0.33739056160580827
+      },
+      "by_lang": {
+        "en": {
+          "count": 1144,
+          "recall@1": 0.2202797202797203,
+          "recall@5": 0.32255244755244755
+        },
+        "mix": {
+          "count": 445,
+          "recall@1": 0.3325842696629214,
+          "recall@5": 0.44719101123595506
+        },
+        "vi": {
+          "count": 1870,
+          "recall@1": 0.12941176470588237,
+          "recall@5": 0.2192513368983957
+        },
+        "vi_nodau": {
+          "count": 1224,
+          "recall@1": 0.33169934640522875,
+          "recall@5": 0.4918300653594771
+        }
+      },
+      "by_is_noisy": {
+        "false": {
+          "count": 4248,
+          "recall@1": 0.2278719397363465,
+          "recall@5": 0.3418079096045198
+        },
+        "true": {
+          "count": 435,
+          "recall@1": 0.1839080459770115,
+          "recall@5": 0.2942528735632184
+        }
+      },
+      "by_scenario": {
+        "chain": {
+          "count": 22,
+          "recall@1": 0.6363636363636364,
+          "recall@5": 0.8181818181818182
+        },
+        "cwd": {
+          "count": 716,
+          "recall@1": 0.2122905027932961,
+          "recall@5": 0.3226256983240223
+        },
+        "missing_arg": {
+          "count": 180,
+          "recall@1": 0.12777777777777777,
+          "recall@5": 0.2611111111111111
+        },
+        "single": {
+          "count": 2547,
+          "recall@1": 0.23243031016882607,
+          "recall@5": 0.3431488025127601
+        },
+        "slot_fill": {
+          "count": 1218,
+          "recall@1": 0.21921182266009853,
+          "recall@5": 0.3366174055829228
+        }
+      }
+    },
+    "C_no_intent_filter": {
+      "flags": [
+        "--min-score",
+        "0",
+        "--no-intent-filter"
+      ],
+      "min_score": 0,
+      "overall": {
+        "count": 4683,
+        "recall@1": 0.27802690582959644,
+        "recall@5": 0.4326286568439035
+      },
+      "by_lang": {
+        "en": {
+          "count": 1144,
+          "recall@1": 0.2770979020979021,
+          "recall@5": 0.4493006993006993
+        },
+        "mix": {
+          "count": 445,
+          "recall@1": 0.40898876404494383,
+          "recall@5": 0.5101123595505618
+        },
+        "vi": {
+          "count": 1870,
+          "recall@1": 0.17058823529411765,
+          "recall@5": 0.32245989304812833
+        },
+        "vi_nodau": {
+          "count": 1224,
+          "recall@1": 0.3954248366013072,
+          "recall@5": 0.5571895424836601
+        }
+      },
+      "by_is_noisy": {
+        "false": {
+          "count": 4248,
+          "recall@1": 0.2801318267419962,
+          "recall@5": 0.4357344632768362
+        },
+        "true": {
+          "count": 435,
+          "recall@1": 0.2574712643678161,
+          "recall@5": 0.40229885057471265
+        }
+      },
+      "by_scenario": {
+        "chain": {
+          "count": 22,
+          "recall@1": 0.6363636363636364,
+          "recall@5": 0.9545454545454546
+        },
+        "cwd": {
+          "count": 716,
+          "recall@1": 0.26675977653631283,
+          "recall@5": 0.42178770949720673
+        },
+        "missing_arg": {
+          "count": 180,
+          "recall@1": 0.19444444444444445,
+          "recall@5": 0.34444444444444444
+        },
+        "single": {
+          "count": 2547,
+          "recall@1": 0.2862190812720848,
+          "recall@5": 0.4361994503337259
+        },
+        "slot_fill": {
+          "count": 1218,
+          "recall@1": 0.2733990147783251,
+          "recall@5": 0.4351395730706076
+        }
+      }
+    },
+    "D_pure_bm25": {
+      "flags": [
+        "--min-score",
+        "0",
+        "--no-domain-filter",
+        "--no-intent-filter"
+      ],
+      "min_score": 0,
+      "overall": {
+        "count": 4683,
+        "recall@1": 0.30898996369848386,
+        "recall@5": 0.4962630792227205
+      },
+      "by_lang": {
+        "en": {
+          "count": 1144,
+          "recall@1": 0.30856643356643354,
+          "recall@5": 0.5
+        },
+        "mix": {
+          "count": 445,
+          "recall@1": 0.46741573033707867,
+          "recall@5": 0.6337078651685393
+        },
+        "vi": {
+          "count": 1870,
+          "recall@1": 0.18342245989304812,
+          "recall@5": 0.3502673796791444
+        },
+        "vi_nodau": {
+          "count": 1224,
+          "recall@1": 0.44362745098039214,
+          "recall@5": 0.6658496732026143
+        }
+      },
+      "by_is_noisy": {
+        "false": {
+          "count": 4248,
+          "recall@1": 0.3128531073446328,
+          "recall@5": 0.501412429378531
+        },
+        "true": {
+          "count": 435,
+          "recall@1": 0.271264367816092,
+          "recall@5": 0.4459770114942529
+        }
+      },
+      "by_scenario": {
+        "chain": {
+          "count": 22,
+          "recall@1": 0.6363636363636364,
+          "recall@5": 0.9545454545454546
+        },
+        "cwd": {
+          "count": 716,
+          "recall@1": 0.30307262569832405,
+          "recall@5": 0.49441340782122906
+        },
+        "missing_arg": {
+          "count": 180,
+          "recall@1": 0.21666666666666667,
+          "recall@5": 0.4222222222222222
+        },
+        "single": {
+          "count": 2547,
+          "recall@1": 0.31566548881036516,
+          "recall@5": 0.4966627404789949
+        },
+        "slot_fill": {
+          "count": 1218,
+          "recall@1": 0.30623973727422005,
+          "recall@5": 0.49917898193760263
+        }
+      },
+      "gold_rank_distribution": {
+        "top1": 1447,
+        "top5": 2324,
+        "top10": 2745,
+        "top20": 3165,
+        "top50": 3624,
+        "rank_gt_50": 667,
+        "score_0_or_not_matched": 392
+      }
+    }
+  }
+}

@@ -301,7 +301,7 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, directed graph retrieval, and diagnostic score and rejection parity. Python tests verify legacy and curated graph compilation, migration, tldr expansion, and validation failures.",
+      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, directed graph retrieval, diagnostic score parity, and optional retrieval filter ablations. Python tests verify legacy and curated graph compilation, migration, tldr expansion, and validation failures.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
@@ -328,7 +328,8 @@
         "Python tests reject mismatched or duplicate slots, duplicate node IDs, unresolved edge endpoints, and invalid eleven-field metadata, and verify migrated curated and legacy graphs compile.",
         "Python tests verify that eleven-field metadata and typed slot details do not change KGRP v1 bytes compared with equivalent eight-field nodes.",
         "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion.",
-        "Native graph tests verify diagnostic BM25 scores and accepted candidates agree with strict retrieval, and cover below_min_score, domain_filter, and intent_filter reasons."
+        "Native graph tests verify diagnostic BM25 scores and accepted candidates agree with strict retrieval, and cover below_min_score, domain_filter, and intent_filter reasons.",
+        "Native graph tests verify that disabling the intent or domain diagnostic filter changes eligibility without changing BM25 scores."
       ]
     },
     "offline-sft-corpus": {
@@ -412,7 +413,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The reference CLI loads matching artifacts for generation and offers a model-free retrieve-only JSON diagnostic mode. Generation retains the empty default system prompt, conservative one-node RAG, explicit prompts, overrides, and peak RSS reporting.",
+      "description": "The reference CLI loads matching artifacts for generation and offers a model-free retrieve-only JSON diagnostic mode with optional score, domain, and intent filter ablations. Generation defaults and prompt behavior remain unchanged.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -432,15 +433,18 @@
         "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query.",
         "KHOAI_DEBUG_RAG=1 logs selected node scores and the exact assembled prompt to stderr.",
         "The additive --retrieve-only --top-k N --json GRAPH.kgraph QUERY mode loads only the graph, uses the same default min_score 16.0 or KHOAI_MIN_SCORE override, and emits JSON without creating an engine or loading a model.",
-        "Retrieve-only JSON includes every graph node in descending BM25 order with id, score, and reason, plus min_score, highest raw BM25 score, folded query tokens, top_k, and the first top_k accepted IDs. Reasons are below_min_score, domain_filter, intent_filter, or accepted."
+        "Retrieve-only JSON includes every graph node in descending BM25 order with id, score, and reason, plus min_score, highest raw BM25 score, folded query tokens, top_k, and the first top_k accepted IDs. Reasons are below_min_score, domain_filter, intent_filter, or accepted.",
+        "Retrieve-only accepts --min-score N, --no-domain-filter, and --no-intent-filter. Explicit --min-score overrides KHOAI_MIN_SCORE; omitted flags retain min_score 16 or the environment override and keep both strict filters enabled.",
+        "Retrieve-only JSON reports whether domain and intent filters were enabled. These options do not change the normal model generation path."
       ]
     },
     "retrieval-evaluation": {
       "id": "retrieval-evaluation",
       "name": "Graph retrieval evaluation",
-      "description": "Runs model-free retrieve-only diagnostics for positive cmd-s test records and reports recall at one and five overall and by language, query noise, and scenario with the thirty lowest-scoring misses.",
+      "description": "Runs four model-free retrieval configurations on every eligible positive cmd-s test record, saves a JSON report in the repository, and prints recall tables, default failure reasons, and pure-BM25 gold rank distribution.",
       "files": [
-        "scripts/eval_retrieval.py"
+        "scripts/eval_retrieval.py",
+        "data/processed/retrieval_eval.json"
       ],
       "dependsOn": [
         "query-cli",
@@ -452,13 +456,18 @@
         "Only records with a string node_id, pair_type positive, and scenario other than ood or chat are evaluated; each record uses its query text and requests the top five accepted nodes.",
         "Recall at one and five compares the record node_id with the first one or five accepted IDs; output includes counts and rates overall and by lang, is_noisy, and scenario.",
         "The report includes the thirty misses with the lowest target BM25 scores, each with target score, top score, rejection reason, accepted rank when applicable, and retrieved top-five IDs.",
-        "Evaluation invokes retrieve-only without loading a model and fails clearly on CLI errors, missing graph target nodes, or inconsistent reported min_score."
+        "Evaluation invokes retrieve-only without loading a model and fails clearly on CLI errors, missing graph target nodes, or inconsistent reported min_score.",
+        "The four configurations are A with default score and filters, B with min_score zero, C with min_score zero and no intent filter, and D with min_score zero and neither domain nor intent filter; the evaluator clears an inherited KHOAI_MIN_SCORE for a reproducible A baseline.",
+        "For each configuration, the report contains recall at one and five overall and grouped by lang, is_noisy, and scenario, and the script prints the same tables.",
+        "Config A reports mutually exclusive failure counts for positive scores below the minimum, domain filter, intent filter, accepted rank beyond five, and zero score; the counts plus hits at five equal evaluated records.",
+        "Config D reports cumulative top-one, top-five, top-ten, top-twenty, and top-fifty gold ranks, rank beyond fifty, and score-zero or unmatched counts; top-fifty plus the last two buckets equals evaluated records.",
+        "The evaluator writes data/processed/retrieval_eval.json by default and retains thirty lowest-scoring A misses with rejection reasons."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and exposes model-free diagnostics for every node.",
+      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and exposes model-free diagnostics with optional filter ablations.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
@@ -471,7 +480,9 @@
         "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference mode traverses only nodes that pass score and intent filtering.",
         "Legacy retrieved context emits one complete Nút đồ thị line per selected node using stored node ID and content; selected metadata reports node ID, label, and score without partial edge annotations.",
         "diagnose_retrieval uses the same token folding, BM25 formula, threshold, domain prefix gate, and intent matching rules as strict retrieve_context; it reports every graph node with a score and one of below_min_score, domain_filter, intent_filter, or accepted.",
-        "Diagnostic candidates are sorted by descending raw BM25 score with graph index tie breaking; top_score is the highest raw score, and zero-score nodes are below_min_score even when the configured minimum is zero."
+        "Diagnostic candidates are sorted by descending raw BM25 score with graph index tie breaking; top_score is the highest raw score, and zero-score nodes are below_min_score even when the configured minimum is zero.",
+        "Diagnostic flags may disable domain or intent rejection independently while retaining folded query terms, raw BM25 scores, ranking, and the default strict retrieval behavior.",
+        "Zero-score nodes remain rejected as below_min_score at a zero threshold; with both diagnostic filters disabled and min_score zero, every positive-score node is accepted in pure BM25 order."
       ]
     },
     "runtime-tokenizer": {
