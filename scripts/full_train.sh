@@ -1,9 +1,11 @@
+# Tao file full_train.sh trong /workspace
+cat <<'EOF' > /workspace/full_train.sh
 #!/usr/bin/env bash
 set -euo pipefail
 
 profile=${1:-cmd-s}
 if (( $# > 1 )); then
-  echo "Usage: scripts/full_train.sh [cmd-s|cmd-m|cmd]" >&2
+  echo "Usage: full_train.sh [cmd-s|cmd-m|cmd]" >&2
   exit 2
 fi
 case "$profile" in
@@ -11,8 +13,8 @@ case "$profile" in
   *) echo "Unknown profile: $profile (expected cmd-s, cmd-m, or cmd)" >&2; exit 2 ;;
 esac
 
-# Cau hinh huan luyen (RTX 3090, cmd-s n_ctx=512). Ghi de bang bien moi truong.
-pretrain_steps=${PRETRAIN_STEPS:-0}   # 0 = bo qua pretrain
+# Cau hinh huan luyen (bo qua pretrain, ghi de bang bien moi truong neu can)
+pretrain_steps=${PRETRAIN_STEPS:-0}
 sft_epochs=${SFT_EPOCHS:-12}
 batch_size=${BATCH_SIZE:-16}
 grad_accum=${GRAD_ACCUM:-4}
@@ -49,17 +51,18 @@ if (( pretrain_steps > 0 )); then
     --batch-size "$batch_size" --grad-accum "$grad_accum" --lr "$lr_pretrain"
 fi
 
-# So step SFT: mot lan goi duy nhat de lich LR lien tuc
+# Tinh so step SFT (mot lan goi duy nhat de giu lich LR lien tuc)
 samples=$(wc -l < data/processed/train.jsonl)
 steps_per_epoch=$(( (samples + eff_batch - 1) / eff_batch ))
 total_sft_steps=$(( steps_per_epoch * sft_epochs ))
 echo "Samples: $samples | Eff batch: $eff_batch | Steps/epoch: $steps_per_epoch | Epochs: $sft_epochs | Total SFT steps: $total_sft_steps"
 
+# Chay SFT
 sft_args=(--profile "$profile" --mode sft
           --steps "$total_sft_steps"
           --batch-size "$batch_size" --grad-accum "$grad_accum" --lr "$lr_sft")
 if (( pretrain_steps > 0 )); then
-  sft_args+=(--resume)   # noi tiep tu checkpoint pretrain
+  sft_args+=(--resume)
 fi
 bash scripts/train.sh "${sft_args[@]}"
 
@@ -70,3 +73,8 @@ tar -czvf "khoai_${profile}_output.tar.gz" \
   data/model/vocab.bin \
   trainer/tokenizer/khoai_tokenizer.json
 ls -lh "khoai_${profile}_output.tar.gz"
+EOF
+
+# Cap quyen thuc thi
+chmod +x /workspace/full_train.sh
+bash /workspace/full_train.sh cmd-s
