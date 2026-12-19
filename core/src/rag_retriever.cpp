@@ -184,6 +184,69 @@ bool RagRetriever::load_graph(const std::string& path) {
     avg_length_ = doc_lengths_.empty() ? 0 : double(total) / doc_lengths_.size();
     return true;
 }
+
+RetrievalDiagnostics RagRetriever::diagnose_retrieval(const std::string& query, float min_score) const {
+    RetrievalDiagnostics report{min_score, 0.0, tokenize_normalized(normalize_vi_ascii(query)), {}};
+    if (!header_ || doc_lengths_.empty()) return report;
+    const auto& terms = report.folded_query_tokens;
+    static const std::unordered_set<std::string> generic = {
+        "git", "docker", "xem", "kiem", "tra", "cho", "toi", "minh", "cua", "trong",
+        "dang", "cac", "va", "roi", "lai", "tren", "nay", "nao", "lam", "sao",
+        "can", "muon", "bang", "voi", "the", "bi", "file", "tep", "thay", "doi",
+        "container", "chay", "ban", "hien", "tai"
+    };
+    std::vector<std::string> intent_terms;
+    for (const auto& term : terms)
+        if (!generic.contains(term) && std::find(intent_terms.begin(), intent_terms.end(), term) == intent_terms.end())
+            intent_terms.push_back(term);
+    std::string domain;
+    if (std::find(terms.begin(), terms.end(), "git") != terms.end()) domain = "git-";
+    else if (std::find(terms.begin(), terms.end(), "docker") != terms.end()) domain = "docker-";
+    else if (std::find(terms.begin(), terms.end(), "cargo") != terms.end()) domain = "rust-";
+    else if (std::find(terms.begin(), terms.end(), "python") != terms.end()) domain = "python-";
+
+    const double count = double(doc_lengths_.size());
+    std::vector<double> relevance(doc_lengths_.size(), 0.0);
+    for (const auto& term : terms) {
+        const auto found = postings_.find(term);
+        if (found == postings_.end()) continue;
+        const double df = double(found->second.size());
+        for (const auto& posting : found->second) {
+            const double idf = std::log((count - df + 0.5) / (df + 0.5) + 1.0);
+            const double length = avg_length_ > 0 ? double(doc_lengths_[posting.document]) / avg_length_ : 0;
+            relevance[posting.document] += idf * (double(posting.frequency) * 2.5) /
+                     (double(posting.frequency) + 1.5 * (0.25 + 0.75 * length));
+        }
+    }
+    std::vector<std::pair<double, uint32_t>> ranked;
+    ranked.reserve(relevance.size());
+    for (uint32_t i = 0; i < relevance.size(); ++i)
+        ranked.emplace_back(relevance[i], i);
+    std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
+        return a.first > b.first || (a.first == b.first && a.second < b.second);
+    });
+    report.top_score = ranked.empty() ? 0.0 : ranked.front().first;
+    report.candidates.reserve(ranked.size());
+    for (const auto& [score, i] : ranked) {
+        const std::string id(graph_string(nodes_[i].id));
+        std::string reason;
+        if (!(score > 0) || score < min_score) reason = "below_min_score";
+        else if (!domain.empty() && !std::string_view(id).starts_with(domain)) reason = "domain_filter";
+        else if (std::string_view(id).starts_with("vague-") ||
+                 std::string_view(id).starts_with("scaffold-") || intent_terms.empty()) reason = "intent_filter";
+        else {
+            const auto label_terms = tokenize_normalized(normalize_vi_ascii(
+                id + " " + std::string(graph_string(nodes_[i].label))));
+            std::size_t matched = 0;
+            for (const auto& term : intent_terms)
+                if (std::find(label_terms.begin(), label_terms.end(), term) != label_terms.end()) ++matched;
+            reason = matched >= std::min<std::size_t>(2, intent_terms.size()) ? "accepted" : "intent_filter";
+        }
+        report.candidates.push_back({id, score, std::move(reason)});
+    }
+    return report;
+}
+
 std::string RagRetriever::retrieve_context(const std::string& query, const RetrievalConfig& config,
                                            std::vector<RetrievedNode>* selected,
                                            bool require_intent_match) const {

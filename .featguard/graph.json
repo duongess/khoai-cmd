@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library.",
+      "description": "CMake, Poetry, editor settings, ignore rules, package metadata, and helper scripts configure native and Python builds and install a reusable versioned C ABI library. The query CLI also builds against the internal graph retriever for model-free diagnostics.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -12,8 +12,6 @@
         "trainer/poetry.lock",
         ".gitignore",
         ".vscode/settings.json",
-        "scripts/build_arm64.sh",
-        "scripts/run_sandbox.sh",
         "scripts/build.sh"
       ],
       "dependsOn": [
@@ -30,7 +28,8 @@
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL and graph assets are not ignored by Git.",
         "The curated raw seed corpus, offline SFT instructions JSONL, and data/graph.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
-        "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest."
+        "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
+        "The khoai_query target can include the internal retriever header for retrieve-only diagnostics without changing the installed C ABI."
       ]
     },
     "c-api-engine": {
@@ -302,7 +301,7 @@
     "graph-tests": {
       "id": "graph-tests",
       "name": "Native inference and graph tests",
-      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, and directed graph retrieval. Python tests verify legacy and curated graph compilation, including eleven-field typed slot metadata, migration, tldr expansion, and validation failures.",
+      "description": "Native tests exercise Q4 decoding, transformer cache and RoPE, directed graph retrieval, and diagnostic score and rejection parity. Python tests verify legacy and curated graph compilation, migration, tldr expansion, and validation failures.",
       "files": [
         "tests/graph.json",
         "tests/test_graph.cpp",
@@ -328,7 +327,8 @@
         "CMake runs graph compilation before both native graph retrieval test entries when Python is available.",
         "Python tests reject mismatched or duplicate slots, duplicate node IDs, unresolved edge endpoints, and invalid eleven-field metadata, and verify migrated curated and legacy graphs compile.",
         "Python tests verify that eleven-field metadata and typed slot details do not change KGRP v1 bytes compared with equivalent eight-field nodes.",
-        "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion."
+        "Python tldr tests verify placeholder conversion, existing-node preservation, deduplication, validation, and repeatable expansion.",
+        "Native graph tests verify diagnostic BM25 scores and accepted candidates agree with strict retrieval, and cover below_min_score, domain_filter, and intent_filter reasons."
       ]
     },
     "offline-sft-corpus": {
@@ -412,7 +412,7 @@
     "query-cli": {
       "id": "query-cli",
       "name": "Reference query CLI",
-      "description": "The reference CLI loads matching artifacts, defaults to an empty system prompt matching generated cmd-s training records, uses conservative one-node RAG, and supports explicit prompts, CWD markers, retrieval overrides, arena size, repeat controls, diagnostics, and peak RSS reporting.",
+      "description": "The reference CLI loads matching artifacts for generation and offers a model-free retrieve-only JSON diagnostic mode. Generation retains the empty default system prompt, conservative one-node RAG, explicit prompts, overrides, and peak RSS reporting.",
       "files": [
         "examples/query.cpp",
         "scripts/query.sh"
@@ -430,13 +430,35 @@
         "KHOAI_ARENA_MB optionally selects an arena of 1 through 1920 MiB, while an unset value preserves khoai_engine_create(0) and its 420 MiB default.",
         "KHOAI_REPEAT_PENALTY optionally selects a finite value at least 1; unset keeps the 1.1 default.",
         "KHOAI_CWD_CONTEXT=1 prefixes the query with the physical working directory and detected marker files, while KHOAI_NO_CWD=1 disables this prefix; both unset preserve the original query.",
-        "KHOAI_DEBUG_RAG=1 logs selected node scores and the exact assembled prompt to stderr."
+        "KHOAI_DEBUG_RAG=1 logs selected node scores and the exact assembled prompt to stderr.",
+        "The additive --retrieve-only --top-k N --json GRAPH.kgraph QUERY mode loads only the graph, uses the same default min_score 16.0 or KHOAI_MIN_SCORE override, and emits JSON without creating an engine or loading a model.",
+        "Retrieve-only JSON includes every graph node in descending BM25 order with id, score, and reason, plus min_score, highest raw BM25 score, folded query tokens, top_k, and the first top_k accepted IDs. Reasons are below_min_score, domain_filter, intent_filter, or accepted."
+      ]
+    },
+    "retrieval-evaluation": {
+      "id": "retrieval-evaluation",
+      "name": "Graph retrieval evaluation",
+      "description": "Runs model-free retrieve-only diagnostics for positive cmd-s test records and reports recall at one and five overall and by language, query noise, and scenario with the thirty lowest-scoring misses.",
+      "files": [
+        "scripts/eval_retrieval.py"
+      ],
+      "dependsOn": [
+        "query-cli",
+        "runtime-retrieval",
+        "cmd-s-slot-dataset",
+        "curated-workflow-graph"
+      ],
+      "invariants": [
+        "Only records with a string node_id, pair_type positive, and scenario other than ood or chat are evaluated; each record uses its query text and requests the top five accepted nodes.",
+        "Recall at one and five compares the record node_id with the first one or five accepted IDs; output includes counts and rates overall and by lang, is_noisy, and scenario.",
+        "The report includes the thirty misses with the lowest target BM25 scores, each with target score, top score, rejection reason, accepted rank when applicable, and retrieved top-five IDs.",
+        "Evaluation invokes retrieve-only without loading a model and fails clearly on CLI errors, missing graph target nodes, or inconsistent reported min_score."
       ]
     },
     "runtime-retrieval": {
       "id": "runtime-retrieval",
       "name": "Memory-mapped graph retrieval",
-      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and returns selected node metadata alongside legacy context lines.",
+      "description": "The C++ retriever validates KGRP graphs, ranks candidates with BM25, supports strict intent and score filtering for inference, traverses eligible directed edges, and exposes model-free diagnostics for every node.",
       "files": [
         "core/include/rag_retriever.hpp",
         "core/src/rag_retriever.cpp"
@@ -447,7 +469,9 @@
         "The reader validates mapped record bounds, CSR monotonicity and edge count, string offsets, edge targets, and finite nonnegative weights before indexing.",
         "Retrieval folds Vietnamese UTF-8 text to lowercase ASCII terms, scores labels and content with BM25, and applies min_score before seed selection; strict inference mode also requires a matching domain and informative intent terms.",
         "Expansion honors top_k, max_hops, max_nodes, and allowed edge types; strict inference mode traverses only nodes that pass score and intent filtering.",
-        "Legacy retrieved context emits one complete Nút đồ thị line per selected node using stored node ID and content; selected metadata reports node ID, label, and score without partial edge annotations."
+        "Legacy retrieved context emits one complete Nút đồ thị line per selected node using stored node ID and content; selected metadata reports node ID, label, and score without partial edge annotations.",
+        "diagnose_retrieval uses the same token folding, BM25 formula, threshold, domain prefix gate, and intent matching rules as strict retrieve_context; it reports every graph node with a score and one of below_min_score, domain_filter, intent_filter, or accepted.",
+        "Diagnostic candidates are sorted by descending raw BM25 score with graph index tie breaking; top_score is the highest raw score, and zero-score nodes are below_min_score even when the configured minimum is zero."
       ]
     },
     "runtime-tokenizer": {

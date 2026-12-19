@@ -50,6 +50,19 @@ struct RetrievedNode {
     double score;
 };
 
+struct CandidateDiagnostic {
+    std::string id;
+    double score;
+    std::string reason;
+};
+
+struct RetrievalDiagnostics {
+    float min_score;
+    double top_score;
+    std::vector<std::string> folded_query_tokens;
+    std::vector<CandidateDiagnostic> candidates;
+};
+
 class RagRetriever {
 public:
     RagRetriever() = default;
@@ -60,6 +73,7 @@ public:
     std::string retrieve_context(const std::string& query, const RetrievalConfig& config = {},
                                  std::vector<RetrievedNode>* selected = nullptr,
                                  bool require_intent_match = false) const;
+    RetrievalDiagnostics diagnose_retrieval(const std::string& query, float min_score) const;
     std::size_t node_count() const noexcept { return header_ ? header_->node_count : 0; }
 
 private:

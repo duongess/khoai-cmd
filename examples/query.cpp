@@ -1,12 +1,17 @@
 #include "khoai_llm.h"
+#include "rag_retriever.hpp"
 #include <cerrno>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <sys/resource.h>
+#include <vector>
 
 namespace {
 std::optional<uint32_t> read_u32_le(const char* path, std::streamoff offset) {
@@ -17,11 +22,99 @@ std::optional<uint32_t> read_u32_le(const char* path, std::streamoff offset) {
     return uint32_t(bytes[0]) | (uint32_t(bytes[1]) << 8) |
            (uint32_t(bytes[2]) << 16) | (uint32_t(bytes[3]) << 24);
 }
+
+void json_string(std::string_view value) {
+    constexpr char hex[] = "0123456789abcdef";
+    std::cout << '"';
+    for (unsigned char c : value) {
+        if (c == '"' || c == '\\') { std::cout << '\\' << char(c); continue; }
+        if (c < 0x20) {
+            std::cout << "\\u00" << hex[c >> 4] << hex[c & 0x0f];
+            continue;
+        }
+        std::cout << char(c);
+    }
+    std::cout << '"';
+}
+
+int retrieve_only(int argc, char** argv) {
+    std::size_t top_k = 5;
+    bool json = false;
+    std::vector<std::string_view> positional;
+    for (int i = 2; i < argc; ++i) {
+        const std::string_view arg(argv[i]);
+        if (arg == "--json") json = true;
+        else if (arg == "--top-k" && i + 1 < argc) {
+            const char* value = argv[++i];
+            char* end = nullptr;
+            errno = 0;
+            const auto parsed = std::strtoull(value, &end, 10);
+            if (end == value || *end || errno || parsed == 0 || parsed > UINT32_MAX) {
+                std::cerr << "invalid --top-k\n";
+                return 2;
+            }
+            top_k = static_cast<std::size_t>(parsed);
+        } else if (arg.starts_with("--")) {
+            std::cerr << "unknown retrieve-only option: " << arg << '\n';
+            return 2;
+        } else positional.push_back(arg);
+    }
+    if (!json || positional.size() != 2) {
+        std::cerr << "usage: khoai_query --retrieve-only --top-k 5 --json GRAPH.kgraph QUERY\n";
+        return 2;
+    }
+    float min_score = 16.0f;
+    if (const char* value = std::getenv("KHOAI_MIN_SCORE")) {
+        char* end = nullptr;
+        min_score = std::strtof(value, &end);
+        if (end == value || *end || !std::isfinite(min_score) || min_score < 0) {
+            std::cerr << "invalid KHOAI_MIN_SCORE\n";
+            return 2;
+        }
+    }
+    khoai::RagRetriever graph;
+    if (!graph.load_graph(std::string(positional[0]))) {
+        std::cerr << "failed to load graph\n";
+        return 1;
+    }
+    const auto report = graph.diagnose_retrieval(std::string(positional[1]), min_score);
+    std::cout << std::setprecision(10) << "{\"query\":";
+    json_string(positional[1]);
+    std::cout << ",\"min_score\":" << report.min_score << ",\"top_score\":" << report.top_score
+              << ",\"top_k\":" << top_k << ",\"folded_query_tokens\":[";
+    for (std::size_t i = 0; i < report.folded_query_tokens.size(); ++i) {
+        if (i) std::cout << ',';
+        json_string(report.folded_query_tokens[i]);
+    }
+    std::cout << "],\"selected_ids\":[";
+    std::size_t emitted = 0;
+    for (const auto& candidate : report.candidates) {
+        if (candidate.reason != "accepted") continue;
+        if (emitted == top_k) break;
+        if (emitted++) std::cout << ',';
+        json_string(candidate.id);
+    }
+    std::cout << "],\"candidates\":[";
+    for (std::size_t i = 0; i < report.candidates.size(); ++i) {
+        const auto& candidate = report.candidates[i];
+        if (i) std::cout << ',';
+        std::cout << "{\"id\":";
+        json_string(candidate.id);
+        std::cout << ",\"score\":" << candidate.score << ",\"reason\":";
+        json_string(candidate.reason);
+        std::cout << '}';
+    }
+    std::cout << "]}\n";
+    return 0;
+}
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "--retrieve-only")
+        return retrieve_only(argc, argv);
     if (argc < 5) {
-        std::cerr << "usage: khoai_query MODEL.bin VOCAB.bin GRAPH.kgraph QUERY [SYSTEM_PROMPT]\n";
+        std::cerr << "usage: khoai_query MODEL.bin VOCAB.bin GRAPH.kgraph QUERY [SYSTEM_PROMPT]\n"
+                  << "   or: khoai_query --retrieve-only --top-k 5 --json GRAPH.kgraph QUERY\n";
         return 2;
     }
     size_t arena_bytes = 0; // Zero preserves the C ABI's 420 MiB default.

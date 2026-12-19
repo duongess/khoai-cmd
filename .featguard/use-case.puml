@@ -44,6 +44,8 @@ rectangle "Khoai LLM" {
   usecase "Verify binary format parity" as Parity
   usecase "Run CI verification" as VerifyCI
   usecase "Inspect query and RAG diagnostics" as Diagnose
+  usecase "Inspect retrieval candidates without a model" as RetrieveOnly
+  usecase "Evaluate retrieval recall" as EvalRetrieval
   usecase "Add working directory context" as CwdContext
   usecase "Stop repeated command lines" as StopRepeats
 }
@@ -99,6 +101,10 @@ App --> Prompt
 App --> Query
 User --> CLI
 User --> Diagnose
+User --> RetrieveOnly
+Trainer --> EvalRetrieval
+EvalRetrieval ..> RetrieveOnly : <<include>>
+RetrieveOnly ..> Retrieve : <<include>>
 Diagnose ..> Query : <<include>>
 CLI ..> Load : <<include>>
 CLI ..> LoadGraph : <<include>>

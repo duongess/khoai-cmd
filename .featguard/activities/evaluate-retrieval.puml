@@ -1,0 +1,15 @@
+@startuml
+title Evaluate graph retrieval recall
+start
+:Read test_auto.jsonl positive records with node IDs;
+:Exclude ood and chat scenarios;
+repeat
+  :Run model-free retrieve-only JSON for the query with top-k five;
+  :Compare node_id with accepted ranks one and five;
+  :Record language, noise, scenario, and target rejection reason;
+repeat while (More eligible records?) is (yes)
+:Compute overall and grouped recall at one and five;
+:Select thirty misses with lowest target BM25 scores;
+:Print or write JSON report;
+stop
+@enduml

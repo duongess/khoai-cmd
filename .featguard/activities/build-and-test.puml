@@ -14,6 +14,7 @@ else (no)
 endif
 :Build versioned shared khoaillm library and khoai_query CLI;
 :Run Q4 matrix and transformer cache tests;
+:Test graph diagnostic scores and rejection parity;
 if (Python interpreter found?) then (yes)
   :Compile sample JSON to KGRP;
   :Run directed graph retrieval tests;

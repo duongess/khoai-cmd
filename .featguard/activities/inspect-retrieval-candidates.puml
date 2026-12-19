@@ -1,0 +1,14 @@
+@startuml
+title Inspect graph retrieval candidates without a model
+start
+:Read graph path, query, top-k, and JSON flag;
+:Read default or environment minimum score;
+:Load and validate KGRP graph;
+:Fold Vietnamese and ASCII query terms;
+:Compute the existing BM25 score for every graph node;
+:Apply the existing minimum score, domain, and intent rules;
+:Sort all candidates by score and graph order;
+:Select up to top-k accepted IDs;
+:Emit JSON with tokens, scores, reasons, and selected IDs;
+stop
+@enduml

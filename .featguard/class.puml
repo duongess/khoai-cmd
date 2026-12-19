@@ -28,6 +28,7 @@ package "C ABI and CLI" {
   class khoai_query <<CLI>> {
     +system prompt, generation, and retrieval overrides
     +optional CWD context and arena size
+    +retrieve_only(graph, query, top_k, json)
   }
 }
 package "C++ inference core" {
@@ -50,11 +51,23 @@ package "C++ inference core" {
   class RagRetriever {
     +load_graph(path)
     +retrieve_context(query, config, selected, strict)
+    +diagnose_retrieval(query, min_score)
   }
   class RetrievedNode {
     +id
     +label
     +score
+  }
+  class CandidateDiagnostic {
+    +id
+    +score
+    +reason
+  }
+  class RetrievalDiagnostics {
+    +min_score
+    +top_score
+    +folded_query_tokens
+    +candidates
   }
   class RetrievalConfig
   class ModelHeader <<packed 64 bytes>>
@@ -188,6 +201,10 @@ package "Template and verification" {
     +initialize(name, clean_samples)
   }
   class DemoPipeline <<Bash>>
+  class RetrievalEvaluator <<Python>> {
+    +positive_records(path)
+    +evaluate(input, graph, query_cli)
+  }
   class ParityVerifier <<Python>> {
     +verify_artifacts()
   }
@@ -217,6 +234,9 @@ RagRetriever --> GraphNode
 RagRetriever --> GraphEdge
 RagRetriever --> RetrievalConfig
 RagRetriever --> RetrievedNode : reports selected matches
+RagRetriever --> RetrievalDiagnostics : reports every candidate
+RetrievalDiagnostics *-- CandidateDiagnostic
+RetrievalEvaluator --> khoai_query : invokes retrieve-only JSON
 KhoaiConfig --> ModelHeader : exports compatible header
 KhoaiLM *-- TransformerBlock
 KhoaiLM --> KhoaiConfig

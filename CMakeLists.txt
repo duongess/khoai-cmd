@@ -48,6 +48,7 @@ configure_file(cmake/khoaillm.pc.in ${CMAKE_CURRENT_BINARY_DIR}/khoaillm.pc @ONL
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/khoaillm.pc
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 add_executable(khoai_query examples/query.cpp)
+target_include_directories(khoai_query PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core/include)
 target_link_libraries(khoai_query PRIVATE khoaillm)
 target_compile_options(khoai_query PRIVATE -Wall -Wextra)
 

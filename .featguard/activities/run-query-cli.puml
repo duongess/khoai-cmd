@@ -1,6 +1,15 @@
 @startuml
 title Run reference query CLI
 start
+:Select generation or retrieve-only mode;
+if (Retrieve-only mode?) then (yes)
+  :Parse top-k, JSON flag, graph path, and query;
+  :Load KGRP graph without creating a model engine;
+  :Compute folded tokens and BM25 scores;
+  :Classify every node by score, domain, and intent;
+  :Print JSON candidates and top accepted IDs;
+  stop
+endif
 :Query wrapper selects local model, vocabulary, and graph paths;
 :Read query and positional or environment system prompt;
 if (CWD context enabled and not opted out?) then (yes)

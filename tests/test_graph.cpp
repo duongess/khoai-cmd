@@ -1,4 +1,6 @@
 #include "rag_retriever.hpp"
+#include <algorithm>
+#include <cmath>
 #include <string>
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
@@ -19,5 +21,24 @@ int main(int argc, char** argv) {
     cfg.min_score = 0.1f;
     cfg.max_hops = 0;
     if (graph.retrieve_context("git status", cfg).find("git-diff") != std::string::npos) return 1;
+    const auto diagnosis = graph.diagnose_retrieval("git status", 0.1f);
+    if (diagnosis.candidates.size() != 3 || diagnosis.folded_query_tokens.size() != 2 ||
+        diagnosis.candidates.front().id != "git-status" ||
+        diagnosis.candidates.front().reason != "accepted" || diagnosis.top_score <= 0) return 1;
+    cfg.top_k = 1;
+    cfg.max_nodes = 1;
+    std::vector<khoai::RetrievedNode> selected;
+    graph.retrieve_context("git status", cfg, &selected, true);
+    if (selected.size() != 1 || selected.front().id != diagnosis.candidates.front().id ||
+        std::abs(selected.front().score - diagnosis.candidates.front().score) > 1e-6) return 1;
+    const auto rejected = graph.diagnose_retrieval("git status", 1000.0f);
+    if (rejected.candidates.front().reason != "below_min_score") return 1;
+    const auto filtered = graph.diagnose_retrieval("git docker", 0.0f);
+    const auto docker = std::find_if(filtered.candidates.begin(), filtered.candidates.end(),
+                                     [](const auto& item) { return item.id == "docker-ps"; });
+    const auto git = std::find_if(filtered.candidates.begin(), filtered.candidates.end(),
+                                  [](const auto& item) { return item.id == "git-status"; });
+    if (docker == filtered.candidates.end() || docker->reason != "domain_filter" ||
+        git == filtered.candidates.end() || git->reason != "intent_filter") return 1;
     return 0;
 }
