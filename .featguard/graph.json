@@ -4,7 +4,7 @@
     "build-tooling": {
       "id": "build-tooling",
       "name": "Build, install, and dependency tooling",
-      "description": "Builds the native library and CLI and registers graph and prompt byte parity tests, including the production CLI prompt diagnostic.",
+      "description": "Builds the native library and CLI and registers graph and prompt byte parity tests, including the production CLI prompt diagnostic. Git ignores generated model binaries while keeping processed_v2 JSON and JSONL reviewable.",
       "files": [
         "CMakeLists.txt",
         "cmake/khoaillm.pc.in",
@@ -28,7 +28,8 @@
         "Poetry declares Python 3.12 and torch, numpy, tokenizers, and tqdm dependencies.",
         "Sample JSONL, graph assets, and data/lexicon/synonyms.json are not ignored by Git; compiled data/graph.kgraph remains ignored.",
         "The executable build.sh stage configures a Release build of the shared library and query CLI and optionally runs CTest.",
-        "CMake registers prompt fixture parity against the Python renderer, standalone C++ renderer, and khoai_query --print-prompt, plus KGRP v3 retrieval tests without changing the C ABI."
+        "CMake registers prompt fixture parity against the Python renderer, standalone C++ renderer, and khoai_query --print-prompt, plus KGRP v3 retrieval tests without changing the C ABI.",
+        "Processed_v2 JSON and JSONL files remain visible to Git, while generated model binaries remain ignored."
       ]
     },
     "c-api-engine": {
@@ -58,7 +59,7 @@
     "ci-verification": {
       "id": "ci-verification",
       "name": "CI and binary parity verification",
-      "description": "GitHub Actions builds and tests both Emend configurations, verifies current KGRP v3 graph layout alongside KHOA and KVOC, runs the modified cmd profile pipeline test through Poetry, and runs the temporary end-to-end demo.",
+      "description": "GitHub Actions builds and tests both Emend configurations, verifies current KGRP v3 graph layout alongside KHOA and KVOC, runs the modified cmd profile pipeline test through Poetry, and runs the temporary end-to-end demo. Its profile fixture supplies both train and validation records, and the manifest has a focused hash-integrity test.",
       "files": [
         ".github/workflows/ci.yml",
         "scripts/verify_parity.py",
@@ -81,13 +82,14 @@
         "When config, model, and vocab paths are supplied, parity verification rejects headers that differ from the active profile metadata.",
         "CI invokes parity and the modified cmd profile pipeline test through Poetry, using the built native library.",
         "CI obtains the demo interpreter from sys.executable so a relative Poetry environment path is never treated as repository-relative.",
-        "CI executes the 30-step temporary-workspace demo."
+        "CI executes the 30-step temporary-workspace demo.",
+        "The modified cmd profile test supplies at least two records so corpus preparation can form train and validation splits."
       ]
     },
     "cmd-s-copy-baseline": {
       "id": "cmd-s-copy-baseline",
       "name": "Cmd-s copy baseline evaluation",
-      "description": "Evaluates the unchanged current cmd-s checkpoint on the default held-out split or any graph-record JSONL, including pool B copy drills. Reports exact match and supervised token cross entropy by copy source, train-token frequency, scenario, pair type, slot count, template length, and train-tool presence, and prints the complete scenario by pair-type loss table as Markdown.",
+      "description": "Evaluates the default current cmd-s checkpoint or a selected named run on graph-record JSONL, including held-out and deterministic train copy-drill slices. Reports exact match and supervised token loss by the existing groups.",
       "files": [
         "scripts/eval_copy_baseline.py",
         "data/processed_v2/baseline.json",
@@ -99,13 +101,14 @@
         "training-model"
       ],
       "invariants": [
-        "Evaluation loads the current cmd-s checkpoint and tokenizer without training or modifying them.",
+        "Evaluation loads the default current cmd-s checkpoint and tokenizer, or selected paths and a named checkpoint, without training or modifying them.",
         "Prompts and SFT targets use prompt_for and encode_sft_sample without a beginning-of-sequence token.",
         "The evaluator reports mutually exclusive supervised-token cross-entropy buckets, template-literal token counts and loss by training-frequency bucket, and greedy exact match for overall, scenario, pair type, scenario-by-pair-type, slot count, template length, and train-tool presence groups.",
         "Each train-tool presence group reports record count, distinct held-out nodes, and distinct templates.",
         "The evaluator accepts --file for an arbitrary graph-record JSONL and prints all observed scenario-by-pair-type exact-match and token-loss groups in Markdown.",
-        "Evaluation reads the original current-checkpoint train.jsonl to derive token frequencies and tool presence, and writes the report only under data/processed_v2.",
-        "Greedy exact match uses teacher-forced prompt logits for its first token and stops decoding an answer as soon as its decoded prefix cannot match the expected target."
+        "Evaluation reads train.jsonl under the selected DATA_DIR for token frequencies and tool presence; the default remains the original current-checkpoint dataset and report location.",
+        "Greedy exact match uses teacher-forced prompt logits for its first token and stops decoding an answer as soon as its decoded prefix cannot match the expected target.",
+        "The evaluator accepts train, val, val_copy, and test_auto splits plus optional scenario and first-N filters."
       ]
     },
     "cmd-s-slot-dataset": {
@@ -150,18 +153,21 @@
     "corpus-tokenizer": {
       "id": "corpus-tokenizer",
       "name": "Corpus preparation and vocabulary export",
-      "description": "Prepares graph and legacy instruction corpora, renders graph prompts with templates, isolates control markers before Metaspace BPE training, verifies merge boundaries, exports an exact-size KVOC vocabulary, and writes masked SFT arrays with split metadata.",
+      "description": "Prepares graph and legacy instruction corpora, supports configurable artifact paths and a JSONL-only mode, exports a matching KVOC vocabulary, and writes a manifest when all four generated splits exist.",
       "files": [
         "trainer/data/prepare_corpus.py",
         "trainer/tokenizer/train_bpe.py",
         "trainer/tokenizer/export_vocab.py",
         "scripts/prepare_data.sh",
-        "data/processed/sft_splits.json"
+        "data/processed/sft_splits.json",
+        "data/processed_v2/config.json",
+        "data/processed_v2/sft_splits.json"
       ],
       "dependsOn": [
         "training-model",
         "runtime-tokenizer",
-        "error-reporting"
+        "error-reporting",
+        "prepared-artifact-manifest"
       ],
       "invariants": [
         "Legacy instruction JSONL records have nonempty string user and assistant fields with optional string system and context; generated graph-query records have nonempty string query and target fields, nullable context, and valid id, node_id, and chain_node_ids metadata.",
@@ -170,13 +176,15 @@
         "The tokenizer and KVOC vocabulary contain exactly the active profile's vocab_size entries; unused entries are reserved control tokens when a small corpus produces fewer BPE entries.",
         "The vocabulary must fit uint16 training tokens; train.bin and val.bin use uint16 IDs, sft_x.bin uses uint16, and sft_y.bin uses int32 with -100 masking prompt and padding.",
         "An SFT prompt and answer must fit max_seq_len plus one token before shifting into input and target arrays.",
-        "Preparation writes data/processed/config.json from the selected profile after successful array generation and rejects a kept tokenizer with the wrong vocabulary size.",
+        "Preparation writes config.json under the selected DATA_DIR after successful preparation and rejects a kept tokenizer with the wrong vocabulary size.",
         "The executable prepare_data.sh stage defaults to generated train and validation JSONL with the cmd-s profile; --input retains legacy instruction JSONL support, --profile selects any supported profile, and --keep-tokenizer preserves an exact-size tokenizer.",
         "Special tokens retain IDs 0 through 6 in the order pad, bos, eos, unk, context, query, response; template has ID 7.",
         "Graph records require a nonempty template; chain templates equal the graph node templates joined with ' \u0026\u0026 '.",
         "Graph SFT prompts include context, template, query, and response markers in that order; prompt and padding targets remain -100.",
         "Tokenizer training includes every graph template and available summary field; SFT split metadata identifies the train and validation row boundary.",
-        "All eight control tokens are registered before BPE training. Training corpus segments exclude complete control tokens and both control delimiters, and no BPE merge contains '\u003c|' or '|\u003e'."
+        "All eight control tokens are registered before BPE training. Training corpus segments exclude complete control tokens and both control delimiters, and no BPE merge contains '\u003c|' or '|\u003e'.",
+        "Default preparation still writes masked SFT arrays; --jsonl-only skips those arrays while preserving token streams and profile metadata.",
+        "With all four generated JSONL splits present, preparation writes a manifest after exporting the selected tokenizer and KVOC vocabulary."
       ]
     },
     "curated-workflow-graph": {
@@ -404,6 +412,24 @@
         "When an instruction corpus is supplied, each line must be valid JSON with nonempty string user and assistant fields; system and context are optional strings.",
         "Corpus preparation and diacritic augmentation require an existing instruction JSONL source and cannot run from the absent curated corpus alone.",
         "The former 1,097-record corpus content and coverage claims are historical and are not asserted for a future generated corpus."
+      ]
+    },
+    "prepared-artifact-manifest": {
+      "id": "prepared-artifact-manifest",
+      "name": "Prepared training artifact manifest",
+      "description": "Records the repository commit and SHA256 hashes of the tokenizer, KVOC vocabulary, and four generated JSONL splits; training rejects missing or changed inputs for copy-drill datasets.",
+      "files": [
+        "trainer/data/manifest.py",
+        "tests/test_training_manifest.py",
+        "data/processed_v2/manifest.json"
+      ],
+      "dependsOn": [
+        "training-model"
+      ],
+      "invariants": [
+        "The manifest records the current commit and SHA256 hashes for tokenizer JSON, vocab.bin, train.jsonl, val.jsonl, test_auto.jsonl, and val_copy.jsonl.",
+        "Training verifies hashes against the selected files before constructing or updating the model.",
+        "A dataset with val_copy.jsonl requires a manifest; legacy datasets without that split retain their prior behavior."
       ]
     },
     "project-guidance": {
@@ -671,7 +697,7 @@
     "training-export": {
       "id": "training-export",
       "name": "Training and Q4 export",
-      "description": "Loads prepared profile metadata and matching KVOC, trains or resumes pretraining/SFT with dynamic SFT batch padding, reports per-epoch validation loss, saves the best epoch, and exports the matching Q4 model.",
+      "description": "Loads prepared profile metadata and matching KVOC, verifies the artifact manifest, encodes SFT directly from JSONL, logs separate validation and copy validation loss per epoch, saves the best checkpoint, and exports a matching Q4 model under an optional run name.",
       "files": [
         "trainer/train.py",
         "trainer/model/quantize_q4.py",
@@ -682,10 +708,11 @@
         "training-model",
         "corpus-tokenizer",
         "q4-kernels",
-        "error-reporting"
+        "error-reporting",
+        "prepared-artifact-manifest"
       ],
       "invariants": [
-        "Pretraining reads uint16 train.bin; SFT reads uint16 sft_x.bin and int32 sft_y.bin shaped by max_seq_len.",
+        "Pretraining reads uint16 train.bin; SFT encodes train.jsonl, val.jsonl, and optional val_copy.jsonl directly and never reads pre-generated SFT arrays.",
         "Training and export reject missing or stale profile metadata and KVOC counts rather than changing the profile vocabulary size.",
         "SFT learning rate is capped at 1e-4; gradient norm is clipped to 1.0.",
         "SFT batches traverse shuffled sample indices without replacement through each complete epoch and reshuffle at epoch boundaries; gradient accumulation consumes successive samples from the stream.",
@@ -700,14 +727,17 @@
         "The train.sh wrapper forwards optional batch size, gradient accumulation, learning rate, and checkpointing settings to the trainer.",
         "Command profiles cmd, cmd-s, and cmd-m use a default microbatch size of one; full_train.sh defaults to cmd-s, accepts cmd-m or legacy cmd, and uses the selected profile for corpus preparation, pretraining, SFT, and the packaged Q4 artifact.",
         "SFT batches trim padding to the longest nonpadding sample in each batch while preserving target masks and two-dimensional shape.",
-        "SFT validation uses the prepared held-out rows; pretraining validation uses val.bin, and validation loss is weighted by supervised token count.",
-        "Training saves the checkpoint with the lowest validation loss and loads it before Q4 export."
+        "SFT validation uses val.jsonl and separately reports val_copy.jsonl when present; pretraining validation uses val.bin, and validation loss is weighted by supervised token count.",
+        "Training saves the checkpoint with the lowest validation loss and loads it before Q4 export.",
+        "DATA_DIR and MODEL_DIR default to the original paths; a nonempty RUN_NAME places checkpoints and exports under MODEL_DIR/RUN_NAME.",
+        "Training verifies the selected manifest before model construction; best checkpoint selection remains based on val.jsonl loss.",
+        "The full training wrapper prepares locally, supports the kept tokenizer and skip-prepare modes, and preserves its cmd-s and optimizer defaults."
       ]
     },
     "training-model": {
       "id": "training-model",
       "name": "Training model and profiles",
-      "description": "Defines and validates model profiles, including an eight-token minimum for the active prompt control vocabulary, persists resolved metadata, and packs the binary model header.",
+      "description": "Defines and validates model profiles, including an eight-token minimum for the active prompt control vocabulary, persists resolved metadata, and packs the binary model header. Resolves configurable data, model, and tokenizer paths from environment variables.",
       "files": [
         "trainer/config.py",
         "trainer/model/architecture.py"
@@ -722,7 +752,8 @@
         "KHOA and KVOC header checks reject artifacts whose dimensions or vocabulary count differ from the active profile.",
         "The PyTorch model uses grouped-query causal attention, RoPE with theta 10000, RMSNorm, SwiGLU, and tied token embedding/output weights.",
         "Token targets use cross-entropy over the configured vocabulary size.",
-        "KhoaiLM accepts a single sequence or a batch and keeps token and target tensors aligned as (batch, sequence); optional gradient checkpointing preserves forward and backward results."
+        "KhoaiLM accepts a single sequence or a batch and keeps token and target tensors aligned as (batch, sequence); optional gradient checkpointing preserves forward and backward results.",
+        "DATA_DIR, MODEL_DIR, and TOKENIZER_JSON default to the original repository paths when unset."
       ]
     },
     "transformer-runtime": {

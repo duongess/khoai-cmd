@@ -1,0 +1,30 @@
+{
+  "commit": "b4b73d2776af07939c50bfa3f1936ab0d87cb79e",
+  "run_name": "run1_drills",
+  "files": {
+    "tokenizer_json": {
+      "path": "/home/duongess/projects/khoai-cmd/trainer/tokenizer/khoai_tokenizer.json",
+      "sha256": "48309b5e8821f84020fdc1c6ef42c3546b88949ee60275e67f7324d9fcafb958"
+    },
+    "vocab.bin": {
+      "path": "/home/duongess/projects/khoai-cmd/data/model_v2/vocab.bin",
+      "sha256": "33fff65460c3a5a44b15f87f4ceff367fd9a5d49e070e083a46fc722afd6d1ab"
+    },
+    "train.jsonl": {
+      "path": "/home/duongess/projects/khoai-cmd/data/processed_v2/train.jsonl",
+      "sha256": "4b0a64e9c2e4919e36c9fd8f253a771cf155c43a69b671f1aa857d5942f34363"
+    },
+    "val.jsonl": {
+      "path": "/home/duongess/projects/khoai-cmd/data/processed_v2/val.jsonl",
+      "sha256": "106341bf8f18bebad5b3fbe2d8167628acf5308df59deb8f5d157a498c8f66b7"
+    },
+    "test_auto.jsonl": {
+      "path": "/home/duongess/projects/khoai-cmd/data/processed_v2/test_auto.jsonl",
+      "sha256": "c42c31b651e43d766f308da1c692c1b5e19c1ea5a2648d61896d4405d1c9683c"
+    },
+    "val_copy.jsonl": {
+      "path": "/home/duongess/projects/khoai-cmd/data/processed_v2/val_copy.jsonl",
+      "sha256": "8c9dbf7b9372a3dd5942759ac42db818829c93206f5892caa01d5b3419834058"
+    }
+  }
+}

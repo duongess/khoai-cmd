@@ -47,7 +47,10 @@ class ProfilePipelineTest(unittest.TestCase):
             models = root / "model"
             tokenizer = root / "tokenizer.json"
             records = root / "records.jsonl"
-            records.write_text(json.dumps({"user": "list files", "assistant": "[CMD] ls"}) + "\n")
+            records.write_text("\n".join(json.dumps(row) for row in (
+                {"user": "list files", "assistant": "[CMD] ls"},
+                {"user": "show directory", "assistant": "[CMD] pwd"},
+            )) + "\n")
             with patch.object(prepare_corpus, "PROCESSED_PATH", processed), \
                     patch.object(prepare_corpus, "MODEL_PATH", models), \
                     patch.object(prepare_corpus, "TOKENIZER_JSON_PATH", tokenizer):
@@ -59,7 +62,7 @@ class ProfilePipelineTest(unittest.TestCase):
             model = models / "cmd.bin"
             self.assertEqual(KhoaiConfig.load_metadata(metadata, "cmd"), config)
             self.assertEqual(struct.unpack("<II", vocab.read_bytes()[:8])[1], config.vocab_size)
-            self.assertEqual((processed / "sft_x.bin").stat().st_size, 2 * config.max_seq_len)
+            self.assertEqual((processed / "sft_x.bin").stat().st_size, 4 * config.max_seq_len)
 
             export_to_bin(KhoaiLM(config), str(model), metadata, vocab, "cmd")
             self.assertEqual(model.read_bytes()[:64], config.pack_header())

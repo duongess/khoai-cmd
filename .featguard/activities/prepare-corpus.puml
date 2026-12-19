@@ -1,39 +1,32 @@
 @startuml
 title Prepare corpus and matching vocabulary
 start
+:Select DATA_DIR, MODEL_DIR, TOKENIZER_JSON, and optional RUN_NAME;
 :Run prepare_data.sh with cmd-s by default or a selected profile;
 if (Explicit legacy instruction input?) then (yes)
-  :Read one or more instruction JSONL files;
-  :Validate user and assistant strings;
-  :Plan a 90/10 token stream split;
+  :Read instruction JSONL and plan a 90/10 token stream split;
 else (no)
   :Read generated train.jsonl and val.jsonl separately;
-  :Require template and validate query, target, context, and graph metadata;
-  :Verify chain templates equal node templates joined with &&;
-  :Preserve the source train and validation split;
+  :Validate graph records and preserve their source split;
 endif
-:Normalize records to prompt and answer text;
-:Build prompt with context, template, query, and response markers;
-:Include every graph template and summary in tokenizer corpus;
-if (Keep existing tokenizer and file exists?) then (yes)
-  :Load existing Metaspace BPE;
+:Normalize records and render context, template, query, and response markers;
+:Include graph templates and summaries in the tokenizer corpus;
+if (Keep existing tokenizer?) then (yes)
+  :Require and load the exact-size existing Metaspace BPE;
 else (no)
-  :Register eight special tokens in fixed order;
-  :Split training corpus at control tokens and delimiters;
-  :Train Metaspace BPE on plain-text segments;
-  :Reject merges containing control delimiters;
-  :Reserve unused control tokens to exact profile vocabulary size;
-  :Assign template control token ID 7;
+  :Register eight control tokens and train delimiter-safe Metaspace BPE;
 endif
-:Reject tokenizer count different from profile;
-:Export KVOC vocab.bin in token ID order;
-:Verify KVOC header against profile;
-:Encode pretraining streams;
-:Write uint16 train.bin and val.bin;
-:Encode every bounded SFT sample with prompt and padding targets masked to -100;
-:Write uint16 sft_x.bin and int32 sft_y.bin;
-:Write SFT train and validation row counts;
-:Persist resolved profile config.json;
-:Print record, token, and SFT sample counts;
+:Export and verify exact-size KVOC vocab.bin under MODEL_DIR;
+:Encode and write uint16 train.bin and val.bin under DATA_DIR;
+if (JSONL-only mode?) then (yes)
+  :Skip pre-generated SFT arrays;
+else (no)
+  :Write masked sft_x.bin and sft_y.bin under DATA_DIR;
+endif
+:Write config.json and SFT split metadata under DATA_DIR;
+if (All four generated JSONL splits exist?) then (yes)
+  :Hash tokenizer, vocab, train, val, test_auto, and val_copy;
+  :Write commit and hashes to manifest.json;
+endif
 stop
 @enduml

@@ -6,9 +6,12 @@ import os
 import sys
 import time
 from pathlib import Path
+from tokenizers import Tokenizer
 import numpy as np
 import torch
-from config import KhoaiConfig, PROCESSED_PATH, MODEL_PATH
+from config import KhoaiConfig, PROCESSED_PATH, MODEL_PATH, TOKENIZER_JSON_PATH
+from data.manifest import verify_manifest
+from data.prepare_corpus import encode_sft_sample, load_records
 from emend_reporter import install_excepthook
 from model.architecture import KhoaiLM
 from model.quantize_q4 import export_to_bin
@@ -106,9 +109,17 @@ def main():
     parser.add_argument("--export-only", action="store_true")
     parser.add_argument("--data", nargs="+", type=Path, help="generic instruction JSONL files")
     parser.add_argument("--keep-tokenizer", action="store_true")
+    parser.add_argument("--data-dir", type=Path, default=PROCESSED_PATH)
+    parser.add_argument("--model-dir", type=Path, default=MODEL_PATH)
+    parser.add_argument("--tokenizer-json", type=Path, default=TOKENIZER_JSON_PATH)
+    parser.add_argument("--run-name", default=os.environ.get("RUN_NAME", ""))
     args = parser.parse_args()
     if args.grad_accum < 1 or (args.batch_size is not None and args.batch_size < 1):
         parser.error("--grad-accum and --batch-size must be positive")
+    if args.run_name and (Path(args.run_name).name != args.run_name or args.run_name in (".", "..")):
+        parser.error("--run-name must be a single directory name")
+    data_dir, model_dir, tokenizer_json = args.data_dir, args.model_dir, args.tokenizer_json
+    checkpoint_dir = model_dir / args.run_name if args.run_name else model_dir
 
     has_cuda = torch.cuda.is_available()
     device = torch.device("cuda" if has_cuda else "cpu")
@@ -116,20 +127,23 @@ def main():
 
     if args.data:
         from data.prepare_corpus import build_dataset
-        build_dataset(args.data, profile, args.keep_tokenizer)
+        build_dataset(args.data, profile, args.keep_tokenizer, data_dir=data_dir,
+                      model_dir=model_dir, tokenizer_json=tokenizer_json)
+
+    verify_manifest(data_dir, model_dir, tokenizer_json)
 
     if device.type == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 4))
 
-    cfg = KhoaiConfig.load_metadata(PROCESSED_PATH / "config.json", profile)
-    cfg.validate_vocab_file(MODEL_PATH / "vocab.bin")
+    cfg = KhoaiConfig.load_metadata(data_dir / "config.json", profile)
+    cfg.validate_vocab_file(model_dir / "vocab.bin")
 
     model = KhoaiLM(cfg).to(device)
     model.gradient_checkpointing = args.gradient_checkpointing
 
-    MODEL_PATH.mkdir(parents=True, exist_ok=True)
-    pt_out = MODEL_PATH / f"khoai_{profile}.pt"
-    bin_out = MODEL_PATH / f"khoai_{profile}.bin"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    pt_out = checkpoint_dir / f"khoai_{profile}.pt"
+    bin_out = checkpoint_dir / f"khoai_{profile}.bin"
 
     # Nap trong so cu neu co co --resume
     if args.resume:
@@ -144,31 +158,30 @@ def main():
 
     if not args.export_only and args.steps > 0:
         if args.mode == "sft":
-            sft_x_path = PROCESSED_PATH / "sft_x.bin"
-            sft_y_path = PROCESSED_PATH / "sft_y.bin"
-            if not sft_x_path.exists() or not sft_y_path.exists():
-                raise FileNotFoundError(f"Chua co {sft_x_path} hoac {sft_y_path}.")
-            # Reshape theo ma tran [so_mau, max_seq_len]
-            x_raw = np.memmap(sft_x_path, dtype=np.uint16, mode="r")
-            y_raw = np.memmap(sft_y_path, dtype=np.int32, mode="r")
-            if len(x_raw) != len(y_raw) or len(x_raw) % cfg.max_seq_len:
-                raise ValueError("SFT arrays have mismatched or incomplete rows")
-            num_samples = len(x_raw) // cfg.max_seq_len
-            if num_samples == 0:
-                raise ValueError("SFT dataset has no complete samples")
-            x_data = x_raw[: num_samples * cfg.max_seq_len].reshape(num_samples, cfg.max_seq_len)
-            y_data = y_raw[: num_samples * cfg.max_seq_len].reshape(num_samples, cfg.max_seq_len)
-            split = json.loads((PROCESSED_PATH / "sft_splits.json").read_text(encoding="utf-8"))
-            train_count, val_count = split["train"], split["val"]
-            if (not isinstance(train_count, int) or not isinstance(val_count, int)
-                    or train_count < 1 or val_count < 1 or train_count + val_count != num_samples
-                    or split.get("max_seq_len") != cfg.max_seq_len):
-                raise ValueError("SFT split metadata does not match prepared arrays")
-            val_x, val_y = x_data[train_count:], y_data[train_count:]
-            x_data, y_data = x_data[:train_count], y_data[:train_count]
+            tokenizer = Tokenizer.from_file(str(tokenizer_json))
+            if tokenizer.get_vocab_size() != cfg.vocab_size:
+                raise ValueError("tokenizer does not match the active profile")
+            pad_id = tokenizer.token_to_id("<|pad|>")
+            if pad_id is None:
+                raise ValueError("tokenizer lacks <|pad|>")
+
+            def encode_file(path: Path) -> tuple[np.ndarray, np.ndarray]:
+                rows = load_records([path])
+                x_rows = np.empty((len(rows), cfg.max_seq_len), dtype=np.uint16)
+                y_rows = np.empty((len(rows), cfg.max_seq_len), dtype=np.int32)
+                for index, row in enumerate(rows):
+                    x_rows[index], y_rows[index] = encode_sft_sample(
+                        tokenizer, row, cfg.max_seq_len, pad_id)
+                return x_rows, y_rows
+
+            x_data, y_data = encode_file(data_dir / "train.jsonl")
+            val_x, val_y = encode_file(data_dir / "val.jsonl")
+            val_copy = (encode_file(data_dir / "val_copy.jsonl")
+                        if (data_dir / "val_copy.jsonl").exists() else None)
+            train_count = len(x_data)
         else:
-            train_path = PROCESSED_PATH / "train.bin"
-            val_path = PROCESSED_PATH / "val.bin"
+            train_path = data_dir / "train.bin"
+            val_path = data_dir / "val.bin"
             if not train_path.exists() or not val_path.exists():
                 raise FileNotFoundError("missing train.bin or val.bin; prepare data first")
             train_data = np.memmap(train_path, dtype=np.uint16, mode="r")
@@ -235,6 +248,10 @@ def main():
                             evaluate_pretrain(model, val_data, cfg.max_seq_len, device, amp_dtype))
                 print(f"Epoch {current_epoch:04d} | Val Loss: {val_loss:.4f}"
                       + (" (partial)" if not epoch_end else ""))
+                if args.mode == "sft" and val_copy is not None:
+                    copy_loss = evaluate_sft(model, *val_copy, batch_size, device, amp_dtype)
+                    print(f"Epoch {current_epoch:04d} | Val Copy Loss: {copy_loss:.4f}"
+                          + (" (partial)" if not epoch_end else ""))
                 if val_loss < best_val_loss:
                     best_val_loss, best_epoch = val_loss, current_epoch
                     torch.save(model.state_dict(), pt_out)
@@ -252,7 +269,8 @@ def main():
     # Xuat Q4_0 tu ban sao float CPU de on dinh va nhat quan giua CPU/GPU
     model_for_export = KhoaiLM(cfg)
     model_for_export.load_state_dict({k: v.detach().float().cpu() for k, v in model.state_dict().items()})
-    export_to_bin(model_for_export, str(bin_out), profile=profile)
+    export_to_bin(model_for_export, str(bin_out), data_dir / "config.json",
+                  model_dir / "vocab.bin", profile=profile)
 
     size_mb = bin_out.stat().st_size / (1024 * 1024)
     print(f"[DONE] Da luu mo hinh tai {bin_out} ({size_mb:.2f} MB) va {pt_out}")

@@ -28,6 +28,7 @@ rectangle "Khoai LLM" {
   usecase "Partition query seeds per node" as SplitSeeds
   usecase "Prepare generated or instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
+  usecase "Verify training artifact manifest" as VerifyManifest
   usecase "Train or resume model" as Train
   usecase "Export matching Q4_0 model" as Export
   usecase "Compile and inspect KGRP graph" as Compile
@@ -73,12 +74,19 @@ SplitSeeds ..> SlotDatasetCase : supplies seed provenance
 Trainer --> Prepare
 Prepare ..> ProfileConfig : <<include>>
 SlotDatasetCase ..> Prepare : supplies train and validation JSONL
+note right of VerifyManifest
+  Pin tokenizer, vocabulary, train, validation,
+  automatic test, and copy validation hashes to a commit.
+  A named run writes its checkpoint under MODEL_DIR/RUN_NAME.
+end note
 note right of Prepare
   Default: generated train and validation splits with cmd-s.
   Graph prompts include template marker ID 7 and SFT split metadata.
   Explicit input: legacy instruction JSONL.
 end note
 Train ..> ProfileConfig : <<include>>
+Train ..> VerifyManifest : <<include>>
+Prepare ..> VerifyManifest : writes for complete generated splits
 note right of ProfileConfig
   Compact command models: cmd-s (25.7M parameters)
   and cmd-m (66.1M parameters).

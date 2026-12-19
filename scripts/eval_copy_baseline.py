@@ -8,6 +8,7 @@ import argparse
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -145,32 +146,50 @@ def greedy(model: KhoaiLM, prompt_ids: list[int], tokenizer: Tokenizer,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("val", "test_auto"), default="val")
+    parser.add_argument("--split", choices=("train", "val", "val_copy", "test_auto"), default="val")
     parser.add_argument("--file", type=Path, help="evaluate an arbitrary graph-record JSONL")
     parser.add_argument("--output", type=Path, default=ROOT / "data/processed_v2/baseline.json")
+    parser.add_argument("--data-dir", type=Path, default=PROCESSED_PATH)
+    parser.add_argument("--model-dir", type=Path, default=MODEL_PATH)
+    parser.add_argument("--tokenizer-json", type=Path, default=TOKENIZER_JSON_PATH)
+    parser.add_argument("--run-name", default=os.environ.get("RUN_NAME", ""))
+    parser.add_argument("--scenario", help="evaluate only records with this scenario")
+    parser.add_argument("--limit", type=int, help="evaluate the first N selected records")
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     if args.max_new_tokens < 1:
         parser.error("--max-new-tokens must be positive")
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be positive")
+    if args.run_name and (Path(args.run_name).name != args.run_name or args.run_name in (".", "..")):
+        parser.error("--run-name must be a single directory name")
+    checkpoint_dir = args.model_dir / args.run_name if args.run_name else args.model_dir
+    checkpoint = checkpoint_dir / "khoai_cmd-s.pt"
     torch.set_num_threads(min(8, torch.get_num_threads()))
-    cfg = KhoaiConfig.load_metadata(PROCESSED_PATH / "config.json", "cmd-s")
-    cfg.validate_vocab_file(MODEL_PATH / "vocab.bin")
-    tokenizer = Tokenizer.from_file(str(TOKENIZER_JSON_PATH))
+    cfg = KhoaiConfig.load_metadata(args.data_dir / "config.json", "cmd-s")
+    cfg.validate_vocab_file(args.model_dir / "vocab.bin")
+    tokenizer = Tokenizer.from_file(str(args.tokenizer_json))
     if tokenizer.get_vocab_size() != cfg.vocab_size:
         raise ValueError("tokenizer does not match checkpoint profile")
     pad_id, eos_id = tokenizer.token_to_id("<|pad|>"), tokenizer.token_to_id("<|eos|>")
     model = KhoaiLM(cfg).to(args.device)
-    model.load_state_dict(torch.load(MODEL_PATH / "khoai_cmd-s.pt", map_location=args.device, weights_only=True))
+    model.load_state_dict(torch.load(checkpoint, map_location=args.device, weights_only=True))
     model.eval()
-    train = load_records([PROCESSED_PATH / "train.jsonl"])
+    train = load_records([args.data_dir / "train.jsonl"])
     train_counts = Counter()
     train_tools = set()
     for record in train:
         train_counts.update(tokenizer.encode(prompt_for(record) + record["assistant"] + "<|eos|>").ids)
         train_tools.add(record["template"].split()[0])
-    input_file = args.file or PROCESSED_PATH / f"{args.split}.jsonl"
+    input_file = args.file or args.data_dir / f"{args.split}.jsonl"
     rows = load_records([input_file])
+    if args.scenario:
+        rows = [row for row in rows if row.get("scenario") == args.scenario]
+    if args.limit is not None:
+        rows = rows[:args.limit]
+    if not rows:
+        raise ValueError("no evaluation records selected")
     overall = new_stats()
     groups = {name: defaultdict(new_stats) for name in
               ("scenario", "pair_type", "tool_presence", "scenario_pair_type", "slot_count", "template_length")}
@@ -208,8 +227,9 @@ def main() -> None:
         if number % 100 == 0:
             print(f"evaluated {number}/{len(rows)}", flush=True)
     report = {"split": args.split if not args.file else input_file.stem, "file": str(input_file),
-              "records": len(rows), "checkpoint": str(MODEL_PATH / "khoai_cmd-s.pt"),
-              "tokenizer": str(TOKENIZER_JSON_PATH), "bucket_priority": list(CE_BUCKETS),
+              "records": len(rows), "checkpoint": str(checkpoint),
+              "tokenizer": str(args.tokenizer_json), "scenario_filter": args.scenario,
+              "limit": args.limit, "bucket_priority": list(CE_BUCKETS),
               "train_token_frequency_basis": "tokenized training prompt plus target plus eos",
               "exact_match_rule": "decoded greedy response equals target exactly; no BOS",
               "overall": finish(overall),

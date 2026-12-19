@@ -1,18 +1,20 @@
 @startuml
 title Evaluate cmd-s copy baseline
 start
-:Load current cmd-s profile, checkpoint, and tokenizer;
-:Read train JSONL to count token IDs and template tools;
-:Read validation, automatic test, or --file JSONL;
+:Select DATA_DIR, MODEL_DIR, TOKENIZER_JSON, and optional RUN_NAME;
+:Load selected cmd-s config, checkpoint, and tokenizer;
+:Read selected train.jsonl for token frequencies and template tools;
+:Choose train, val, val_copy, test_auto, or explicit JSONL;
+:Apply optional scenario and first-N selection;
 repeat
   :Render training prompt and SFT sample without BOS;
   :Align filled target with template literal spans;
   :Score supervised token cross entropy;
   :Assign none, first, eos, template, query, or other bucket;
-  :Greedily decode command without BOS and stop on impossible target prefix;
-  :Accumulate exact match and loss by scenario, pair type, their joint group, slot count, template length, and train-tool presence;
-repeat while (More held-out records?) is (yes)
-:Write baseline JSON under processed_v2;
-:Print full scenario by pair type loss table and frequency counts as Markdown;
+  :Greedily decode and stop on impossible target prefix;
+  :Accumulate exact match and loss by scenario, pair type, slot count, template length, and tool presence;
+repeat while (More selected records?) is (yes)
+:Write report to selected output path;
+:Print scenario by pair type losses and frequency counts;
 stop
 @enduml

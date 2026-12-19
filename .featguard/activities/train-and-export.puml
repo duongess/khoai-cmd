@@ -1,46 +1,36 @@
 @startuml
 title Train and export Q4 model
 start
-:Select dev, mid, plus, prod, cmd, cmd-s, or cmd-m profile and CUDA or CPU device;
-if (Full command training wrapper?) then (yes)
-  :Default to cmd-s or choose cmd-m or legacy cmd;
-endif
+:Select profile, device, DATA_DIR, MODEL_DIR, TOKENIZER_JSON, and optional RUN_NAME;
 if (Input JSONL supplied?) then (yes)
   :Prepare corpus and matching vocabulary;
 endif
-:Load prepared config.json and compare with active profile;
-:Verify KVOC header has exact profile vocabulary size;
-:Construct KhoaiLM with optional checkpointing;
-if (Resume requested?) then (yes)
-  if (Checkpoint exists?) then (yes)
-    :Load matching state dictionary;
-  else (no)
-    :Warn that training starts from new weights;
-  endif
-endif
+:Verify manifest hashes when present or required for val_copy;
+:Load matching config.json and KVOC header;
+:Construct KhoaiLM and optionally resume named checkpoint;
 if (Training requested?) then (yes)
   if (SFT mode?) then (yes)
-    :Load SFT input, masked target arrays, and split metadata;
+    :Encode train.jsonl, val.jsonl, and optional val_copy.jsonl directly;
     :Cap target learning rate at 1e-4;
-    :Shuffle sample indices and traverse each full epoch;
+    :Shuffle full training epochs without replacement;
   else (no)
-    :Load uint16 pretraining stream;
+    :Load uint16 pretraining train.bin and val.bin;
   endif
   repeat
-    :Set optimizer learning rate from linear warmup and cosine decay;
-    :Take successive shuffled SFT batches with dynamic padding or sample pretraining batches;
-    :Compute causal loss under CUDA bfloat16 or scaled float16 autocast when available;
-    :Accumulate normalized gradients and scalar loss without retaining microbatch graphs;
-    :Clip gradients to 1.0 and update weights;
-    :Update loss EMA and log step loss, EMA, and learning rate;
+    :Apply linear warmup then cosine LR decay;
+    :Take successive SFT or pretraining batches;
+    :Accumulate normalized gradients, clip to 1.0, and update weights;
+    :Log loss, EMA loss, and current LR;
   repeat while (More steps?) is (yes)
 endif
-:Evaluate token-weighted validation loss at each epoch or final partial epoch;
-:Save the lowest-loss PyTorch checkpoint and load it for export;
-:Copy float weights to CPU;
-:Verify export config against prepared metadata;
-:Write 64-byte KHOA header, float norms, and ordered Q4_0 matrices;
-:Stage wrapper verifies full KHOA and KVOC headers against profile;
-:Copy profile model to data/model/model.bin;
+:Evaluate token-weighted val loss each epoch or final partial epoch;
+if (SFT copy validation exists?) then (yes)
+  :Log separate token-weighted val_copy loss;
+endif
+if (Val loss improves?) then (yes)
+  :Save best-by-val checkpoint under MODEL_DIR and optional RUN_NAME;
+endif
+:Load best checkpoint and export matching Q4 model;
+:Wrapper verifies KHOA and KVOC headers and copies model.bin;
 stop
 @enduml

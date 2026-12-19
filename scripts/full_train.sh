@@ -1,80 +1,75 @@
-# Tao file full_train.sh trong /workspace
-cat <<'EOF' > /workspace/full_train.sh
 #!/usr/bin/env bash
 set -euo pipefail
 
-profile=${1:-cmd-s}
-if (( $# > 1 )); then
-  echo "Usage: full_train.sh [cmd-s|cmd-m|cmd]" >&2
-  exit 2
-fi
-case "$profile" in
-  cmd-s|cmd-m|cmd) ;;
-  *) echo "Unknown profile: $profile (expected cmd-s, cmd-m, or cmd)" >&2; exit 2 ;;
-esac
-
-# Cau hinh huan luyen (bo qua pretrain, ghi de bang bien moi truong neu can)
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+profile=cmd-s
 pretrain_steps=${PRETRAIN_STEPS:-0}
 sft_epochs=${SFT_EPOCHS:-12}
 batch_size=${BATCH_SIZE:-16}
 grad_accum=${GRAD_ACCUM:-4}
 lr_pretrain=${LR_PRETRAIN:-3e-4}
 lr_sft=${LR_SFT:-5e-4}
-eff_batch=$(( batch_size * grad_accum ))
+data_dir=${DATA_DIR:-$repo_root/data/processed}
+model_dir=${MODEL_DIR:-$repo_root/data/model}
+tokenizer_json=${TOKENIZER_JSON:-$repo_root/trainer/tokenizer/khoai_tokenizer.json}
+run_name=${RUN_NAME:-}
+keep_tokenizer=false
+skip_prepare=false
 
-# Clone repo neu chua co
-cd /workspace
-if [ ! -d "khoai-cmd" ]; then
-  git clone https://github.com/duongess/khoai-cmd.git
+if (( $# )) && [[ $1 != -* ]]; then profile=$1; shift; fi
+while (( $# )); do
+  case $1 in
+    --help)
+      echo "Usage: scripts/full_train.sh [cmd-s|cmd-m|cmd] [--data-dir DIR] [--model-dir DIR] [--tokenizer-json FILE] [--run-name NAME] [--keep-tokenizer] [--skip-prepare] [--pretrain-steps N] [--sft-epochs N]"
+      exit 0 ;;
+    --data-dir) data_dir=${2:?--data-dir needs a path}; shift 2 ;;
+    --model-dir) model_dir=${2:?--model-dir needs a path}; shift 2 ;;
+    --tokenizer-json) tokenizer_json=${2:?--tokenizer-json needs a path}; shift 2 ;;
+    --run-name) run_name=${2:?--run-name needs a name}; shift 2 ;;
+    --keep-tokenizer) keep_tokenizer=true; shift ;;
+    --skip-prepare) skip_prepare=true; shift ;;
+    --pretrain-steps) pretrain_steps=${2:?--pretrain-steps needs a value}; shift 2 ;;
+    --sft-epochs) sft_epochs=${2:?--sft-epochs needs a value}; shift 2 ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+case $profile in cmd-s|cmd-m|cmd) ;; *) echo "Unknown profile: $profile" >&2; exit 2 ;; esac
+for value in "$pretrain_steps" "$sft_epochs" "$batch_size" "$grad_accum"; do
+  [[ $value =~ ^[0-9]+$ ]] || { echo "Step, epoch, and batch counts must be integers" >&2; exit 2; }
+done
+(( sft_epochs > 0 && batch_size > 0 && grad_accum > 0 )) || { echo "Epoch and batch counts must be positive" >&2; exit 2; }
+[[ $data_dir = /* ]] || data_dir=$PWD/$data_dir
+[[ $model_dir = /* ]] || model_dir=$PWD/$model_dir
+[[ $tokenizer_json = /* ]] || tokenizer_json=$PWD/$tokenizer_json
+
+prepare_args=(--profile "$profile" --data-dir "$data_dir" --model-dir "$model_dir"
+              --tokenizer-json "$tokenizer_json" --jsonl-only)
+if [[ -n $run_name ]]; then prepare_args+=(--run-name "$run_name"); fi
+if [[ $keep_tokenizer == true ]]; then prepare_args+=(--keep-tokenizer); fi
+if [[ $skip_prepare == false ]]; then
+  bash "$repo_root/scripts/prepare_data.sh" "${prepare_args[@]}"
 fi
 
-# Cai thu vien bang Poetry
-cd /workspace/khoai-cmd/trainer
-pip install poetry
-poetry config virtualenvs.create false
-poetry install --no-root
-
-# Chuan bi du lieu tu data/processed/ va build tokenizer
-cd /workspace/khoai-cmd
-if [ ! -f "data/processed/train.jsonl" ] || [ ! -f "data/processed/val.jsonl" ]; then
-  echo "Loi: Thieu data/processed/train.jsonl hoac val.jsonl" >&2
-  exit 1
-fi
-bash scripts/prepare_data.sh --profile "$profile"
-
-# Pretrain (tuy chon)
+train_args=(--profile "$profile" --data-dir "$data_dir" --model-dir "$model_dir"
+            --tokenizer-json "$tokenizer_json" --batch-size "$batch_size" --grad-accum "$grad_accum")
+if [[ -n $run_name ]]; then train_args+=(--run-name "$run_name"); fi
 if (( pretrain_steps > 0 )); then
-  echo "Bat dau pretrain: $pretrain_steps steps (eff_batch=$eff_batch)"
-  bash scripts/train.sh \
-    --profile "$profile" --mode pretrain \
-    --steps "$pretrain_steps" \
-    --batch-size "$batch_size" --grad-accum "$grad_accum" --lr "$lr_pretrain"
+  bash "$repo_root/scripts/train.sh" "${train_args[@]}" --mode pretrain --steps "$pretrain_steps" --lr "$lr_pretrain"
 fi
 
-# Tinh so step SFT (mot lan goi duy nhat de giu lich LR lien tuc)
-samples=$(wc -l < data/processed/train.jsonl)
+samples=$(wc -l < "$data_dir/train.jsonl")
+eff_batch=$(( batch_size * grad_accum ))
 steps_per_epoch=$(( (samples + eff_batch - 1) / eff_batch ))
 total_sft_steps=$(( steps_per_epoch * sft_epochs ))
-echo "Samples: $samples | Eff batch: $eff_batch | Steps/epoch: $steps_per_epoch | Epochs: $sft_epochs | Total SFT steps: $total_sft_steps"
+echo "Samples: $samples | Effective batch: $eff_batch | Steps/epoch: $steps_per_epoch | Epochs: $sft_epochs | SFT steps: $total_sft_steps"
+sft_args=("${train_args[@]}" --mode sft --steps "$total_sft_steps" --lr "$lr_sft")
+if (( pretrain_steps > 0 )); then sft_args+=(--resume); fi
+bash "$repo_root/scripts/train.sh" "${sft_args[@]}"
 
-# Chay SFT
-sft_args=(--profile "$profile" --mode sft
-          --steps "$total_sft_steps"
-          --batch-size "$batch_size" --grad-accum "$grad_accum" --lr "$lr_sft")
-if (( pretrain_steps > 0 )); then
-  sft_args+=(--resume)
-fi
-bash scripts/train.sh "${sft_args[@]}"
-
-# Nen cac file .bin va tokenizer
-tar -czvf "khoai_${profile}_output.tar.gz" \
-  "data/model/khoai_${profile}.bin" \
-  data/model/model.bin \
-  data/model/vocab.bin \
-  trainer/tokenizer/khoai_tokenizer.json
-ls -lh "khoai_${profile}_output.tar.gz"
-EOF
-
-# Cap quyen thuc thi
-chmod +x /workspace/full_train.sh
-bash /workspace/full_train.sh cmd-s
+checkpoint_dir=$model_dir
+if [[ -n $run_name ]]; then checkpoint_dir=$model_dir/$run_name; fi
+tar -C "$checkpoint_dir" -czf "$checkpoint_dir/khoai_${profile}_output.tar.gz" \
+  "khoai_${profile}.bin" model.bin \
+  -C "$model_dir" vocab.bin \
+  -C "$(dirname "$tokenizer_json")" "$(basename "$tokenizer_json")"
+ls -lh "$checkpoint_dir/khoai_${profile}_output.tar.gz"

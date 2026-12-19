@@ -148,7 +148,8 @@ package "Python training and tools" {
   class RMSNorm
   class "Corpus preparation" as Corpus {
     +load_records(paths)
-    +build_dataset(paths, profile, keep_tokenizer, preserve_splits)
+    +build_dataset(paths, profile, keep_tokenizer, preserve_splits, jsonl_only)
+    +write_manifest()
     +prompt_for(record)
     +verify_chain_template(record)
     +write_sft_splits()
@@ -163,11 +164,19 @@ package "Python training and tools" {
   class "Vocabulary exporter" as VocabExporter {
     +export_vocab_to_bin()
   }
+  class "Artifact manifest" as ArtifactManifest {
+    +artifact_paths()
+    +sha256_file()
+    +write_manifest()
+    +verify_manifest()
+  }
   class "Training driver" as TrainingDriver {
     +main()
     +get_batch_sft()
     +evaluate_sft()
     +evaluate_pretrain()
+    +encode JSONL splits directly
+    +verify_manifest()
   }
   class "Q4 exporter" as Q4Exporter {
     +export_to_bin()
@@ -336,6 +345,8 @@ TransformerBlock *-- RMSNorm
 Corpus --> BPETrainer
 Corpus --> VocabExporter
 Corpus --> KhoaiConfig
+Corpus --> ArtifactManifest : writes
+TrainingDriver --> ArtifactManifest : verifies
 TrainingDriver --> Corpus
 TrainingDriver --> KhoaiLM
 TrainingDriver --> Q4Exporter

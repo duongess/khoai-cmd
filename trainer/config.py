@@ -1,5 +1,6 @@
 from dataclasses import asdict, dataclass
 import json
+import os
 from pathlib import Path
 import struct
 from typing import ClassVar
@@ -8,9 +9,15 @@ from typing import ClassVar
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 DATA_PATH: Path = REPO_ROOT / "data"
 RAW_PATH: Path = DATA_PATH / "raw"
-PROCESSED_PATH: Path = DATA_PATH / "processed"
-MODEL_PATH: Path = DATA_PATH / "model"
-TOKENIZER_JSON_PATH: Path = REPO_ROOT / "trainer" / "tokenizer" / "khoai_tokenizer.json"
+def configured_path(name: str, default: Path) -> Path:
+    value = os.environ.get(name)
+    return Path(value).expanduser().resolve() if value else default
+
+
+PROCESSED_PATH: Path = configured_path("DATA_DIR", DATA_PATH / "processed")
+MODEL_PATH: Path = configured_path("MODEL_DIR", DATA_PATH / "model")
+TOKENIZER_JSON_PATH: Path = configured_path(
+    "TOKENIZER_JSON", REPO_ROOT / "trainer" / "tokenizer" / "khoai_tokenizer.json")
 
 
 @dataclass
