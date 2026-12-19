@@ -23,6 +23,7 @@ rectangle "Khoai LLM" {
   usecase "Generate natural-language graph query seeds" as GenerateSeeds
   usecase "Generate cmd-s slot-filling dataset" as SlotDatasetCase
   usecase "Audit generated dataset quality" as AuditDataset
+  usecase "Evaluate cmd-s copy baseline" as CopyBaseline
   usecase "Partition query seeds per node" as SplitSeeds
   usecase "Prepare generated or instruction corpus and vocabulary" as Prepare
   usecase "Resolve and verify profile config" as ProfileConfig
@@ -59,6 +60,9 @@ Dev --> Prepare
 Trainer --> GenerateSeeds
 Trainer --> SlotDatasetCase
 Trainer --> AuditDataset
+Trainer --> CopyBaseline
+CopyBaseline ..> SlotDatasetCase : reads held-out records
+CopyBaseline ..> Prepare : follows SFT prompt layout
 AuditDataset ..> SlotDatasetCase : reads generated splits
 Trainer --> SplitSeeds
 SplitSeeds ..> SlotDatasetCase : supplies seed provenance

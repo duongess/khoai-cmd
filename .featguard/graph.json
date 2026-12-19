@@ -84,6 +84,26 @@
         "CI executes the 30-step temporary-workspace demo."
       ]
     },
+    "cmd-s-copy-baseline": {
+      "id": "cmd-s-copy-baseline",
+      "name": "Cmd-s copy baseline evaluation",
+      "description": "Evaluates the current cmd-s checkpoint on graph validation or automatic test JSONL with training-equivalent prompts, supervised token cross-entropy by copy source and train-token frequency, and greedy exact match by scenario, pair type, and tool presence.",
+      "files": [
+        "scripts/eval_copy_baseline.py",
+        "data/processed_v2/baseline.json"
+      ],
+      "dependsOn": [
+        "cmd-s-slot-dataset",
+        "corpus-tokenizer",
+        "training-model"
+      ],
+      "invariants": [
+        "Evaluation loads the current cmd-s checkpoint and tokenizer without training or modifying them.",
+        "Prompts and SFT targets use prompt_for and encode_sft_sample without a beginning-of-sequence token.",
+        "The evaluator reports mutually exclusive supervised-token cross-entropy buckets, template token frequency buckets, and greedy exact match for overall, scenario, pair type, and train-tool presence groups.",
+        "Evaluation reads current train.jsonl to derive token frequencies and tool presence, and writes the report only under data/processed_v2."
+      ]
+    },
     "cmd-s-slot-dataset": {
       "id": "cmd-s-slot-dataset",
       "name": "Graph-grounded cmd-s slot-filling dataset builder",

@@ -224,6 +224,11 @@ package "Python training and tools" {
     +validate_query(item)
     +run(args, client)
   }
+  class "Copy baseline evaluator" as CopyBaselineEvaluator {
+    +literal_spans(record)
+    +greedy(model, prompt_ids, tokenizer)
+    +main()
+  }
   class "Dataset quality audit" as DatasetAudit {
     +audit(graph, data_dir, tokenizer, max_seq_len, seed)
     +prompt(row)
@@ -338,6 +343,9 @@ QADistiller --> Corpus : writes SFT JSONL input
 SeedGenerator --> CuratedGraphNode : drafts query seeds
 SeedGenerator --> SlotDataset : reuses graph validation
 SeedGenerator ..> DistillClient : reuses endpoint settings
+CopyBaselineEvaluator --> SlotDataset : reads generated records
+CopyBaselineEvaluator --> Corpus : uses prompt and SFT encoding
+CopyBaselineEvaluator --> KhoaiLM : scores and greedily decodes
 DatasetAudit --> SlotDataset : reads generated records
 DatasetAudit --> CuratedGraphNode : reads slot metadata
 SlotDataset --> CuratedGraphNode : reads validated templates

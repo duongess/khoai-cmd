@@ -1,0 +1,17 @@
+@startuml
+title Evaluate cmd-s copy baseline
+start
+:Load current cmd-s profile, checkpoint, and tokenizer;
+:Read train JSONL to count token IDs and template tools;
+:Read validation or automatic test JSONL;
+repeat
+  :Render training prompt and SFT sample without BOS;
+  :Align filled target with template literal spans;
+  :Score supervised token cross entropy;
+  :Assign none, first, eos, template, query, or other bucket;
+  :Greedily decode command without BOS;
+  :Accumulate exact match and loss by scenario, pair type, and train-tool presence;
+repeat while (More held-out records?) is (yes)
+:Write baseline JSON under processed_v2;
+stop
+@enduml
