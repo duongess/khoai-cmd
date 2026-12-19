@@ -67,15 +67,10 @@ vcpkg_installed/
 Testing/
 .cache/
 
-data/*
 !data/graph.json
 
 !data/config/
 !data/sample/
-!data/raw/
-data/raw/*
-!data/raw/seeds.json
-!data/raw/instructions.jsonl
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -300,3 +295,10 @@ __marimo__/
 # Ignore temporary file lock of khoai-featguard, keep graph.json tracked
 .featguard/graph.lock
 trainer/tokenizer/khoai_tokenizer.json
+
+# Mo dan tu thu muc cha
+data/*
+!data/processed/
+data/processed/*
+!data/processed/*.json
+!data/processed/*.jsonl
